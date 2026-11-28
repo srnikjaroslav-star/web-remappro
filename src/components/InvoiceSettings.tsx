@@ -99,7 +99,7 @@ const InvoiceSettingsPanel = () => {
 
   return (
     <div className="rounded-xl border border-white/10 bg-[#0c121c] p-3">
-      <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-slate-100">Nastavenia faktúry</h2>
+      <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-[#5eead4]">Nastavenia faktúry</h2>
       <div className="mt-3 grid gap-2">
         {field('supplierName', 'Názov firmy / Meno', 80)}
         {field('supplierAddress', 'Adresa', 120)}

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ExternalLink, Trash2, X } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { toast } from 'sonner';
@@ -88,6 +88,14 @@ const PdfCanvasPreview = ({ preview, onClose }: { preview: Preview; onClose: () 
     };
   }, [preview]);
 
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   return (
     <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/80 p-4" onClick={onClose}>
       <div
@@ -96,24 +104,13 @@ const PdfCanvasPreview = ({ preview, onClose }: { preview: Preview; onClose: () 
       >
         <div className="flex items-center justify-between gap-3 border-b border-white/10 px-3 py-2">
           <p className="truncate font-mono text-sm font-bold text-cyan-200">{preview.name}</p>
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={() => window.open(preview.url, '_blank', 'noopener')}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-sky-600 px-3 text-xs font-bold text-white hover:bg-sky-500"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              {t('packageInvoiceOpenWindow')}
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-white/15 text-slate-200 hover:bg-white/10"
-              aria-label={t('close')}
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex h-10 shrink-0 items-center justify-center rounded-md border border-[rgba(56,189,248,0.55)] bg-[rgba(6,182,212,0.14)] px-4 text-sm font-bold text-cyan-100 shadow-[0_0_12px_rgba(34,211,238,0.25)] transition duration-200 ease-out hover:border-[rgba(103,232,249,0.95)] hover:bg-[rgba(34,211,238,0.28)] hover:shadow-[0_0_20px_rgba(34,211,238,0.55)]"
+          >
+            {t('close')}
+          </button>
         </div>
         <div className="min-h-0 flex-1 overflow-auto bg-[#1b2433] px-4 py-4">
           {failed ? <p className="text-sm text-slate-300">{t('invoiceDownloadFailed')}</p> : null}
@@ -252,7 +249,7 @@ const CreditPackageInvoices = ({ scope, headerAction }: CreditPackageInvoicesPro
   return (
     <section className={`rounded-xl border border-primary/45 bg-[#050910] p-3 shadow-[0_0_28px_rgba(0,242,255,0.14)] ${scope === 'client' ? 'flex min-h-0 flex-1 flex-col' : ''}`}>
       <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className={`text-sm font-bold uppercase tracking-[0.12em] ${scope === 'client' ? 'border-b border-[#22d3ee] pb-1 text-[#22d3ee]' : 'text-slate-100'}`}>{t('packageInvoicesTitle')}</h2>
+        <h2 className={`text-sm font-bold uppercase tracking-[0.12em] ${scope === 'client' ? 'border-b border-[#22d3ee] pb-1 text-[#22d3ee]' : 'text-[#5eead4]'}`}>{t('packageInvoicesTitle')}</h2>
         {headerAction ? (
           <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
             <input
