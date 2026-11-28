@@ -193,7 +193,7 @@ export const fulfillCreditPackage = async (
       buyerPhone: buyer.phone,
       buyerIco: buyer.ico,
       buyerDic: buyer.dic,
-      consentSummary: text(claim.consent_summary),
+      language,
     });
     if (pdf.content) attachment = { filename: pdf.filename, content: pdf.content };
   } catch (pdfError) {

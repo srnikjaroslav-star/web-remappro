@@ -2,7 +2,7 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import regularFont from '../assets/fonts/Roboto-Regular.ttf';
 import boldFont from '../assets/fonts/Roboto-Bold.ttf';
-import { INVOICE_FOOTER, PACKAGE_ITEM_DESCRIPTION, SUPPLIER_VAT_NOTE } from '@/lib/creditPackages';
+import { INVOICE_FOOTER, PACKAGE_ITEM_DESCRIPTION, SUPPLIER_VAT_NOTE, SUPPLIER_VAT_NOTE_EN } from '@/lib/creditPackages';
 import { LOGO_BASE64, LOGO_NATURAL_HEIGHT, LOGO_NATURAL_WIDTH } from '@/lib/invoiceLogo';
 import { loadInvoiceSettings } from '@/lib/invoiceSettings';
 
@@ -48,6 +48,7 @@ export type InvoicePdfInput = {
   itemDescription?: string;
   topupId?: string;
   noteExtra?: string;
+  language?: 'sk' | 'en';
 };
 
 export type CreditNotePdfInput = {
@@ -71,20 +72,7 @@ type AccountingPdfInput = {
   itemDescription?: string;
   topupId?: string;
   noteExtra?: string;
-};
-
-const formatConsentWhen = (value?: string | null) => {
-  const raw = value?.trim();
-  if (!raw) return '';
-  const date = new Date(raw);
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleString('sk-SK', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  language?: 'sk' | 'en';
 };
 
 export const invoiceConsentFromOrder = (order: InvoiceConsentOrder): InvoiceConsent | null => {
@@ -108,20 +96,6 @@ export const invoiceConsentFromOrder = (order: InvoiceConsentOrder): InvoiceCons
     emissionConfirmed,
     emissionConfirmedAt: emissionAt,
   };
-};
-
-const consentNoteText = (consent?: InvoiceConsent | null) => {
-  const ref = consent?.orderRef.trim() || '';
-  if (!consent || !ref) return '';
-  if (consent.emissionConfirmed) {
-    const when = formatConsentWhen(consent.emissionConfirmedAt) || formatConsentWhen(consent.termsConfirmedAt);
-    const dated = when ? ` (dňa ${when})` : '';
-    return `Súhlas a vyhlásenie odberateľa (obj. ${ref}): Odberateľ elektronicky potvrdil obchodné podmienky a vyhlásenie o použití úpravy výhradne na off-road, motorsport alebo exportné účely${dated}.`;
-  }
-  if (!consent.termsConfirmed) return '';
-  const when = formatConsentWhen(consent.termsConfirmedAt);
-  const dated = when ? ` (dňa ${when})` : '';
-  return `Potvrdenie obchodných podmienok (obj. ${ref}): Odberateľ elektronicky potvrdil obchodné podmienky${dated}.`;
 };
 
 const fontCache = new Map<string, Promise<string>>();
@@ -431,14 +405,8 @@ const renderAccountingPdf = async (input: AccountingPdfInput) => {
   doc.setFont('Roboto', 'bold');
   doc.setFontSize(8);
   doc.setTextColor(...LABEL);
-  doc.text('Poznámka:', margin, summaryY + 5);
-  const noteParts = [
-    SUPPLIER_VAT_NOTE,
-    input.topupId ? `ID dobitia: ${input.topupId}` : '',
-    consentNoteText(input.consent),
-    input.noteExtra?.trim() || '',
-  ].filter(Boolean);
-  const noteBody = noteParts.join(' ');
+  doc.text(input.language === 'en' ? 'Note:' : 'Poznámka:', margin, summaryY + 5);
+  const noteBody = input.language === 'en' ? SUPPLIER_VAT_NOTE_EN : SUPPLIER_VAT_NOTE;
   const noteWidth = Math.max(48, right - summaryWidth - margin - 5);
   const noteTop = summaryY + 9.2;
   const noteBottom = doc.internal.pageSize.getHeight() - 22;
@@ -488,6 +456,7 @@ export const generateInvoicePdf = (input: InvoicePdfInput) => renderAccountingPd
   itemDescription: input.itemDescription,
   topupId: input.topupId,
   noteExtra: input.noteExtra,
+  language: input.language,
 });
 
 export const generateCreditNotePdf = (input: CreditNotePdfInput) => {

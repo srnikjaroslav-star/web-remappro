@@ -188,7 +188,7 @@ const CreditPackageInvoices = ({ scope, headerAction }: CreditPackageInvoicesPro
     if (busyId) return;
     setBusyId(row.id);
     try {
-      const file = await creditPackageInvoiceFile(row);
+      const file = await creditPackageInvoiceFile(row, language);
       if (mode === 'download') {
         const url = URL.createObjectURL(file);
         const link = document.createElement('a');

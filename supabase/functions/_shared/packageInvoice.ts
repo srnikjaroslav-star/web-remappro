@@ -6,6 +6,7 @@ import {
   INVOICE_FOOTER,
   PACKAGE_ITEM_DESCRIPTION,
   SUPPLIER_VAT_NOTE,
+  SUPPLIER_VAT_NOTE_EN,
   packageItemName,
 } from "./creditPackages.ts";
 
@@ -26,6 +27,7 @@ export type PackageInvoiceInput = {
   buyerDic?: string;
   consentSummary?: string;
   itemDescription?: string;
+  language?: "SK" | "EN";
 };
 
 const BLUE: [number, number, number] = [14, 99, 196];
@@ -214,15 +216,11 @@ export const renderPackageInvoice = (input: PackageInvoiceInput) => {
   doc.setTextColor(...INK);
   doc.text(money(input.price), right - 3, summaryY + 12, { align: "right" });
 
-  const note = [
-    SUPPLIER_VAT_NOTE,
-    `ID dobitia: ${input.topupId}`,
-    filled(input.consentSummary),
-  ].filter(Boolean).join(" ");
+  const note = input.language === "EN" ? SUPPLIER_VAT_NOTE_EN : SUPPLIER_VAT_NOTE;
   doc.setFont("Roboto", "bold");
   doc.setFontSize(8);
   doc.setTextColor(...BLUE);
-  doc.text("Poznámka", margin, summaryY + 5);
+  doc.text(input.language === "EN" ? "Note" : "Poznámka", margin, summaryY + 5);
   doc.setFont("Roboto", "normal");
   doc.setFontSize(8);
   doc.setTextColor(...INK);

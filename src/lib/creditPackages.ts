@@ -18,6 +18,8 @@ export const PACKAGE_ITEM_DESCRIPTION =
 
 export const SUPPLIER_VAT_NOTE = 'Dodávateľ nie je platiteľom DPH.';
 
+export const SUPPLIER_VAT_NOTE_EN = 'The supplier is not a VAT payer.';
+
 export const INVOICE_SUBTITLE = 'Automotive Electronics & Software Calibration';
 
 export const INVOICE_FOOTER =

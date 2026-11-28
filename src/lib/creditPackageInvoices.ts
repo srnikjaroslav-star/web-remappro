@@ -106,7 +106,7 @@ export const loadCreditPackageInvoices = async (): Promise<CreditPackageInvoice[
     .filter((row): row is CreditPackageInvoice => row !== null);
 };
 
-export const creditPackageInvoiceFile = async (row: CreditPackageInvoice) => {
+export const creditPackageInvoiceFile = async (row: CreditPackageInvoice, language: 'sk' | 'en' = 'sk') => {
   const billing = row.userId ? await loadBillingByUserId(row.userId, row.accountEmail) : null;
   const settings = await loadInvoiceSettings();
   const issued = row.issuedAt ? new Date(row.issuedAt) : new Date();
@@ -130,6 +130,6 @@ export const creditPackageInvoiceFile = async (row: CreditPackageInvoice) => {
     itemName: packageItemName(row.credits || 0),
     itemDescription: settings.itemDescription.trim() || PACKAGE_ITEM_DESCRIPTION,
     topupId: row.topupRef,
-    noteExtra: row.consentSummary,
+    language,
   });
 };
