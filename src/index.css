@@ -1757,6 +1757,32 @@
   animation: invoice-field-breathe 1.6s ease-in-out infinite;
 }
 
+@keyframes invoice-action-breathe-cyan {
+  0%, 100% {
+    box-shadow: 0 0 18px rgba(6, 182, 212, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 26px rgba(0, 242, 255, 0.78);
+  }
+}
+
+@keyframes invoice-action-breathe-green {
+  0%, 100% {
+    box-shadow: inset 0 0 0 1px #4ade80, 0 0 18px rgba(34, 197, 94, 0.55);
+  }
+  50% {
+    box-shadow: inset 0 0 0 1px #86efac, 0 0 26px rgba(74, 222, 128, 0.78);
+  }
+}
+
+.invoice-action-breathe-cyan:hover:not(:disabled) {
+  animation: invoice-action-breathe-cyan 1.8s ease-in-out infinite;
+}
+
+.invoice-action-breathe-green:hover:not(:disabled) {
+  animation: invoice-action-breathe-green 1.8s ease-in-out infinite;
+}
+
 .service-category-box {
   border: 1px solid hsl(var(--primary) / 0.7);
   background-color: #0a192f;
