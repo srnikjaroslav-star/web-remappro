@@ -326,9 +326,7 @@ const CreditPackageInvoices = ({ scope, headerAction }: CreditPackageInvoicesPro
                         type="button"
                         disabled={busyId === row.id}
                         onClick={() => void openFile(row, 'view')}
-                        className={scope === 'admin'
-                          ? 'invoice-action-breathe-cyan inline-flex h-8 items-center rounded-md border border-[#06b6d4] bg-[rgba(6,182,212,0.14)] px-3 text-xs font-bold text-[#00eaff] shadow-[0_0_16px_rgba(6,182,212,0.38)] transition-[background-color,border-color,color] duration-200 hover:border-[#00eaff] hover:bg-[rgba(6,182,212,0.26)] disabled:opacity-50'
-                          : 'inline-flex h-8 items-center rounded-md border border-primary/50 bg-sky-600 px-3 text-xs font-bold text-white shadow-[0_0_12px_rgba(0,180,255,0.28)] hover:bg-sky-500 disabled:opacity-50'}
+                        className="invoice-action-breathe-cyan inline-flex h-8 items-center rounded-md border border-[#06b6d4] bg-[rgba(6,182,212,0.14)] px-3 text-xs font-bold text-[#00eaff] shadow-[0_0_16px_rgba(6,182,212,0.38)] transition-[background-color,border-color,color] duration-200 hover:border-[#00eaff] hover:bg-[rgba(6,182,212,0.26)] disabled:opacity-50"
                       >
                         {t('packageInvoiceView')}
                       </button>
@@ -336,9 +334,7 @@ const CreditPackageInvoices = ({ scope, headerAction }: CreditPackageInvoicesPro
                         type="button"
                         disabled={busyId === row.id}
                         onClick={() => void openFile(row, 'download')}
-                        className={scope === 'admin'
-                          ? 'invoice-action-breathe-green inline-flex h-8 items-center rounded-md bg-[rgba(34,197,94,0.14)] px-3 text-xs font-bold text-[#4ade80] shadow-[inset_0_0_0_1px_#22c55e,0_0_16px_rgba(34,197,94,0.38)] transition-[background-color,color] duration-200 hover:bg-[rgba(34,197,94,0.26)] disabled:opacity-50'
-                          : 'inline-flex h-8 items-center rounded-md bg-cyan-400 px-3 text-xs font-bold text-slate-950 shadow-[0_0_14px_rgba(0,242,255,0.35)] hover:bg-cyan-300 disabled:opacity-50'}
+                        className="invoice-action-breathe-green inline-flex h-8 items-center rounded-md bg-[rgba(34,197,94,0.14)] px-3 text-xs font-bold text-[#4ade80] shadow-[inset_0_0_0_1px_#22c55e,0_0_16px_rgba(34,197,94,0.38)] transition-[background-color,color] duration-200 hover:bg-[rgba(34,197,94,0.26)] disabled:opacity-50"
                       >
                         {t('packageInvoiceDownload')}
                       </button>
