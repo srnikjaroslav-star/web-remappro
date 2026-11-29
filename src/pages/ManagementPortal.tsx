@@ -1713,35 +1713,35 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
           <button
             type="button"
             onClick={() => setSection('orders')}
-            className={`inline-flex h-9 items-center border border-transparent px-[11px] transition-colors ${section === 'orders' ? 'relative z-10 rounded-t-md rounded-b-none border-b-2 border-b-[#00d4ff] bg-[#00d4ff]/10 text-[#00d4ff] shadow-[0_12px_22px_rgba(0,212,255,0.28)] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-3 after:bg-gradient-to-b after:from-[rgba(0,212,255,0.35)] after:to-transparent' : 'rounded-md text-[#00d4ff]/75 hover:bg-[#00d4ff]/10 hover:text-[#00d4ff]'}`}
+            className={`inline-flex h-9 items-center border px-[11px] transition-colors ${section === 'orders' ? 'relative z-10 rounded-t-md rounded-b-none border-[#00d4ff] border-b-0 bg-[#00d4ff]/20 text-[#00d4ff] shadow-[0_0_16px_rgba(0,212,255,0.55)] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-[14px] after:bg-gradient-to-b after:from-[rgba(0,212,255,0.5)] after:to-transparent' : 'rounded-md border-[#00d4ff]/[0.55] bg-[#00d4ff]/[0.08] text-[#00d4ff]/[0.85] shadow-[0_0_12px_rgba(0,212,255,0.3)] hover:border-[#00d4ff]/80 hover:bg-[#00d4ff]/[0.12] hover:text-[#00d4ff] hover:shadow-[0_0_14px_rgba(0,212,255,0.4)]'}`}
           >
             Objednávky
           </button>
           <button
             type="button"
             onClick={() => setSection('clients')}
-            className={`inline-flex h-9 items-center border border-transparent px-[11px] transition-colors ${section === 'clients' ? 'relative z-10 rounded-t-md rounded-b-none border-b-2 border-b-[#22c55e] bg-[#22c55e]/10 text-[#22c55e] shadow-[0_12px_22px_rgba(34,197,94,0.28)] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-3 after:bg-gradient-to-b after:from-[rgba(34,197,94,0.35)] after:to-transparent' : 'rounded-md text-[#22c55e]/75 hover:bg-[#22c55e]/10 hover:text-[#22c55e]'}`}
+            className={`inline-flex h-9 items-center border px-[11px] transition-colors ${section === 'clients' ? 'relative z-10 rounded-t-md rounded-b-none border-[#22c55e] border-b-0 bg-[#22c55e]/20 text-[#22c55e] shadow-[0_0_16px_rgba(34,197,94,0.55)] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-[14px] after:bg-gradient-to-b after:from-[rgba(34,197,94,0.5)] after:to-transparent' : 'rounded-md border-[#22c55e]/[0.55] bg-[#22c55e]/[0.08] text-[#22c55e]/[0.85] shadow-[0_0_12px_rgba(34,197,94,0.3)] hover:border-[#22c55e]/80 hover:bg-[#22c55e]/[0.12] hover:text-[#22c55e] hover:shadow-[0_0_14px_rgba(34,197,94,0.4)]'}`}
           >
             Klienti
           </button>
           <button
             type="button"
             onClick={() => setSection('services')}
-            className={`inline-flex h-9 items-center border border-transparent px-[11px] transition-colors ${section === 'services' ? 'relative z-10 rounded-t-md rounded-b-none border-b-2 border-b-[#f59e0b] bg-[#f59e0b]/10 text-[#f59e0b] shadow-[0_12px_22px_rgba(245,158,11,0.28)] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-3 after:bg-gradient-to-b after:from-[rgba(245,158,11,0.35)] after:to-transparent' : 'rounded-md text-[#f59e0b]/75 hover:bg-[#f59e0b]/10 hover:text-[#f59e0b]'}`}
+            className={`inline-flex h-9 items-center border px-[11px] transition-colors ${section === 'services' ? 'relative z-10 rounded-t-md rounded-b-none border-[#f59e0b] border-b-0 bg-[#f59e0b]/20 text-[#f59e0b] shadow-[0_0_16px_rgba(245,158,11,0.55)] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-[14px] after:bg-gradient-to-b after:from-[rgba(245,158,11,0.5)] after:to-transparent' : 'rounded-md border-[#f59e0b]/[0.55] bg-[#f59e0b]/[0.08] text-[#f59e0b]/[0.85] shadow-[0_0_12px_rgba(245,158,11,0.3)] hover:border-[#f59e0b]/80 hover:bg-[#f59e0b]/[0.12] hover:text-[#f59e0b] hover:shadow-[0_0_14px_rgba(245,158,11,0.4)]'}`}
           >
             Služby
           </button>
           <button
             type="button"
             onClick={() => setSection('hours')}
-            className={`inline-flex h-9 items-center border border-transparent px-[11px] transition-colors ${section === 'hours' ? 'relative z-10 rounded-t-md rounded-b-none border-b-2 border-b-[#8B5CF6] bg-[#8B5CF6]/10 text-[#8B5CF6] shadow-[0_12px_22px_rgba(139,92,246,0.28)] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-3 after:bg-gradient-to-b after:from-[rgba(139,92,246,0.35)] after:to-transparent' : 'rounded-md text-[#8B5CF6]/75 hover:bg-[#8B5CF6]/10 hover:text-[#8B5CF6]'}`}
+            className={`inline-flex h-9 items-center border px-[11px] transition-colors ${section === 'hours' ? 'relative z-10 rounded-t-md rounded-b-none border-[#8B5CF6] border-b-0 bg-[#8B5CF6]/20 text-[#8B5CF6] shadow-[0_0_16px_rgba(139,92,246,0.55)] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-[14px] after:bg-gradient-to-b after:from-[rgba(139,92,246,0.5)] after:to-transparent' : 'rounded-md border-[#8B5CF6]/[0.55] bg-[#8B5CF6]/[0.08] text-[#8B5CF6]/[0.85] shadow-[0_0_12px_rgba(139,92,246,0.3)] hover:border-[#8B5CF6]/80 hover:bg-[#8B5CF6]/[0.12] hover:text-[#8B5CF6] hover:shadow-[0_0_14px_rgba(139,92,246,0.4)]'}`}
           >
             Otváracie hodiny
           </button>
           <button
             type="button"
             onClick={() => setSection('invoices')}
-            className={`inline-flex h-9 items-center border border-transparent px-[11px] transition-colors ${section === 'invoices' ? 'relative z-10 rounded-t-md rounded-b-none border-b-2 border-b-[#f472b6] bg-[#f472b6]/10 text-[#f472b6] shadow-[0_12px_22px_rgba(244,114,182,0.28)] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-3 after:bg-gradient-to-b after:from-[rgba(244,114,182,0.35)] after:to-transparent' : 'rounded-md text-[#f472b6]/75 hover:bg-[#f472b6]/10 hover:text-[#f472b6]'}`}
+            className={`inline-flex h-9 items-center border px-[11px] transition-colors ${section === 'invoices' ? 'relative z-10 rounded-t-md rounded-b-none border-[#f472b6] border-b-0 bg-[#f472b6]/20 text-[#f472b6] shadow-[0_0_16px_rgba(244,114,182,0.55)] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-[14px] after:bg-gradient-to-b after:from-[rgba(244,114,182,0.5)] after:to-transparent' : 'rounded-md border-[#f472b6]/[0.55] bg-[#f472b6]/[0.08] text-[#f472b6]/[0.85] shadow-[0_0_12px_rgba(244,114,182,0.3)] hover:border-[#f472b6]/80 hover:bg-[#f472b6]/[0.12] hover:text-[#f472b6] hover:shadow-[0_0_14px_rgba(244,114,182,0.4)]'}`}
           >
             Faktúry
           </button>
