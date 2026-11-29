@@ -49,6 +49,14 @@ const STATUS_CLASS: Record<string, string> = {
   paid: 'text-cyan-300',
 };
 
+const STATUS_BOX: Record<string, string> = {
+  pending: 'border-amber-300/40 bg-amber-300/10 shadow-[0_0_10px_rgba(252,211,77,0.16)]',
+  processing: 'border-primary/35 bg-primary/10 shadow-[0_0_10px_rgba(0,242,255,0.14)]',
+  completed: 'border-emerald-400/40 bg-emerald-400/10 shadow-[0_0_10px_rgba(52,211,153,0.16)]',
+  cancelled: 'border-red-400/40 bg-red-400/10 shadow-[0_0_10px_rgba(248,113,113,0.16)]',
+  paid: 'border-cyan-300/40 bg-cyan-300/10 shadow-[0_0_10px_rgba(103,232,249,0.14)]',
+};
+
 const STATUS_FILTERS = ['all', 'pending', 'processing', 'completed', 'cancelled'] as const;
 type StatusFilter = (typeof STATUS_FILTERS)[number];
 
@@ -524,11 +532,11 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
           <colgroup>
             <col className="w-[11%]" />
             <col className="w-[12%]" />
-            <col className="w-[15%]" />
+            <col className="w-[calc(30%-11.25rem)]" />
             <col className="w-[14%]" />
             <col className="w-[13%]" />
             <col className="w-[20%]" />
-            <col className="w-[15%]" />
+            <col className="w-[11.25rem]" />
           </colgroup>
           <thead>
             <tr className="border-b border-primary/30 bg-[#0a192f]">
@@ -596,7 +604,7 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
                   </td>
                   <td className={cell}>
                     <div className="flex items-center justify-between gap-3">
-                      <span className={`min-w-0 break-words text-sm font-bold uppercase tracking-wide ${STATUS_CLASS[order.status] || 'text-white'}`}>
+                      <span className={`inline-flex max-w-full min-w-0 items-center break-words rounded-md border px-2.5 py-1.5 text-sm font-bold uppercase tracking-wide ${STATUS_CLASS[order.status] || 'text-white'} ${STATUS_BOX[order.status] || 'border-white/20 bg-white/5 shadow-[0_0_10px_rgba(255,255,255,0.1)]'}`}>
                         {STATUS_KEY[order.status] ? t(STATUS_KEY[order.status]) : order.status}
                       </span>
                       <a
