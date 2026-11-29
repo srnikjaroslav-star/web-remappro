@@ -8,7 +8,6 @@ import type { TranslationKey } from '@/i18n/translations';
 import { SERVICES } from '@/data/services';
 import { loadServiceCatalog, lookupServiceName } from '@/lib/serviceCatalog';
 import { fetchBlobWithProgress, lightFileRef, loadOrderFile, orderFileLocation } from '@/lib/ecuFile';
-import { downloadOrderCreditNote, downloadOrderInvoice } from '@/lib/accountingDocument';
 import { readCreditNoteMark, readInvoiceMark } from '@/lib/orderInvoice';
 import { supabase } from '@/lib/supabase';
 
@@ -524,8 +523,8 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
         <table className="w-full border-separate border-spacing-0 text-base">
           <thead>
             <tr className="border-b border-primary/30 bg-[#0a192f]">
-              {[t('myOrdersDate'), t('myOrdersId'), t('myOrdersSpec'), t('myOrdersPrice'), t('myOrdersStatus'), t('myOrdersFile'), t('myOrdersInvoice')].map((label) => (
-                <th key={label} className={`sticky top-0 z-20 whitespace-nowrap border-r border-slate-500 bg-[#0a192f] p-2.5 align-middle text-sm font-bold uppercase tracking-wide text-white ${label === t('myOrdersFile') || label === t('myOrdersInvoice') ? 'text-center' : 'text-left'}`}>
+              {[t('myOrdersDate'), t('myOrdersId'), t('myOrdersSpec'), t('myOrdersPrice'), t('myOrdersStatus'), t('myOrdersFile')].map((label) => (
+                <th key={label} className={`sticky top-0 z-20 whitespace-nowrap border-r border-slate-500 bg-[#0a192f] p-2.5 align-middle text-sm font-bold uppercase tracking-wide text-white ${label === t('myOrdersFile') ? 'text-center' : 'text-left'}`}>
                   {label}
                 </th>
               ))}
@@ -534,19 +533,19 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={7} className="py-12 text-center text-muted-foreground">{t('myOrdersLoading')}</td>
+                <td colSpan={6} className="py-12 text-center text-muted-foreground">{t('myOrdersLoading')}</td>
               </tr>
             ) : failed ? (
               <tr>
-                <td colSpan={7} className="py-12 text-center text-red-400">{t('myOrdersError')}</td>
+                <td colSpan={6} className="py-12 text-center text-red-400">{t('myOrdersError')}</td>
               </tr>
             ) : orders.length === 0 ? (
               <tr>
-                <td colSpan={7} className="py-12 text-center text-muted-foreground">{t('myOrdersEmpty')}</td>
+                <td colSpan={6} className="py-12 text-center text-muted-foreground">{t('myOrdersEmpty')}</td>
               </tr>
             ) : visibleOrders.length === 0 ? (
               <tr>
-                <td colSpan={7} className="py-12 text-center text-muted-foreground">{t('myOrdersNoMatch')}</td>
+                <td colSpan={6} className="py-12 text-center text-muted-foreground">{t('myOrdersNoMatch')}</td>
               </tr>
             ) : visibleOrders.map((order) => {
               const vehicle = [order.car_brand, order.car_model].filter(Boolean).join(' ');
@@ -634,52 +633,6 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
                       <span className="text-xs text-slate-500">
                         {order.status === 'completed' ? t('filePending') : '—'}
                       </span>
-                    )}
-                  </td>
-                  <td className={`${glow} overflow-visible align-top text-center`}>
-                    {order.invoice_number || order.invoice_url || order.credit_note_number ? (
-                      <div className="flex flex-col items-center gap-1 overflow-visible py-1">
-                        {order.invoice_url || order.invoice_number ? (
-                          <button
-                            type="button"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              if (!order.invoice_url) {
-                                toast.error(t('invoiceDownloadFailed'));
-                                return;
-                              }
-                              void downloadOrderInvoice(order.id, { customerEmail: email }).catch(() => {
-                                toast.error(t('invoiceDownloadFailed'));
-                              });
-                            }}
-                            className="max-w-full truncate font-mono text-xs font-bold leading-tight text-primary underline hover:text-cyan-200"
-                            title={order.invoice_number || t('downloadFile')}
-                          >
-                            {order.invoice_number || t('downloadFile')}
-                          </button>
-                        ) : null}
-                        {order.credit_note_number ? (
-                          <button
-                            type="button"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              if (!order.credit_note_url) {
-                                toast.error(t('invoiceDownloadFailed'));
-                                return;
-                              }
-                              void downloadOrderCreditNote(order.id, { customerEmail: email }).catch(() => {
-                                toast.error(t('invoiceDownloadFailed'));
-                              });
-                            }}
-                            className="max-w-full truncate font-mono text-xs font-bold leading-tight text-red-400 underline hover:text-red-300"
-                            title={order.credit_note_number}
-                          >
-                            {order.credit_note_number}
-                          </button>
-                        ) : null}
-                      </div>
-                    ) : (
-                      <span className="text-xs text-slate-500">—</span>
                     )}
                   </td>
                 </tr>
