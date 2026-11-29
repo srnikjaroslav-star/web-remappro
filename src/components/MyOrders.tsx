@@ -50,11 +50,11 @@ const STATUS_CLASS: Record<string, string> = {
 };
 
 const STATUS_BOX: Record<string, string> = {
-  pending: 'border-amber-300/40 bg-amber-300/10 shadow-[0_0_10px_rgba(252,211,77,0.16)]',
-  processing: 'border-primary/35 bg-primary/10 shadow-[0_0_10px_rgba(0,242,255,0.14)]',
-  completed: 'border-emerald-400/40 bg-emerald-400/10 shadow-[0_0_10px_rgba(52,211,153,0.16)]',
-  cancelled: 'border-red-400/40 bg-red-400/10 shadow-[0_0_10px_rgba(248,113,113,0.16)]',
-  paid: 'border-cyan-300/40 bg-cyan-300/10 shadow-[0_0_10px_rgba(103,232,249,0.14)]',
+  pending: 'border-amber-300/80 bg-amber-400/20 shadow-[0_0_16px_rgba(252,211,77,0.42)]',
+  processing: 'border-primary/80 bg-primary/20 shadow-[0_0_16px_rgba(0,242,255,0.4)]',
+  completed: 'border-emerald-400/80 bg-emerald-400/20 shadow-[0_0_16px_rgba(52,211,153,0.42)]',
+  cancelled: 'border-red-400/70 bg-red-500/20 shadow-[0_0_16px_rgba(248,113,113,0.42)]',
+  paid: 'border-cyan-300/80 bg-cyan-400/20 shadow-[0_0_16px_rgba(103,232,249,0.4)]',
 };
 
 const STATUS_FILTERS = ['all', 'pending', 'processing', 'completed', 'cancelled'] as const;
@@ -604,7 +604,7 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
                   </td>
                   <td className={cell}>
                     <div className="flex items-center justify-between gap-3">
-                      <span className={`inline-flex max-w-full min-w-0 items-center break-words rounded-md border px-2.5 py-1.5 text-sm font-bold uppercase tracking-wide ${STATUS_CLASS[order.status] || 'text-white'} ${STATUS_BOX[order.status] || 'border-white/20 bg-white/5 shadow-[0_0_10px_rgba(255,255,255,0.1)]'}`}>
+                      <span className={`inline-flex max-w-full min-w-0 items-center break-words rounded-md border px-2.5 py-1.5 text-sm font-bold uppercase tracking-wide ${STATUS_CLASS[order.status] || 'text-white'} ${STATUS_BOX[order.status] || 'border-white/40 bg-white/10 shadow-[0_0_16px_rgba(255,255,255,0.22)]'}`}>
                         {STATUS_KEY[order.status] ? t(STATUS_KEY[order.status]) : order.status}
                       </span>
                       <a
