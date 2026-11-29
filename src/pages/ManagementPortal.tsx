@@ -1765,7 +1765,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                   <button
                     type="button"
                     onClick={openAccounting}
-                    className="inline-flex h-[42px] shrink-0 items-center gap-2 rounded-lg border border-primary/70 bg-[#000000] px-3 text-sm font-semibold text-[#00eaff] shadow-[0_0_18px_rgba(0,242,255,0.28)] transition-shadow hover:border-primary hover:shadow-[0_0_22px_rgba(0,242,255,0.38)]"
+                    className="inline-flex h-[42px] shrink-0 items-center gap-2 rounded-lg border border-[#06b6d4] bg-[rgba(6,182,212,0.14)] px-3 text-sm font-semibold text-[#00eaff] shadow-[0_0_16px_rgba(6,182,212,0.38)] transition-all duration-200 hover:border-[#00eaff] hover:bg-[rgba(6,182,212,0.24)] hover:shadow-[0_0_24px_rgba(0,242,255,0.62)]"
                   >
                     <FileText className="h-4 w-4" />
                     Účtovníctvo / Export
@@ -2202,7 +2202,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                 <button
                   type="button"
                   onClick={closeAccounting}
-                  className="shrink-0 rounded-none border border-red-400/70 bg-red-500/10 p-2 text-red-400 shadow-[0_0_12px_rgba(248,113,113,0.32)] transition-colors duration-200 hover:bg-red-500/16 hover:shadow-[0_0_16px_rgba(248,113,113,0.42)]"
+                  className="shrink-0 rounded-none border border-red-400 bg-red-500/20 p-2 text-red-300 shadow-[0_0_16px_rgba(248,113,113,0.65),inset_0_0_12px_rgba(248,113,113,0.35)] transition-all duration-200 hover:border-red-200 hover:bg-red-500/35 hover:text-red-200 hover:shadow-[0_0_24px_rgba(254,202,202,0.95),inset_0_0_14px_rgba(248,113,113,0.5)]"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -2298,7 +2298,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                 <button
                   type="button"
                   onClick={closeAccounting}
-                  className="inline-flex h-12 shrink-0 items-center justify-center rounded-lg border border-white/20 bg-transparent px-5 text-sm font-semibold text-slate-400 transition-colors hover:border-red-400/80 hover:text-red-300"
+                  className="inline-flex h-12 shrink-0 items-center justify-center rounded-lg border border-primary bg-primary/20 px-5 text-sm font-semibold text-primary shadow-[0_0_18px_rgba(0,242,255,0.45)] transition-all duration-200 hover:border-[#00f2ff] hover:bg-primary/30 hover:shadow-[0_0_26px_rgba(0,242,255,0.72)]"
                 >
                   Zrušiť
                 </button>
@@ -2306,7 +2306,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                   type="button"
                   onClick={() => void downloadAccountingZip()}
                   disabled={exportBusy || !exportCounts || exportCounts.total === 0}
-                  className={`inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg border border-primary bg-primary/20 text-base font-bold uppercase tracking-wide text-primary shadow-[0_0_18px_rgba(0,242,255,0.45)] transition-colors hover:bg-primary/30 disabled:opacity-60 ${exportBusy ? 'cursor-wait' : 'disabled:cursor-not-allowed'}`}
+                  className={`inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg border border-green-400 bg-green-500/20 text-base font-bold uppercase tracking-wide text-green-400 shadow-[0_0_18px_rgba(74,222,128,0.45)] transition-all duration-200 hover:border-green-300 hover:bg-green-500/30 hover:shadow-[0_0_26px_rgba(74,222,128,0.72)] disabled:opacity-60 ${exportBusy ? 'cursor-wait' : 'disabled:cursor-not-allowed'}`}
                 >
                   <Download className="h-5 w-5" />
                   {exportBusy ? 'Pripravujem zálohu...' : 'Stiahnuť zálohu (ZIP)'}
