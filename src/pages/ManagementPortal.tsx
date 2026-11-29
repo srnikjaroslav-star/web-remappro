@@ -2675,7 +2675,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
           <AlertDialogFooter>
             <AlertDialogCancel
               disabled={deletingOrder}
-              className="rounded-none border-slate-400/70 bg-white/5 text-white shadow-[0_0_12px_rgba(148,163,184,0.28)] hover:bg-white/10 hover:text-white hover:shadow-[0_0_16px_rgba(148,163,184,0.36)]"
+              className="rounded-none border-green-400/80 bg-green-500/10 text-green-400 shadow-[0_0_12px_rgba(74,222,128,0.32)] transition-[color,background-color,border-color,box-shadow] duration-200 hover:border-green-300 hover:bg-green-500/20 hover:text-green-300 hover:shadow-[0_0_18px_rgba(74,222,128,0.55)]"
             >
               Nie
             </AlertDialogCancel>
