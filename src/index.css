@@ -1809,6 +1809,58 @@
   animation: service-action-breathe-red 1.8s ease-in-out infinite;
 }
 
+@keyframes invoice-delete-cancel-breathe {
+  0%, 100% {
+    box-shadow: 0 0 12px rgba(74, 222, 128, 0.42);
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(74, 222, 128, 0.62);
+  }
+}
+
+@keyframes invoice-delete-cancel-breathe-hover {
+  0%, 100% {
+    box-shadow: 0 0 16px rgba(74, 222, 128, 0.62);
+  }
+  50% {
+    box-shadow: 0 0 26px rgba(134, 239, 172, 0.86);
+  }
+}
+
+@keyframes invoice-delete-confirm-breathe {
+  0%, 100% {
+    box-shadow: 0 0 12px rgba(244, 63, 94, 0.42);
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(251, 113, 133, 0.62);
+  }
+}
+
+@keyframes invoice-delete-confirm-breathe-hover {
+  0%, 100% {
+    box-shadow: 0 0 16px rgba(244, 63, 94, 0.62);
+  }
+  50% {
+    box-shadow: 0 0 26px rgba(251, 113, 133, 0.86);
+  }
+}
+
+.invoice-delete-cancel-breathe:not(:disabled) {
+  animation: invoice-delete-cancel-breathe 1.8s ease-in-out infinite;
+}
+
+.invoice-delete-cancel-breathe:hover:not(:disabled) {
+  animation: invoice-delete-cancel-breathe-hover 1.6s ease-in-out infinite;
+}
+
+.invoice-delete-confirm-breathe:not(:disabled) {
+  animation: invoice-delete-confirm-breathe 1.8s ease-in-out infinite;
+}
+
+.invoice-delete-confirm-breathe:hover:not(:disabled) {
+  animation: invoice-delete-confirm-breathe-hover 1.6s ease-in-out infinite;
+}
+
 .service-category-box {
   border: 1px solid hsl(var(--primary) / 0.7);
   background-color: #0a192f;

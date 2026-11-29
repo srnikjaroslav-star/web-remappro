@@ -363,13 +363,12 @@ const CreditPackageInvoices = ({ scope, headerAction }: CreditPackageInvoicesPro
       )}
       {preview ? <PdfCanvasPreview preview={preview} onClose={() => setPreview(null)} /> : null}
       {pendingDelete ? (
-        <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/80 p-4" onClick={() => { if (!busyId) setPendingDelete(null); }}>
+        <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/80 p-4">
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-test-invoice-title"
-            className="w-full max-w-md rounded-xl border border-rose-400/40 bg-[#0c121c] p-4 shadow-[0_0_28px_rgba(244,63,94,0.2)]"
-            onClick={(event) => event.stopPropagation()}
+            className="w-full max-w-md rounded-xl border border-rose-400/75 bg-[#140c10] p-4 shadow-[0_0_32px_rgba(244,63,94,0.46),inset_0_0_22px_rgba(244,63,94,0.1)]"
           >
             <h3 id="delete-test-invoice-title" className="text-sm font-bold text-rose-100">{t('packageInvoiceDeleteTitle')}</h3>
             <p className="mt-2 text-sm text-slate-200">{t('packageInvoiceDeleteConfirm', { number: pendingDelete.invoiceNumber })}</p>
@@ -378,7 +377,7 @@ const CreditPackageInvoices = ({ scope, headerAction }: CreditPackageInvoicesPro
                 type="button"
                 disabled={Boolean(busyId)}
                 onClick={() => setPendingDelete(null)}
-                className="inline-flex h-8 items-center rounded-md border border-white/15 px-3 text-xs font-bold text-slate-200 hover:bg-white/10 disabled:opacity-50"
+                className="invoice-delete-cancel-breathe inline-flex h-8 items-center rounded-md border border-green-400 bg-green-500/20 px-3 text-xs font-bold text-green-300 shadow-[0_0_14px_rgba(74,222,128,0.42)] transition-[background-color,border-color,color] duration-200 hover:border-green-200 hover:bg-green-500/30 hover:text-green-200 disabled:opacity-50"
               >
                 {t('packageInvoiceDeleteCancel')}
               </button>
@@ -386,7 +385,7 @@ const CreditPackageInvoices = ({ scope, headerAction }: CreditPackageInvoicesPro
                 type="button"
                 disabled={Boolean(busyId)}
                 onClick={() => void confirmDelete()}
-                className="inline-flex h-8 items-center rounded-md bg-rose-600 px-3 text-xs font-bold text-white hover:bg-rose-500 disabled:opacity-50"
+                className="invoice-delete-confirm-breathe inline-flex h-8 items-center rounded-md border border-rose-400 bg-rose-500/20 px-3 text-xs font-bold text-rose-200 shadow-[0_0_14px_rgba(244,63,94,0.4)] transition-[background-color,border-color,color] duration-200 hover:border-rose-200 hover:bg-rose-500/30 hover:text-rose-100 disabled:opacity-50"
               >
                 {t('packageInvoiceDelete')}
               </button>
