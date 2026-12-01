@@ -412,29 +412,31 @@ const renderAccountingPdf = async (input: AccountingPdfInput) => {
   doc.text('Celková suma na úhradu:', right - summaryWidth + 4, summaryY + 12.5);
   doc.setFontSize(12);
   doc.text(money(input.price), right - 4, summaryY + 12.5, { align: 'right' });
-  doc.setFont('Roboto', 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(...LABEL);
-  doc.text(input.language === 'en' ? 'Note:' : 'Poznámka:', margin, summaryY + 5);
   const localizedVatNote = input.language === 'en' ? SUPPLIER_VAT_NOTE_EN : supplierVatNote;
   const noteBody = localizedVatNote === supplierVatNote ? '' : localizedVatNote;
-  const noteWidth = Math.max(48, right - summaryWidth - margin - 5);
-  const noteTop = summaryY + 9.2;
-  const noteBottom = doc.internal.pageSize.getHeight() - 22;
-  doc.setFont('Roboto', 'normal');
-  doc.setTextColor(...INK);
-  let size = 8;
-  doc.setFontSize(size);
-  let lines = doc.splitTextToSize(noteBody, noteWidth);
-  let lineHeight = doc.getLineHeightFactor() * size / doc.internal.scaleFactor;
-  while (noteTop + lines.length * lineHeight > noteBottom && size > 6.5) {
-    size = Math.round((size - 0.3) * 10) / 10;
+  if (noteBody.trim()) {
+    doc.setFont('Roboto', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(...LABEL);
+    doc.text(input.language === 'en' ? 'Note:' : 'Poznámka:', margin, summaryY + 5);
+    const noteWidth = Math.max(48, right - summaryWidth - margin - 5);
+    const noteTop = summaryY + 9.2;
+    const noteBottom = doc.internal.pageSize.getHeight() - 22;
+    doc.setFont('Roboto', 'normal');
+    doc.setTextColor(...INK);
+    let size = 8;
     doc.setFontSize(size);
-    lines = doc.splitTextToSize(noteBody, noteWidth);
-    lineHeight = doc.getLineHeightFactor() * size / doc.internal.scaleFactor;
+    let lines = doc.splitTextToSize(noteBody, noteWidth);
+    let lineHeight = doc.getLineHeightFactor() * size / doc.internal.scaleFactor;
+    while (noteTop + lines.length * lineHeight > noteBottom && size > 6.5) {
+      size = Math.round((size - 0.3) * 10) / 10;
+      doc.setFontSize(size);
+      lines = doc.splitTextToSize(noteBody, noteWidth);
+      lineHeight = doc.getLineHeightFactor() * size / doc.internal.scaleFactor;
+    }
+    const maxLines = Math.max(1, Math.floor((noteBottom - noteTop) / lineHeight));
+    doc.text(lines.slice(0, maxLines), margin, noteTop);
   }
-  const maxLines = Math.max(1, Math.floor((noteBottom - noteTop) / lineHeight));
-  doc.text(lines.slice(0, maxLines), margin, noteTop);
 
   const pageHeight = doc.internal.pageSize.getHeight();
   const footerY = pageHeight - 12;
