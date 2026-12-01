@@ -1,5 +1,5 @@
 import { PACKAGE_ITEM_DESCRIPTION } from '@/lib/creditPackages';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/supabase';
 
 export type InvoiceSettings = {
   supplierName: string;

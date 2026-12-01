@@ -83,6 +83,17 @@ const invoiceSettingsFromRecord = (value: unknown): InvoiceSupplierSettings => {
   };
 };
 
+export const invoiceFooterText = (value: unknown) => {
+  const invoiceSettings = invoiceSettingsFromRecord(value);
+  return [
+    invoiceSettings.supplierName,
+    invoiceSettings.supplierAddress,
+    `IČO: ${invoiceSettings.supplierIco}`,
+    `DIČ: ${invoiceSettings.supplierDic}`,
+    "info@remappro.eu",
+  ].filter((part) => part.trim()).join(" | ");
+};
+
 const money = (value: number) => {
   const amount = Math.round((Number.isFinite(value) ? value : 0) * 100) / 100;
   const negative = amount < 0;
@@ -391,13 +402,7 @@ export const renderPackageInvoice = (input: PackageInvoiceInput) => {
   doc.line(margin, footerY - 6, right, footerY - 6);
   doc.setFont("Roboto", "normal");
   doc.setTextColor(...MUTED);
-  const invoiceFooter = [
-    invoiceSettings.supplierName,
-    invoiceSettings.supplierAddress,
-    `IČO: ${invoiceSettings.supplierIco}`,
-    `DIČ: ${invoiceSettings.supplierDic}`,
-    "info@remappro.eu",
-  ].filter((part) => part.trim()).join(" | ");
+  const invoiceFooter = invoiceFooterText(invoiceSettings);
   let footerSize = 7.2;
   doc.setFontSize(footerSize);
   while (footerSize > 5.4 && doc.getTextWidth(invoiceFooter) > right - margin) {

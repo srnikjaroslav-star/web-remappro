@@ -65,7 +65,11 @@ export const sendClientEmail = async (input: {
   }
 };
 
-export const clientMailShell = (title: string, body: string, lang: "SK" | "EN") => `<!DOCTYPE html>
+export const clientMailShell = (title: string, body: string, lang: "SK" | "EN", footer?: string) => {
+  const footerLine = footer?.trim()
+    ? footer
+    : "REMAPPRO | Janka Kráľa 29, 990 01 Veľký Krtíš, Slovakia | IČO: 41281471 | DIČ: 1041196607 | info@remappro.eu";
+  return `<!DOCTYPE html>
 <html lang="${lang === "EN" ? "en" : "sk"}">
 <head><meta charset="utf-8"></head>
 <body style="margin:0;padding:24px;background:#f4f7fb;color:#0f172a;font-family:Arial,sans-serif;">
@@ -78,10 +82,11 @@ export const clientMailShell = (title: string, body: string, lang: "SK" | "EN") 
         </td></tr>
         <tr><td style="padding:24px 32px;font-size:15px;line-height:1.55;">${body}</td></tr>
         <tr><td style="padding:14px 32px 22px;color:#64748b;font-size:12px;border-top:1px solid #e2e8f0;">
-          REMAPPRO | Janka Kráľa 29, 990 01 Veľký Krtíš, Slovakia | IČO: 41281471 | DIČ: 1041196607 | info@remappro.eu
+          ${footerLine}
         </td></tr>
       </table>
     </td></tr>
   </table>
 </body>
 </html>`;
+};

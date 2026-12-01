@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { clientMailShell, sendClientEmail } from "./clientNotice.ts";
-import { renderPackageInvoice } from "./packageInvoice.ts";
+import { invoiceFooterText, renderPackageInvoice } from "./packageInvoice.ts";
 import { clientPortalLanguage } from "./statusEmail.ts";
 import { dispatchTelegram, notifyCreditTopUp } from "./telegramOrder.ts";
 
@@ -172,6 +172,7 @@ export const fulfillCreditPackage = async (
     ? (buyer.name ? `Hello ${safeName},` : "Hello,")
     : (buyer.name ? `Dobrý deň ${safeName},` : "Dobrý deň,");
 
+  const invoiceSettings = await loadInvoiceSettingsRecord(admin);
   let attachment: { filename: string; content: string } | undefined;
   try {
     const pdf = renderPackageInvoice({
@@ -179,7 +180,7 @@ export const fulfillCreditPackage = async (
       credits,
       price,
       topupId: topupRef,
-      settings: await loadInvoiceSettingsRecord(admin),
+      settings: invoiceSettings,
       buyerName: buyer.company || buyer.name || text(claim.company) || text(claim.account_name) || "Zákazník",
       buyerContact: buyer.company && buyer.name ? buyer.name : "",
       buyerStreet: buyer.street,
@@ -210,7 +211,12 @@ export const fulfillCreditPackage = async (
     subject: language === "EN"
       ? `Credit top-up and invoice ${invoiceNumber}`
       : `Dobitie kreditov a faktúra ${invoiceNumber}`,
-    html: clientMailShell(language === "EN" ? "Credits have been added" : "Kredity boli pripísané", body, language),
+    html: clientMailShell(
+      language === "EN" ? "Credits have been added" : "Kredity boli pripísané",
+      body,
+      language,
+      escapeHtml(invoiceFooterText(invoiceSettings)),
+    ),
     attachments: attachment ? [attachment] : undefined,
   });
 
