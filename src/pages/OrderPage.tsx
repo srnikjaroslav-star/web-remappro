@@ -1861,7 +1861,7 @@ const OrderPage = () => {
                             <span className="order-roletka-pill">
                               <span className="order-roletka-pill-word">{t('categoryPicked')}</span>
                               <span className="order-roletka-figures">
-                                <span className="order-roletka-count">{picked}</span>
+                                <span className={`order-roletka-count${picked > 0 ? ' is-picked' : ''}`}>{picked}</span>
                                 <span className="order-roletka-of" aria-hidden="true">/</span>
                                 <span className="order-roletka-total">{total}</span>
                               </span>

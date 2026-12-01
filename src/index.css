@@ -853,11 +853,16 @@
 
   .order-roletka-count {
     justify-self: end;
-    color: #ffffff;
+    color: var(--c-main);
     font-size: 18px;
     font-weight: 900;
     line-height: 1;
     text-shadow: 0 0 8px var(--c-main);
+  }
+
+  .order-roletka-count.is-picked {
+    color: #6ee7b7;
+    text-shadow: 0 0 8px rgba(110, 231, 183, 0.7);
   }
 
   .order-roletka-of {
@@ -869,7 +874,7 @@
 
   .order-roletka-total {
     justify-self: start;
-    color: #ffffff;
+    color: #67e8f9;
     font-size: 15px;
     font-weight: 800;
     line-height: 1;
