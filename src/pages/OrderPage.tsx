@@ -1817,7 +1817,6 @@ const OrderPage = () => {
               <div ref={checkoutRef} className="order-card-checkout flex min-h-0 w-full flex-1 flex-col rounded-xl">
                 <div className="flex shrink-0 items-center justify-between gap-3 border-b border-cyan-400/20 px-4 py-3">
                   <h2 className="text-lg font-semibold uppercase leading-tight tracking-[0.12em] text-primary">{t('servicesCheckout')}</h2>
-                  <p className="shrink-0 whitespace-nowrap text-xl font-bold leading-none tabular-nums text-emerald-300">{formatCreditUnits(totalPrice, language)}</p>
                 </div>
 
                 <div className="order-counters shrink-0 px-3 pt-3">
