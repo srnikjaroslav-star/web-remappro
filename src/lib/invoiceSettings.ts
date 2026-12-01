@@ -92,18 +92,22 @@ export const peekInvoiceSettings = (): InvoiceSettings =>
 const invoiceRecord = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 
-const readStoredItemDescription = async (): Promise<string> => {
+const readStoredSettings = async (): Promise<InvoiceSettings | null> => {
   const { data, error } = await supabase
     .from('system_settings')
     .select('value')
     .eq('key', INVOICE_SETTINGS_KEY)
     .maybeSingle();
-  if (error) return '';
-  const description = invoiceRecord(data?.value).itemDescription;
-  return typeof description === 'string' ? description.trim() : '';
+  if (error) return null;
+  const record = invoiceRecord(data?.value);
+  const supplierName = typeof record.supplierName === 'string' ? record.supplierName.trim() : '';
+  if (supplierName) return normalizeInvoiceSettings(record);
+  const description = typeof record.itemDescription === 'string' ? record.itemDescription.trim() : '';
+  if (!description) return null;
+  return normalizeInvoiceSettings({ ...peekInvoiceSettings(), itemDescription: description });
 };
 
-const persistItemDescription = async (itemDescription: string): Promise<boolean> => {
+const persistInvoiceSettings = async (settings: InvoiceSettings): Promise<boolean> => {
   const existing = await supabase
     .from('system_settings')
     .select('value')
@@ -112,7 +116,7 @@ const persistItemDescription = async (itemDescription: string): Promise<boolean>
   if (existing.error) return false;
   const { error } = await supabase.from('system_settings').upsert({
     key: INVOICE_SETTINGS_KEY,
-    value: { ...invoiceRecord(existing.data?.value), itemDescription },
+    value: { ...invoiceRecord(existing.data?.value), ...settings },
     updated_at: new Date().toISOString(),
   }, { onConflict: 'key' });
   return !error;
@@ -121,11 +125,10 @@ const persistItemDescription = async (itemDescription: string): Promise<boolean>
 export const loadInvoiceSettings = async (): Promise<InvoiceSettings> => {
   const local = peekInvoiceSettings();
   try {
-    const itemDescription = await readStoredItemDescription();
-    if (!itemDescription) return local;
-    const next = normalizeInvoiceSettings({ ...local, itemDescription });
-    writeCache(next, new Date().toISOString());
-    return next;
+    const stored = await readStoredSettings();
+    if (!stored) return local;
+    writeCache(stored, new Date().toISOString());
+    return stored;
   } catch {
     return local;
   }
@@ -133,10 +136,11 @@ export const loadInvoiceSettings = async (): Promise<InvoiceSettings> => {
 
 export const saveInvoiceSettings = async (settings: InvoiceSettings): Promise<boolean> => {
   const next = normalizeInvoiceSettings(settings);
-  if (!writeCache(next, new Date().toISOString())) return false;
   try {
-    return await persistItemDescription(next.itemDescription);
+    if (!await persistInvoiceSettings(next)) return false;
   } catch {
     return false;
   }
+  writeCache(next, new Date().toISOString());
+  return true;
 };
