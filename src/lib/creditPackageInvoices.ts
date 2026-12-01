@@ -25,22 +25,12 @@ const num = (value: unknown) => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
-const TEST_ACCOUNT_EMAIL = 'srnik.jaroslav@gmail.com';
+const ADMIN_TEST_ACCOUNT = 'Admin Test';
 
 export const CREDIT_INVOICES_REFRESH_KEY = 'remappro-credit-invoices-refresh';
 
-export const isDeletableTestCreditInvoice = (row: CreditPackageInvoice) => {
-  const email = row.accountEmail.trim().toLowerCase();
-  const name = row.accountName.trim().toLowerCase();
-  const company = row.company.trim().toLowerCase();
-  const session = row.id.trim().toLowerCase();
-  const consent = row.consentSummary.toLowerCase();
-  const testFlag = session.startsWith('cs_admtest')
-    || consent.includes('test100')
-    || consent.includes('admin test');
-  const testAccount = email === TEST_ACCOUNT_EMAIL || name === 'admin test' || company === 'admin test';
-  return testFlag || (row.amount <= 0 && testAccount);
-};
+export const isDeletableTestCreditInvoice = (clientName: string) =>
+  clientName.trim() === ADMIN_TEST_ACCOUNT;
 
 export const deleteTestCreditPackageInvoice = async (stripeSessionId: string) => {
   const { data, error } = await supabase.functions.invoke('delete-test-credit-invoice', {

@@ -4,6 +4,7 @@ import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { toast } from 'sonner';
 import { useLanguage } from '@/i18n/LanguageContext';
+import { loadBillingByUserId, orderDisplayName } from '@/lib/clientProfile';
 import {
   CREDIT_INVOICES_REFRESH_KEY,
   creditPackageInvoiceFile,
@@ -131,11 +132,32 @@ const CreditPackageInvoices = ({ scope, headerAction }: CreditPackageInvoicesPro
   const [selectedKey, setSelectedKey] = useState('');
   const [scrollbarWidth, setScrollbarWidth] = useState(0);
   const [pendingDelete, setPendingDelete] = useState<CreditPackageInvoice | null>(null);
+  const [clientNames, setClientNames] = useState<Record<string, string>>({});
   const listRef = useRef<HTMLDivElement>(null);
+
+  const rememberClientNames = async (list: CreditPackageInvoice[]) => {
+    if (scope !== 'admin') {
+      setClientNames({});
+      return;
+    }
+    const ids = [...new Set(list.map((row) => row.userId).filter(Boolean))];
+    const pairs = await Promise.all(ids.map(async (id) => {
+      const sample = list.find((row) => row.userId === id);
+      const billing = await loadBillingByUserId(id, sample?.accountEmail || '');
+      return [id, orderDisplayName(billing)] as const;
+    }));
+    setClientNames(Object.fromEntries(pairs));
+  };
+
+  const canDelete = (row: CreditPackageInvoice) =>
+    isDeletableTestCreditInvoice(clientNames[row.userId] || '');
 
   const reload = () => {
     loadCreditPackageInvoices()
-      .then((list) => setRows(list))
+      .then(async (list) => {
+        setRows(list);
+        await rememberClientNames(list);
+      })
       .catch(() => toast.error(t('packageInvoicesLoadFailed')))
       .finally(() => setLoading(false));
   };
@@ -143,8 +165,10 @@ const CreditPackageInvoices = ({ scope, headerAction }: CreditPackageInvoicesPro
   useEffect(() => {
     let active = true;
     loadCreditPackageInvoices()
-      .then((list) => {
-        if (active) setRows(list);
+      .then(async (list) => {
+        if (!active) return;
+        setRows(list);
+        await rememberClientNames(list);
       })
       .catch(() => {
         if (active) toast.error(t('packageInvoicesLoadFailed'));
@@ -210,7 +234,7 @@ const CreditPackageInvoices = ({ scope, headerAction }: CreditPackageInvoicesPro
 
   const confirmDelete = async () => {
     const row = pendingDelete;
-    if (!row || busyId || scope !== 'admin' || !isDeletableTestCreditInvoice(row)) return;
+    if (!row || busyId || scope !== 'admin' || !canDelete(row)) return;
     setBusyId(row.id);
     try {
       await deleteTestCreditPackageInvoice(row.id);
@@ -311,7 +335,7 @@ const CreditPackageInvoices = ({ scope, headerAction }: CreditPackageInvoicesPro
                   <div className={`${bodyCell} whitespace-nowrap text-slate-300 ${tone}`} role="cell">{when(row.issuedAt, language)}</div>
                   {scope === 'admin' ? (
                     <div className={`${bodyCell} truncate ${tone}`} role="cell" title={row.accountEmail}>
-                      {row.company || row.accountName || row.accountEmail || '—'}
+                      {(clientNames[row.userId] || '').trim() || row.company || row.accountName || row.accountEmail || '—'}
                     </div>
                   ) : null}
                   <div className={`${bodyCell} ${tone}`} role="cell">
@@ -338,7 +362,7 @@ const CreditPackageInvoices = ({ scope, headerAction }: CreditPackageInvoicesPro
                       >
                         {t('packageInvoiceDownload')}
                       </button>
-                      {scope === 'admin' && isDeletableTestCreditInvoice(row) ? (
+                      {scope === 'admin' && canDelete(row) ? (
                         <button
                           type="button"
                           disabled={busyId === row.id}
