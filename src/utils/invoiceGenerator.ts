@@ -2,7 +2,7 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import regularFont from '../assets/fonts/Roboto-Regular.ttf';
 import boldFont from '../assets/fonts/Roboto-Bold.ttf';
-import { INVOICE_FOOTER, PACKAGE_ITEM_DESCRIPTION, SUPPLIER_VAT_NOTE, SUPPLIER_VAT_NOTE_EN } from '@/lib/creditPackages';
+import { PACKAGE_ITEM_DESCRIPTION, SUPPLIER_VAT_NOTE, SUPPLIER_VAT_NOTE_EN } from '@/lib/creditPackages';
 import { LOGO_BASE64, LOGO_NATURAL_HEIGHT, LOGO_NATURAL_WIDTH } from '@/lib/invoiceLogo';
 import { loadInvoiceSettings } from '@/lib/invoiceSettings';
 
@@ -145,6 +145,13 @@ const formatDate = (date: Date) => {
 
 const filled = (value?: string) => value?.trim() || '';
 
+const pairLines = (value: string): [string, string] => {
+  const text = value.trim();
+  const splitAt = text.indexOf(',');
+  if (splitAt < 0) return [text, ''];
+  return [text.slice(0, splitAt).trim(), text.slice(splitAt + 1).trim()];
+};
+
 const BLUE: [number, number, number] = [14, 99, 196];
 const INK: [number, number, number] = [15, 23, 42];
 const MUTED: [number, number, number] = [71, 85, 105];
@@ -245,10 +252,13 @@ const renderAccountingPdf = async (input: AccountingPdfInput) => {
   doc.line(mid + pad, partiesRuleY, right - pad, partiesRuleY);
 
   let cursor = partiesY + 12;
+  const [addressLine, addressRest] = pairLines(invoiceSettings.supplierAddress);
+  const [registerLine, registerRest] = pairLines(invoiceSettings.supplierRegister);
+  const supplierVatNote = invoiceSettings.vatNote.trim() || SUPPLIER_VAT_NOTE;
   const supplierBody = [
     { text: invoiceSettings.supplierName || 'REMAPPRO', bold: true, size: 11 },
-    { text: 'Janka Kráľa 29', bold: false, size: 9 },
-    { text: '990 01 Veľký Krtíš, Slovakia', bold: false, size: 9 },
+    { text: addressLine, bold: false, size: 9 },
+    { text: addressRest, bold: false, size: 9 },
   ];
   supplierBody.forEach((line) => {
     const size = fitText(doc, line.text, columnText, line.size, line.bold);
@@ -269,9 +279,9 @@ const renderAccountingPdf = async (input: AccountingPdfInput) => {
   idValue('IČO:', invoiceSettings.supplierIco);
   idValue('DIČ:', invoiceSettings.supplierDic);
   [
-    SUPPLIER_VAT_NOTE,
-    'Živnostenský register Okresného úradu Veľký Krtíš',
-    'Číslo živnostenského registra: 660-5049',
+    supplierVatNote,
+    registerLine,
+    registerRest,
   ].forEach((line) => {
     const size = fitText(doc, line, columnText, 8.5);
     doc.setFont('Roboto', 'normal');
@@ -406,7 +416,8 @@ const renderAccountingPdf = async (input: AccountingPdfInput) => {
   doc.setFontSize(8);
   doc.setTextColor(...LABEL);
   doc.text(input.language === 'en' ? 'Note:' : 'Poznámka:', margin, summaryY + 5);
-  const noteBody = input.language === 'en' ? SUPPLIER_VAT_NOTE_EN : SUPPLIER_VAT_NOTE;
+  const localizedVatNote = input.language === 'en' ? SUPPLIER_VAT_NOTE_EN : supplierVatNote;
+  const noteBody = localizedVatNote === supplierVatNote ? '' : localizedVatNote;
   const noteWidth = Math.max(48, right - summaryWidth - margin - 5);
   const noteTop = summaryY + 9.2;
   const noteBottom = doc.internal.pageSize.getHeight() - 22;
@@ -432,13 +443,20 @@ const renderAccountingPdf = async (input: AccountingPdfInput) => {
   doc.line(margin, footerY - 6, right, footerY - 6);
   doc.setFont('Roboto', 'normal');
   doc.setTextColor(...MUTED);
+  const invoiceFooter = [
+    invoiceSettings.supplierName,
+    invoiceSettings.supplierAddress,
+    `IČO: ${invoiceSettings.supplierIco}`,
+    `DIČ: ${invoiceSettings.supplierDic}`,
+    'info@remappro.eu',
+  ].filter((part) => part.trim()).join(' | ');
   let footerSize = 7.2;
   doc.setFontSize(footerSize);
-  while (footerSize > 5.4 && doc.getTextWidth(INVOICE_FOOTER) > right - margin) {
+  while (footerSize > 5.4 && doc.getTextWidth(invoiceFooter) > right - margin) {
     footerSize -= 0.2;
     doc.setFontSize(footerSize);
   }
-  doc.text(INVOICE_FOOTER, (margin + right) / 2, footerY, { align: 'center' });
+  doc.text(invoiceFooter, (margin + right) / 2, footerY, { align: 'center' });
 
   const blob = doc.output('blob');
   return new File([blob], pdfFilename(input.documentNumber), { type: 'application/pdf' });
