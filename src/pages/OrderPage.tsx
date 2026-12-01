@@ -93,7 +93,7 @@ interface FieldErrors {
   ecuType?: TranslationKey;
   year?: TranslationKey;
   fuelType?: TranslationKey;
-  file?: TranslationKey;
+  file?: TranslationKey | 'errorFile';
   services?: TranslationKey;
   name?: TranslationKey;
   email?: TranslationKey;
@@ -1537,7 +1537,7 @@ const OrderPage = () => {
                       placeholder="Audi, BMW"
                       className={fieldClass(isFilled(vehicle.brand), Boolean(errors.brand))}
                     />
-                    {errors.brand && <p className="mt-1 text-xs text-red-400">{t(errors.brand)}</p>}
+                    <p className="mt-1 min-h-4 text-xs text-red-400">{errors.brand ? t(errors.brand) : '\u00a0'}</p>
                   </label>
 
                   <label className="block">
@@ -1549,7 +1549,7 @@ const OrderPage = () => {
                       placeholder="A4, 320d"
                       className={fieldClass(isFilled(vehicle.model), Boolean(errors.model))}
                     />
-                    {errors.model && <p className="mt-1 text-xs text-red-400">{t(errors.model)}</p>}
+                    <p className="mt-1 min-h-4 text-xs text-red-400">{errors.model ? t(errors.model) : '\u00a0'}</p>
                   </label>
 
                   <label className="block">
@@ -1563,7 +1563,7 @@ const OrderPage = () => {
                       placeholder="2.0 TDI 110 kW"
                       className={fieldClass(isFilled(vehicle.engine), Boolean(errors.engine))}
                     />
-                    {errors.engine && <p className="mt-1 text-xs text-red-400">{t(errors.engine)}</p>}
+                    <p className="mt-1 min-h-4 text-xs text-red-400">{errors.engine ? t(errors.engine) : '\u00a0'}</p>
                   </label>
 
                   <label className="block">
@@ -1577,7 +1577,7 @@ const OrderPage = () => {
                       placeholder="Bosch EDC17"
                       className={fieldClass(isFilled(vehicle.ecuType), Boolean(errors.ecuType))}
                     />
-                    {errors.ecuType && <p className="mt-1 text-xs text-red-400">{t(errors.ecuType)}</p>}
+                    <p className="mt-1 min-h-4 text-xs text-red-400">{errors.ecuType ? t(errors.ecuType) : '\u00a0'}</p>
                   </label>
 
                   <label className="block">
@@ -1602,7 +1602,7 @@ const OrderPage = () => {
                       placeholder="2019"
                       className={`${fieldClass(isFilled(vehicle.year), Boolean(errors.year))} [appearance:textfield] [&::-webkit-outer-spin-button]:m-0 [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none`}
                     />
-                    {errors.year && <p className="mt-1 text-xs text-red-400">{t(errors.year)}</p>}
+                    <p className="mt-1 min-h-4 text-xs text-red-400">{errors.year ? t(errors.year) : '\u00a0'}</p>
                   </label>
 
                   <div>
@@ -1635,7 +1635,7 @@ const OrderPage = () => {
                         );
                       })}
                     </div>
-                    {errors.fuelType && <p className="mt-1 text-xs text-red-400">{t(errors.fuelType)}</p>}
+                    <p className="mt-1 min-h-4 text-xs text-red-400">{errors.fuelType ? t(errors.fuelType) : '\u00a0'}</p>
                   </div>
                 </div>
               </section>
@@ -1735,7 +1735,6 @@ const OrderPage = () => {
                       <p className={`text-lg font-semibold ${
                         isDragging ? 'text-[#d1fae5]' : errors.file ? 'text-[#fee2e2]' : ''
                       }`}>{t('fileDrop')}</p>
-                      <p className="mt-1 text-sm text-muted-foreground">{t('fileBrowse')}</p>
                     </>
                   )}
                 </div>
@@ -1744,7 +1743,7 @@ const OrderPage = () => {
                     {t('draftFileAgain', { name: pendingFile.name, size: formatSize(pendingFile.size) })}
                   </p>
                 )}
-                {errors.file && <p className="mt-2 text-xs text-red-400">{t(errors.file)}</p>}
+                {errors.file === 'errorFileType' && <p className="mt-2 text-xs text-red-400">{t('errorFileType')}</p>}
                 {selectedFile && (
                   <button
                     type="button"
