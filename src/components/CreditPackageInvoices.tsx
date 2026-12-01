@@ -287,7 +287,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
   };
 
   const columns = scope === 'admin'
-    ? 'minmax(0,1.25fr) minmax(0,1.05fr) minmax(0,1.15fr) minmax(0,0.7fr) minmax(0,0.7fr) 18.5rem'
+    ? 'minmax(0,max(0px,calc((100% - 18.5rem) * 25 / 97))) minmax(0,max(0px,calc((100% - 18.5rem) * 21 / 97))) minmax(0,1fr) minmax(0,max(0px,calc((100% - 18.5rem) * 14 / 97))) minmax(0,max(0px,calc((100% - 18.5rem) * 14 / 97))) 14.25rem'
     : 'minmax(0,1.45fr) minmax(0,1.15fr) minmax(0,0.75fr) minmax(0,0.75fr) 15.5rem';
   const gridStyle = { gridTemplateColumns: columns };
   const headCell = 'flex min-w-0 items-center border-y-2 border-[#22d3ee] border-r border-[#155e75] bg-[#0b1929] px-2 py-3 text-sm font-bold uppercase tracking-wide text-[#fef08a]';
