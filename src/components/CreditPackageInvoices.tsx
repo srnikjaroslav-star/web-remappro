@@ -4,7 +4,7 @@ import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { toast } from 'sonner';
 import { useLanguage } from '@/i18n/LanguageContext';
-import { loadBillingByUserId, orderDisplayName } from '@/lib/clientProfile';
+import { CLIENT_PROFILE_UPDATED_EVENT, CLIENT_PROFILE_UPDATED_KEY, loadBillingByUserId, orderDisplayName } from '@/lib/clientProfile';
 import {
   CREDIT_INVOICES_REFRESH_KEY,
   creditPackageInvoiceFile,
@@ -19,6 +19,7 @@ GlobalWorkerOptions.workerSrc = workerUrl;
 type CreditPackageInvoicesProps = {
   scope: 'admin' | 'client';
   headerAction?: ReactNode;
+  reloadKey?: number;
 };
 
 type Preview = {
@@ -122,7 +123,7 @@ const PdfCanvasPreview = ({ preview, onClose }: { preview: Preview; onClose: () 
   );
 };
 
-const CreditPackageInvoices = ({ scope, headerAction }: CreditPackageInvoicesProps) => {
+const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPackageInvoicesProps) => {
   const { language, t } = useLanguage();
   const [rows, setRows] = useState<CreditPackageInvoice[]>([]);
   const [loading, setLoading] = useState(true);
@@ -134,18 +135,23 @@ const CreditPackageInvoices = ({ scope, headerAction }: CreditPackageInvoicesPro
   const [pendingDelete, setPendingDelete] = useState<CreditPackageInvoice | null>(null);
   const [clientNames, setClientNames] = useState<Record<string, string>>({});
   const listRef = useRef<HTMLDivElement>(null);
+  const rowsRef = useRef<CreditPackageInvoice[]>([]);
+  const nameRequest = useRef(0);
+  rowsRef.current = rows;
 
   const rememberClientNames = async (list: CreditPackageInvoice[]) => {
     if (scope !== 'admin') {
       setClientNames({});
       return;
     }
+    const request = ++nameRequest.current;
     const ids = [...new Set(list.map((row) => row.userId).filter(Boolean))];
     const pairs = await Promise.all(ids.map(async (id) => {
       const sample = list.find((row) => row.userId === id);
       const billing = await loadBillingByUserId(id, sample?.accountEmail || '');
       return [id, orderDisplayName(billing)] as const;
     }));
+    if (request !== nameRequest.current) return;
     setClientNames(Object.fromEntries(pairs));
   };
 
@@ -185,6 +191,36 @@ const CreditPackageInvoices = ({ scope, headerAction }: CreditPackageInvoicesPro
       window.removeEventListener('storage', onStorage);
     };
   }, [t]);
+
+  const rememberClientNamesRef = useRef(rememberClientNames);
+  rememberClientNamesRef.current = rememberClientNames;
+
+  useEffect(() => {
+    if (scope !== 'admin') return;
+    const refreshNames = () => {
+      const list = rowsRef.current;
+      if (!list.length) return;
+      void rememberClientNamesRef.current(list);
+    };
+    if (reloadKey) refreshNames();
+    const onFocus = () => {
+      if (document.visibilityState === 'hidden') return;
+      refreshNames();
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === CLIENT_PROFILE_UPDATED_KEY) refreshNames();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
+    window.addEventListener(CLIENT_PROFILE_UPDATED_EVENT, refreshNames);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
+      window.removeEventListener(CLIENT_PROFILE_UPDATED_EVENT, refreshNames);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [reloadKey, scope]);
 
   useEffect(() => () => {
     if (preview?.url) URL.revokeObjectURL(preview.url);

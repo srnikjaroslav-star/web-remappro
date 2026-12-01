@@ -508,6 +508,8 @@ const ManagementPortal = () => {
   const [section, setSectionState] = useState<AdminSection>(readAdminSection);
   const [visited, setVisited] = useState<AdminSection[]>(() => [readAdminSection()]);
   const [clientsReload, setClientsReload] = useState(0);
+  const [invoicesReload, setInvoicesReload] = useState(0);
+  const invoicesSectionRef = useRef(section);
   const setSection = (next: AdminSection) => {
     setSectionState(next);
     if (next === 'clients') setClientsReload((value) => value + 1);
@@ -524,6 +526,11 @@ const ManagementPortal = () => {
   }, [searchParams]);
   useEffect(() => {
     setVisited((current) => (current.includes(section) ? current : [...current, section]));
+  }, [section]);
+  useEffect(() => {
+    const entered = section === 'invoices' && invoicesSectionRef.current !== 'invoices';
+    invoicesSectionRef.current = section;
+    if (entered) setInvoicesReload((value) => value + 1);
   }, [section]);
   const onlineIds = useOnlineClients(!isCheckingAuth);
   const [cancelConfirmOrder, setCancelConfirmOrder] = useState<Order | null>(null);
@@ -1756,11 +1763,12 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
           {visited.includes('hours') || section === 'hours' ? <OpeningHours /> : null}
         </div>
         <div hidden={section !== 'invoices'}>
-          {section === 'invoices' ? (
+          {visited.includes('invoices') || section === 'invoices' ? (
             <div className="grid items-start gap-4 lg:grid-cols-[390px_minmax(0,1fr)]">
-              <InvoiceSettingsPanel />
+              {section === 'invoices' ? <InvoiceSettingsPanel /> : <div />}
               <CreditPackageInvoices
                 scope="admin"
+                reloadKey={invoicesReload}
                 headerAction={(
                   <button
                     type="button"

@@ -55,6 +55,18 @@ export const orderDisplayName = (billing: ClientBilling) => {
   return joinProfileName(billing.firstName, billing.lastName);
 };
 
+export const CLIENT_PROFILE_UPDATED_KEY = 'remappro-client-profile-updated';
+export const CLIENT_PROFILE_UPDATED_EVENT = 'remappro-client-profile-updated';
+
+const notifyClientProfileUpdated = () => {
+  window.dispatchEvent(new Event(CLIENT_PROFILE_UPDATED_EVENT));
+  try {
+    localStorage.setItem(CLIENT_PROFILE_UPDATED_KEY, String(Date.now()));
+  } catch {
+    /* another open portal tab refreshes when storage is available */
+  }
+};
+
 const text = (value: unknown) => String(value ?? '').trim();
 
 const contactFilled = (billing: ClientBilling) =>
@@ -153,7 +165,10 @@ export const saveClientBilling = async (
     dic: billing.taxId.trim(),
     address: packAddress(billing, Number.isFinite(storedCredit) ? storedCredit : undefined, previousProfile),
   }, { onConflict: 'id' });
-  if (!compact.error) return { ok: true as const };
+  if (!compact.error) {
+    notifyClientProfileUpdated();
+    return { ok: true as const };
+  }
   return { ok: false as const };
 };
 
