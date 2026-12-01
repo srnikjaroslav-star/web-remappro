@@ -55,6 +55,7 @@ import {
   List,
   Loader2,
   LogOut,
+  PenLine,
   Upload,
   UserRound,
   X,
@@ -1762,7 +1763,10 @@ const OrderPage = () => {
 
               <section className="order-card-note shrink-0 rounded-xl p-3 md:p-4">
                 <label className="block">
-                  <span className="mb-2 block text-base font-semibold leading-5 text-[#facc15]">{t('note')}</span>
+                  <span className="mb-2 flex items-center gap-2 text-base font-semibold leading-5 text-[#d4c07a]">
+                    <PenLine className="h-4 w-4 shrink-0" />
+                    {t('note')}
+                  </span>
                   <textarea
                     value={customerNote}
                     onChange={(event) => setCustomerNote(event.target.value)}
