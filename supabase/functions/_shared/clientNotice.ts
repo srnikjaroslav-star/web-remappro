@@ -1,3 +1,4 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { LOGO_BASE64 } from "./invoiceLogo.ts";
 
 export type MailAttachment = {
@@ -8,8 +9,53 @@ export type MailAttachment = {
 
 const LOGO_CID = "remappro-logo";
 
-export const EMAIL_SUPPLIER_FOOTER =
-  "Jaroslav Srník - REMAPPRO | J.Kráľa 2683/29, 990 01 Veľký Krtíš | IČO: 41281471 | DIČ: 1041196607 | info@remappro.eu";
+const EMAIL_SUPPLIER_NAME_FALLBACK = "Jaroslav Srník - REMAPPRO";
+const EMAIL_SUPPLIER_FOOTER_TAIL =
+  " | J.Kráľa 2683/29, 990 01 Veľký Krtíš | IČO: 41281471 | DIČ: 1041196607 | info@remappro.eu";
+
+const escapeFooter = (value: string) =>
+  value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+export const emailSupplierName = (stored: unknown) => {
+  const name = typeof stored === "string" ? stored.trim() : "";
+  if (!name || name.toUpperCase() === "REMAPPRO") return EMAIL_SUPPLIER_NAME_FALLBACK;
+  return name;
+};
+
+export const emailSupplierFooter = (storedName?: unknown) =>
+  `${escapeFooter(emailSupplierName(storedName))}${EMAIL_SUPPLIER_FOOTER_TAIL}`;
+
+export const EMAIL_SUPPLIER_FOOTER = emailSupplierFooter();
+
+type InvoiceSettingsReader = {
+  from: (table: string) => {
+    select: (columns: string) => {
+      eq: (column: string, value: string) => {
+        maybeSingle: () => Promise<{ data: { value?: unknown } | null; error: unknown }>;
+      };
+    };
+  };
+};
+
+export const loadEmailSupplierFooter = async (admin?: InvoiceSettingsReader | null): Promise<string> => {
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    const client = admin ?? (supabaseUrl && serviceKey ? createClient(supabaseUrl, serviceKey) : null);
+    if (!client) return EMAIL_SUPPLIER_FOOTER;
+    const { data, error } = await client.from("system_settings").select("value").eq("key", "invoice").maybeSingle();
+    if (error) return EMAIL_SUPPLIER_FOOTER;
+    const record = data?.value && typeof data.value === "object" ? data.value as { supplierName?: unknown } : {};
+    return emailSupplierFooter(record.supplierName);
+  } catch (error) {
+    console.warn("[mail] supplier footer lookup failed:", error);
+    return EMAIL_SUPPLIER_FOOTER;
+  }
+};
 
 export const mailLogoAttachment = (): MailAttachment => {
   const marker = "base64,";

@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { jsPDF } from "https://esm.sh/jspdf@2.5.1";
 import { documentIssueAllowed, keepOrAssignDocumentNumber } from "../_shared/accountingNumber.ts";
-import { EMAIL_SUPPLIER_FOOTER } from "../_shared/clientNotice.ts";
+import { loadEmailSupplierFooter } from "../_shared/clientNotice.ts";
 import { requireStaffCaller } from "../_shared/staffCaller.ts";
 
 // CORS Headers - defined at the top, before everything else
@@ -222,6 +222,8 @@ serve(async (req) => {
     const finalCustomerEmail = customerEmail || '';
     const finalCustomerName = customerName || 'Customer';
 
+    const emailFooter = await loadEmailSupplierFooter();
+
     // Email: Použi profesionálnu šablónu bez textu "Ďakujeme za nákup"
     const CREDIT_NOTE_TEMPLATE = `
     <!DOCTYPE html>
@@ -275,7 +277,7 @@ serve(async (req) => {
               <tr>
                 <td style="padding: 14px 32px 22px; border-top: 1px solid #e2e8f0; text-align: center;">
                   <p style="margin: 0; color: #64748b; font-size: 12px; line-height: 1.6;">
-                    ${EMAIL_SUPPLIER_FOOTER}
+                    ${emailFooter}
                   </p>
                 </td>
               </tr>

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { clientMailShell, sendClientEmail } from "./clientNotice.ts";
+import { clientMailShell, emailSupplierFooter, loadEmailSupplierFooter, sendClientEmail } from "./clientNotice.ts";
 import { renderPackageInvoice } from "./packageInvoice.ts";
 import { clientPortalLanguage } from "./statusEmail.ts";
 import { dispatchTelegram, notifyCreditTopUp } from "./telegramOrder.ts";
@@ -173,6 +173,11 @@ export const fulfillCreditPackage = async (
     : (buyer.name ? `Dobrý deň ${safeName},` : "Dobrý deň,");
 
   const invoiceSettings = await loadInvoiceSettingsRecord(admin);
+  const emailFooter = emailSupplierFooter(
+    invoiceSettings && typeof invoiceSettings === "object"
+      ? (invoiceSettings as { supplierName?: unknown }).supplierName
+      : undefined,
+  );
   let attachment: { filename: string; content: string } | undefined;
   try {
     const pdf = renderPackageInvoice({
@@ -215,6 +220,7 @@ export const fulfillCreditPackage = async (
       language === "EN" ? "Credits have been added" : "Kredity boli pripísané",
       body,
       language,
+      emailFooter,
     ),
     attachments: attachment ? [attachment] : undefined,
   });
@@ -240,6 +246,7 @@ export const sendCreditOrderEmail = async (
   },
 ) => {
   const language = await clientPortalLanguage(admin, input.userId, input.email, input.explicitLanguage);
+  const emailFooter = await loadEmailSupplierFooter(admin);
   const safeName = escapeHtml(input.name);
   const greeting = language === "EN"
     ? (input.name ? `Hello ${safeName},` : "Hello,")
@@ -261,6 +268,6 @@ export const sendCreditOrderEmail = async (
     subject: language === "EN"
       ? `Order ${input.orderNumber} has been received`
       : `Objednávka ${input.orderNumber} bola prijatá`,
-    html: clientMailShell(language === "EN" ? "Order received" : "Objednávka prijatá", body, language),
+    html: clientMailShell(language === "EN" ? "Order received" : "Objednávka prijatá", body, language, emailFooter),
   });
 };

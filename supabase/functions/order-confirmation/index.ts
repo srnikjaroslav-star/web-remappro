@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { EMAIL_SUPPLIER_FOOTER } from "../_shared/clientNotice.ts";
+import { loadEmailSupplierFooter } from "../_shared/clientNotice.ts";
 import { requireStaffCaller } from "../_shared/staffCaller.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
@@ -88,6 +88,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Tracking URL with order ID and email
     const trackingUrl = `${SITE_URL}/track?id=${encodeURIComponent(displayOrderId)}&email=${encodeURIComponent(customerEmail)}`;
+    const emailFooter = await loadEmailSupplierFooter();
 
     const emailHtml = `
       <!DOCTYPE html>
@@ -170,7 +171,7 @@ const handler = async (req: Request): Promise<Response> => {
                 <tr>
                   <td style="padding: 14px 32px 22px; border-top: 1px solid #e2e8f0; text-align: center;">
                     <p style="margin: 0; color: #64748b; font-size: 12px; line-height: 1.6;">
-                      ${EMAIL_SUPPLIER_FOOTER}
+                      ${emailFooter}
                     </p>
                   </td>
                 </tr>

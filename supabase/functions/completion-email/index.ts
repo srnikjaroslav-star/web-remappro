@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { mailLogoAttachment } from "../_shared/clientNotice.ts";
+import { loadEmailSupplierFooter, mailLogoAttachment } from "../_shared/clientNotice.ts";
 import { loadOrderMailContext, portalOrderUrl, renderStatusEmail } from "../_shared/statusEmail.ts";
 import { requireStaffCaller } from "../_shared/staffCaller.ts";
 
@@ -60,6 +60,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     const displayOrderId = orderNumber || orderId.slice(0, 8).toUpperCase();
     const vehicleInfo = `${carBrand || ''} ${carModel || ''}`.replace(/\s+/g, ' ').trim();
+    const emailFooter = await loadEmailSupplierFooter();
     const { subject, html: emailHtml } = renderStatusEmail({
       language: mail.lang,
       status: "completed",
@@ -67,6 +68,7 @@ const handler = async (req: Request): Promise<Response> => {
       customerName: mail.customerName,
       vehicle: vehicleInfo,
       downloadUrl: portalOrderUrl(displayOrderId),
+      footer: emailFooter,
     });
 
     const res = await fetch("https://api.resend.com/emails", {

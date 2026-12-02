@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { mailLogoAttachment } from "../_shared/clientNotice.ts";
+import { loadEmailSupplierFooter, mailLogoAttachment } from "../_shared/clientNotice.ts";
 import { loadOrderMailContext, renderStatusEmail } from "../_shared/statusEmail.ts";
 import { requireStaffCaller } from "../_shared/staffCaller.ts";
 
@@ -70,12 +70,14 @@ const handler = async (req: Request): Promise<Response> => {
 
     const displayOrderId = orderNumber || orderId.slice(0, 8).toUpperCase();
     const vehicleInfo = `${carBrand || ''} ${carModel || ''}`.replace(/\s+/g, ' ').trim();
+    const emailFooter = await loadEmailSupplierFooter();
     const { subject: emailSubject, html: emailHtml } = renderStatusEmail({
       language: mail.lang,
       status,
       orderNumber: displayOrderId,
       customerName: mail.customerName,
       vehicle: vehicleInfo,
+      footer: emailFooter,
       ...(creditNoteNumber?.trim() ? { creditNoteNumber: creditNoteNumber.trim() } : {}),
     });
     console.log(`Status email language ${mail.lang} for ${displayOrderId}, recipient ${mail.recipient}`);

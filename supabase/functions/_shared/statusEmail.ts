@@ -305,6 +305,7 @@ export const renderStatusEmail = (input: {
   vehicle: string;
   downloadUrl?: string;
   creditNoteNumber?: string;
+  footer?: string;
 }) => {
   const language = input.language === "EN" ? "EN" : "SK";
   const text = copy[language];
@@ -348,6 +349,7 @@ export const renderStatusEmail = (input: {
                     </tr>`
     : "";
 
+  const footerLine = input.footer?.trim() || EMAIL_SUPPLIER_FOOTER;
   const html = `<!DOCTYPE html>
 <html lang="${language === "EN" ? "en" : "sk"}">
 <head>
@@ -385,7 +387,7 @@ export const renderStatusEmail = (input: {
           ${download}
           <tr>
             <td align="center" style="padding: 14px 32px 22px; text-align: center; border-top: 1px solid #e2e8f0;">
-              <p style="margin: 0; color: #64748b; font-size: 12px; line-height: 1.6; font-family: Arial, Helvetica, sans-serif;">${EMAIL_SUPPLIER_FOOTER}</p>
+              <p style="margin: 0; color: #64748b; font-size: 12px; line-height: 1.6; font-family: Arial, Helvetica, sans-serif;">${footerLine}</p>
             </td>
           </tr>
         </table>

@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { documentIssueAllowed } from "../_shared/accountingNumber.ts";
-import { EMAIL_SUPPLIER_FOOTER } from "../_shared/clientNotice.ts";
+import { loadEmailSupplierFooter } from "../_shared/clientNotice.ts";
 import { requireStaffCaller } from "../_shared/staffCaller.ts";
 
 const corsHeaders = {
@@ -293,6 +293,7 @@ serve(async (req) => {
 
     if (RESEND_API_KEY) {
       try {
+        const emailFooter = await loadEmailSupplierFooter();
         const emailHtml = `
         <!DOCTYPE html>
         <html>
@@ -352,7 +353,7 @@ serve(async (req) => {
                   <tr>
                     <td style="padding: 14px 32px 22px; text-align: center; border-top: 1px solid #e2e8f0;">
                       <p style="margin: 0; color: #64748b; font-size: 12px; line-height: 1.6;">
-                        ${EMAIL_SUPPLIER_FOOTER}
+                        ${emailFooter}
                       </p>
                     </td>
                   </tr>
