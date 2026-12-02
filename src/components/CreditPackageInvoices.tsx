@@ -13,6 +13,7 @@ import {
   loadCreditPackageInvoices,
   type CreditPackageInvoice,
 } from '@/lib/creditPackageInvoices';
+import { supabase } from '@/lib/supabase';
 
 GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -129,6 +130,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
   const listRef = useRef<HTMLDivElement>(null);
   const rowsRef = useRef<CreditPackageInvoice[]>([]);
   const nameRequest = useRef(0);
+  const listRequest = useRef(0);
   rowsRef.current = rows;
 
   const rememberClientNames = async (list: CreditPackageInvoice[]) => {
@@ -151,31 +153,40 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
     isDeletableTestCreditInvoice(clientNames[row.userId] || '');
 
   const reload = () => {
+    const request = ++listRequest.current;
     loadCreditPackageInvoices()
       .then(async (list) => {
-        setRows(list);
-        await rememberClientNames(list);
-      })
-      .catch(() => toast.error(t('packageInvoicesLoadFailed')))
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => {
-    let active = true;
-    loadCreditPackageInvoices()
-      .then(async (list) => {
-        if (!active) return;
+        if (request !== listRequest.current) return;
         setRows(list);
         await rememberClientNames(list);
       })
       .catch(() => {
-        if (active) toast.error(t('packageInvoicesLoadFailed'));
+        if (request === listRequest.current) toast.error(t('packageInvoicesLoadFailed'));
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (request === listRequest.current) setLoading(false);
+      });
+  };
+  const reloadRef = useRef(reload);
+  reloadRef.current = reload;
+
+  useEffect(() => {
+    let active = true;
+    const request = ++listRequest.current;
+    loadCreditPackageInvoices()
+      .then(async (list) => {
+        if (!active || request !== listRequest.current) return;
+        setRows(list);
+        await rememberClientNames(list);
+      })
+      .catch(() => {
+        if (active && request === listRequest.current) toast.error(t('packageInvoicesLoadFailed'));
+      })
+      .finally(() => {
+        if (active && request === listRequest.current) setLoading(false);
       });
     const onStorage = (event: StorageEvent) => {
-      if (event.key === CREDIT_INVOICES_REFRESH_KEY) reload();
+      if (event.key === CREDIT_INVOICES_REFRESH_KEY) reloadRef.current();
     };
     window.addEventListener('storage', onStorage);
     return () => {
@@ -194,10 +205,10 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
       if (!list.length) return;
       void rememberClientNamesRef.current(list);
     };
-    if (reloadKey) refreshNames();
+    if (reloadKey) reloadRef.current();
     const onFocus = () => {
       if (document.visibilityState === 'hidden') return;
-      refreshNames();
+      reloadRef.current();
     };
     const onStorage = (event: StorageEvent) => {
       if (event.key === CLIENT_PROFILE_UPDATED_KEY) refreshNames();
@@ -213,6 +224,21 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
       window.removeEventListener('storage', onStorage);
     };
   }, [reloadKey, scope]);
+
+  useEffect(() => {
+    if (scope !== 'admin') return;
+    const channel = supabase
+      .channel(`admin-credit-invoices-${crypto.randomUUID()}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'credit_topups' },
+        () => reloadRef.current(),
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [scope]);
 
   useEffect(() => () => {
     if (preview?.url) URL.revokeObjectURL(preview.url);
@@ -268,9 +294,11 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
       await deleteTestCreditPackageInvoice(row.id);
       setPendingDelete(null);
       toast.success(t('packageInvoiceDeleted', { number: row.invoiceNumber }));
-      const list = await loadCreditPackageInvoices();
-      setRows(list);
       if (selectedKey === (row.id || row.invoiceNumber)) setSelectedKey('');
+      const request = ++listRequest.current;
+      const list = await loadCreditPackageInvoices();
+      if (request !== listRequest.current) return;
+      setRows(list);
     } catch {
       toast.error(t('packageInvoiceDeleteFailed'));
     } finally {
