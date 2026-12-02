@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { jsPDF } from "https://esm.sh/jspdf@2.5.1";
 import { documentIssueAllowed, keepOrAssignDocumentNumber } from "../_shared/accountingNumber.ts";
+import { EMAIL_SUPPLIER_FOOTER } from "../_shared/clientNotice.ts";
 import { requireStaffCaller } from "../_shared/staffCaller.ts";
 
 const corsHeaders = {
@@ -224,49 +225,49 @@ serve(async (req) => {
       <meta charset="UTF-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
     </head>
-    <body style="margin: 0; padding: 20px; background-color: #0a0a0a; color: #ffffff; font-family: sans-serif;">
-      <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #0a0a0a;">
+    <body style="margin: 0; padding: 24px; background-color: #f4f7fb; color: #0f172a; font-family: Arial, sans-serif;">
+      <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f7fb;">
         <tr>
           <td align="center">
-            <table width="600" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: 0 auto; background-color: #111111; border: 1px solid #333333; padding: 40px; border-radius: 8px;">
+            <table width="600" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border: 1px solid #dbe7f5; border-radius: 12px;">
               <tr>
-                <td style="padding: 50px 40px 40px; text-align: center; border-bottom: 2px solid #ff4444;">
+                <td style="padding: 28px 32px 18px; text-align: center; border-bottom: 3px solid #0e63c4;">
                   <h1 style="margin: 0; font-size: 36px; font-weight: 800; letter-spacing: 3px;">
-                    <span style="color: #ffffff;">REMAP</span><span style="color: #00f2ff;">PRO</span>
+                    <span style="color: #0f172a;">REMAP</span><span style="color: #0e63c4;">PRO</span>
                   </h1>
-                  <p style="margin: 15px 0 0; color: #ff4444; font-size: 18px; font-weight: 700;">
+                  <p style="margin: 15px 0 0; color: #b91c1c; font-size: 18px; font-weight: 700;">
                     🔄 OPRAVNÝ DOKLAD / DOBROPIS
                   </p>
                 </td>
               </tr>
               <tr>
-                <td style="padding: 50px 40px;">
-                  <h2 style="margin: 0 0 25px; color: #ff4444; font-size: 32px; font-weight: 700; text-align: center;">
+                <td style="padding: 28px 32px;">
+                  <h2 style="margin: 0 0 25px; color: #b91c1c; font-size: 32px; font-weight: 700; text-align: center;">
                     OPRAVNÝ DOKLAD / DOBROPIS
                   </h2>
-                  <p style="margin: 0 0 20px; color: #e5e5e5; font-size: 16px; line-height: 1.6;">
+                  <p style="margin: 0 0 20px; color: #0f172a; font-size: 16px; line-height: 1.6;">
                     Dobrý deň,
                   </p>
-                  <p style="margin: 0 0 20px; color: #e5e5e5; font-size: 16px; line-height: 1.6;">
+                  <p style="margin: 0 0 20px; color: #0f172a; font-size: 16px; line-height: 1.6;">
                     Vaša objednávka ${finalOrderNumber} bola stornovaná. Suma bola vrátená na Váš účet.
                   </p>
-                  <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #1a2e31; border-radius: 5px; margin: 20px 0; border: 2px solid #ff4444;">
+                  <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-radius: 8px; margin: 20px 0; border: 1px solid #dbe7f5; border-left: 4px solid #b91c1c;">
                     <tr>
                       <td style="padding: 20px;">
-                        <p style="margin: 0 0 8px; color: #888888; font-size: 12px; text-transform: uppercase;">Položka</p>
-                        <p style="margin: 0 0 15px; color: #e5e5e5; font-size: 14px;">Storno objednávky ${finalOrderNumber}</p>
-                        <p style="margin: 0 0 8px; color: #888888; font-size: 12px; text-transform: uppercase;">Celková suma</p>
-                        <p style="margin: 0; color: #ff4444; font-size: 28px; font-weight: 700;">${finalTotal.toFixed(2)} €</p>
+                        <p style="margin: 0 0 8px; color: #64748b; font-size: 12px; text-transform: uppercase;">Položka</p>
+                        <p style="margin: 0 0 15px; color: #0f172a; font-size: 14px;">Storno objednávky ${finalOrderNumber}</p>
+                        <p style="margin: 0 0 8px; color: #64748b; font-size: 12px; text-transform: uppercase;">Celková suma</p>
+                        <p style="margin: 0; color: #b91c1c; font-size: 28px; font-weight: 700;">${finalTotal.toFixed(2)} €</p>
                       </td>
                     </tr>
                   </table>
-                  ${refundReason ? `<p style="margin: 20px 0; color: #888888; font-size: 14px;"><strong>Dôvod:</strong> ${refundReason}</p>` : ''}
+                  ${refundReason ? `<p style="margin: 20px 0; color: #64748b; font-size: 14px;"><strong>Dôvod:</strong> ${refundReason}</p>` : ''}
                 </td>
               </tr>
               <tr>
-                <td style="margin-top: 30px; border-top: 1px solid #333333; padding-top: 20px; text-align: center;">
-                  <p style="margin: 0; color: #666666; font-size: 12px;">
-                    REMAPPRO | Janka Krala 29, 990 01 Velky Krtis, Slovakia
+                <td style="padding: 14px 32px 22px; border-top: 1px solid #e2e8f0; text-align: center;">
+                  <p style="margin: 0; color: #64748b; font-size: 12px; line-height: 1.6;">
+                    ${EMAIL_SUPPLIER_FOOTER}
                   </p>
                 </td>
               </tr>
@@ -286,38 +287,38 @@ serve(async (req) => {
       <meta charset="UTF-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
     </head>
-    <body style="margin: 0; padding: 20px; background-color: #0a0a0a; color: #ffffff; font-family: sans-serif;">
-      <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #0a0a0a;">
+    <body style="margin: 0; padding: 24px; background-color: #f4f7fb; color: #0f172a; font-family: Arial, sans-serif;">
+      <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f7fb;">
         <tr>
           <td align="center">
-            <table width="600" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: 0 auto; background-color: #111111; border: 1px solid #333333; padding: 40px; border-radius: 8px;">
+            <table width="600" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border: 1px solid #dbe7f5; border-radius: 12px;">
               <tr>
-                <td style="padding: 50px 40px 40px; text-align: center; border-bottom: 2px solid #00f2ff;">
+                <td style="padding: 28px 32px 18px; text-align: center; border-bottom: 3px solid #0e63c4;">
                   <h1 style="margin: 0; font-size: 36px; font-weight: 800; letter-spacing: 3px;">
-                    <span style="color: #ffffff;">REMAP</span><span style="color: #00f2ff;">PRO</span>
+                    <span style="color: #0f172a;">REMAP</span><span style="color: #0e63c4;">PRO</span>
                   </h1>
-                  <p style="margin: 15px 0 0; color: #00f2ff; font-size: 14px; font-weight: 600;">
+                  <p style="margin: 15px 0 0; color: #0e63c4; font-size: 14px; font-weight: 600;">
                     ✅ Payment Confirmed
                   </p>
                 </td>
               </tr>
               <tr>
-                <td style="padding: 50px 40px;">
-                  <h2 style="margin: 0 0 25px; color: #e5e5e5; font-size: 28px; font-weight: 700;">
+                <td style="padding: 28px 32px;">
+                  <h2 style="margin: 0 0 25px; color: #0f172a; font-size: 28px; font-weight: 700;">
                     Thank you for your order!
                   </h2>
-                  <p style="margin: 0 0 20px; color: #e5e5e5; font-size: 16px; line-height: 1.6;">
+                  <p style="margin: 0 0 20px; color: #0f172a; font-size: 16px; line-height: 1.6;">
                     Dobrý deň,
                   </p>
-                  <p style="margin: 0 0 20px; color: #e5e5e5; font-size: 16px; line-height: 1.6;">
+                  <p style="margin: 0 0 20px; color: #0f172a; font-size: 16px; line-height: 1.6;">
                     Ďakujeme za Vašu objednávku ${finalOrderNumber}. V prílohe nájdete faktúru na sumu ${Math.abs(finalTotal).toFixed(2)} €.
                   </p>
                 </td>
               </tr>
               <tr>
-                <td style="margin-top: 30px; border-top: 1px solid #333333; padding-top: 20px; text-align: center;">
-                  <p style="margin: 0; color: #666666; font-size: 12px;">
-                    REMAPPRO | Janka Krala 29, 990 01 Velky Krtis, Slovakia
+                <td style="padding: 14px 32px 22px; border-top: 1px solid #e2e8f0; text-align: center;">
+                  <p style="margin: 0; color: #64748b; font-size: 12px; line-height: 1.6;">
+                    ${EMAIL_SUPPLIER_FOOTER}
                   </p>
                 </td>
               </tr>

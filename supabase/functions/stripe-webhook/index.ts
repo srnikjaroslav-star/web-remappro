@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { EMAIL_SUPPLIER_FOOTER } from "../_shared/clientNotice.ts";
 import { fulfillCreditPackage } from "../_shared/creditFulfillment.ts";
 import { applyCreditTopUpSession, isCreditTopUpSession } from "../_shared/creditTopup.ts";
 import { dispatchTelegram, notifyOrderById } from "../_shared/telegramOrder.ts";
@@ -411,18 +412,18 @@ serve(async (req) => {
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
           </head>
-          <body style="margin: 0; padding: 20px; background-color: #0a0a0a; color: #ffffff; font-family: sans-serif;">
-            <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #0a0a0a;">
+          <body style="margin: 0; padding: 24px; background-color: #f4f7fb; color: #0f172a; font-family: Arial, sans-serif;">
+            <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f7fb;">
               <tr>
                 <td align="center">
-                  <table width="600" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: 0 auto; background-color: #111111; border: 1px solid #333333; padding: 40px; border-radius: 8px;">
+                  <table width="600" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border: 1px solid #dbe7f5; border-radius: 12px;">
                     <!-- Header -->
                     <tr>
-                      <td style="padding: 50px 40px 40px; text-align: center; border-bottom: 2px solid #00f2ff;">
+                      <td style="padding: 28px 32px 18px; text-align: center; border-bottom: 3px solid #0e63c4;">
                         <h1 style="margin: 0; font-size: 36px; font-weight: 800; letter-spacing: 3px;">
-                          <span style="color: #ffffff;">REMAP</span><span style="color: #00f2ff;">PRO</span>
+                          <span style="color: #0f172a;">REMAP</span><span style="color: #0e63c4;">PRO</span>
                         </h1>
-                        <p style="margin: 12px 0 0; color: #00f2ff; font-size: 18px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px;">
+                        <p style="margin: 12px 0 0; color: #0e63c4; font-size: 18px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px;">
                           🔔 NEW ORDER RECEIVED
                         </p>
                       </td>
@@ -432,19 +433,19 @@ serve(async (req) => {
                     <tr>
                       <td style="padding: 50px 40px;">
                         <!-- Order Info -->
-                        <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #1a2e31; border-radius: 5px; margin-bottom: 20px;">
+                        <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border: 1px solid #dbe7f5; border-radius: 8px; margin-bottom: 20px;">
                           <tr>
                             <td style="padding: 25px;">
-                              <p style="margin: 0 0 8px; color: #888888; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;">
+                              <p style="margin: 0 0 8px; color: #64748b; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;">
                                 Order ID
                               </p>
-                              <p style="margin: 0 0 15px; color: #00f2ff; font-size: 24px; font-weight: bold; font-family: 'Monaco', 'Consolas', monospace;">
+                              <p style="margin: 0 0 15px; color: #0e63c4; font-size: 24px; font-weight: bold; font-family: 'Monaco', 'Consolas', monospace;">
                                 ${confirmedOrderNumber}
                               </p>
-                              <p style="margin: 0 0 8px; color: #888888; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;">
+                              <p style="margin: 0 0 8px; color: #64748b; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;">
                                 Amount
                               </p>
-                              <p style="margin: 0; color: #00f2ff; font-size: 20px; font-weight: bold;">
+                              <p style="margin: 0; color: #0e63c4; font-size: 20px; font-weight: bold;">
                                 €${amountTotal}
                               </p>
                             </td>
@@ -452,16 +453,16 @@ serve(async (req) => {
                         </table>
                         
                         <!-- Customer Info -->
-                        <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #1a2e31; border-radius: 5px; margin-bottom: 20px;">
+                        <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border: 1px solid #dbe7f5; border-radius: 8px; margin-bottom: 20px;">
                           <tr>
                             <td style="padding: 25px;">
-                              <p style="margin: 0 0 8px; color: #888888; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;">
+                              <p style="margin: 0 0 8px; color: #64748b; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;">
                                 Customer
                               </p>
-                              <p style="margin: 0 0 5px; color: #00f2ff; font-size: 16px; font-weight: 600;">
+                              <p style="margin: 0 0 5px; color: #0e63c4; font-size: 16px; font-weight: 600;">
                                 ${customerName}
                               </p>
-                              <p style="margin: 0; color: #00f2ff; font-size: 14px;">
+                              <p style="margin: 0; color: #0e63c4; font-size: 14px;">
                                 ${customerEmail}
                               </p>
                             </td>
@@ -470,13 +471,13 @@ serve(async (req) => {
                         
                         ${customerNote ? `
                         <!-- Customer Note -->
-                        <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #1a2e31; border-radius: 5px; margin-bottom: 20px;">
+                        <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border: 1px solid #dbe7f5; border-radius: 8px; margin-bottom: 20px;">
                           <tr>
                             <td style="padding: 25px;">
-                              <p style="margin: 0 0 8px; color: #888888; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;">
+                              <p style="margin: 0 0 8px; color: #64748b; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;">
                                 ⚠️ Customer Note
                               </p>
-                              <p style="margin: 0; color: #00f2ff; font-size: 14px; line-height: 1.6;">
+                              <p style="margin: 0; color: #0e63c4; font-size: 14px; line-height: 1.6;">
                                 ${customerNote}
                               </p>
                             </td>
@@ -489,7 +490,7 @@ serve(async (req) => {
                           <tr>
                             <td align="center">
                               <a href="${SITE_URL}/manage" 
-                                 style="background-color: #00f2ff; color: #000000; padding: 12px 25px; text-decoration: none; font-weight: bold; border-radius: 4px; display: inline-block;">
+                                 style="background-color: #0e63c4; color: #ffffff; padding: 12px 25px; text-decoration: none; font-weight: bold; border-radius: 4px; display: inline-block;">
                                 Open Admin Portal
                               </a>
                             </td>
@@ -500,8 +501,11 @@ serve(async (req) => {
                     
                     <!-- Footer -->
                     <tr>
-                      <td style="margin-top: 30px; border-top: 1px solid #333333; padding-top: 20px; text-align: center;">
-                        <p style="margin: 0; color: #666666; font-size: 12px;">
+                      <td style="padding: 14px 32px 22px; border-top: 1px solid #e2e8f0; text-align: center;">
+                        <p style="margin: 0 0 8px; color: #64748b; font-size: 12px; line-height: 1.6;">
+                          ${EMAIL_SUPPLIER_FOOTER}
+                        </p>
+                        <p style="margin: 0; color: #64748b; font-size: 12px;">
                           REMAPPRO Admin Notification
                         </p>
                       </td>

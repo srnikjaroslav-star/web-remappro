@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { clientMailShell, sendClientEmail } from "./clientNotice.ts";
-import { invoiceFooterText, renderPackageInvoice } from "./packageInvoice.ts";
+import { renderPackageInvoice } from "./packageInvoice.ts";
 import { clientPortalLanguage } from "./statusEmail.ts";
 import { dispatchTelegram, notifyCreditTopUp } from "./telegramOrder.ts";
 
@@ -215,7 +215,6 @@ export const fulfillCreditPackage = async (
       language === "EN" ? "Credits have been added" : "Kredity boli pripísané",
       body,
       language,
-      escapeHtml(invoiceFooterText(invoiceSettings)),
     ),
     attachments: attachment ? [attachment] : undefined,
   });

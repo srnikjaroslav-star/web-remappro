@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { documentIssueAllowed } from "../_shared/accountingNumber.ts";
+import { EMAIL_SUPPLIER_FOOTER } from "../_shared/clientNotice.ts";
 import { requireStaffCaller } from "../_shared/staffCaller.ts";
 
 const corsHeaders = {
@@ -299,18 +300,18 @@ serve(async (req) => {
           <meta charset="UTF-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
         </head>
-        <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #0a0e0f;">
-          <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #0a0e0f; padding: 40px 20px;">
+        <body style="margin: 0; padding: 24px; font-family: Arial, sans-serif; background-color: #f4f7fb; color: #0f172a;">
+          <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f7fb;">
             <tr>
               <td align="center">
-                <table width="600" cellpadding="0" cellspacing="0" style="background-color: #1a1f21; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);">
+                <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border: 1px solid #dbe7f5; border-radius: 12px; overflow: hidden;">
                   <!-- Header -->
                   <tr>
-                    <td style="background: linear-gradient(135deg, #00f2ff 0%, #0099cc 100%); padding: 40px; text-align: center;">
-                      <h1 style="margin: 0; color: #ffffff; font-size: 32px; font-weight: 700; letter-spacing: 2px;">
+                    <td style="padding: 28px 32px 18px; text-align: center; border-bottom: 3px solid #0e63c4;">
+                      <h1 style="margin: 0; color: #0f172a; font-size: 32px; font-weight: 700; letter-spacing: 2px;">
                         REFUND / VRÁTENIE PEŇAZÍ
                       </h1>
-                      <p style="margin: 12px 0 0; color: #ffffff; font-size: 14px; font-weight: 600;">
+                      <p style="margin: 12px 0 0; color: #0e63c4; font-size: 14px; font-weight: 600;">
                         Credit Note ${creditNoteNumber}
                       </p>
                     </td>
@@ -318,30 +319,30 @@ serve(async (req) => {
 
                   <!-- Main Content -->
                   <tr>
-                    <td style="padding: 50px 40px;">
-                      <h2 style="margin: 0 0 25px; color: #e5e5e5; font-size: 28px; font-weight: 700; line-height: 1.2;">
+                    <td style="padding: 28px 32px;">
+                      <h2 style="margin: 0 0 25px; color: #0f172a; font-size: 28px; font-weight: 700; line-height: 1.2;">
                         Refund Issued
                       </h2>
-                      <p style="margin: 0 0 20px; color: #e5e5e5; font-size: 16px; line-height: 1.6;">
+                      <p style="margin: 0 0 20px; color: #0f172a; font-size: 16px; line-height: 1.6;">
                         Dobrý deň,
                       </p>
-                      <p style="margin: 0 0 20px; color: #e5e5e5; font-size: 16px; line-height: 1.6;">
-                        Vaša objednávka bola stornovaná. V prílohe Vám zasielame dobropis. Suma <strong style="color: #ff4444;">-${Math.abs(totalAmount).toFixed(2)} €</strong> Vám bude vrátená na Váš účet.
+                      <p style="margin: 0 0 20px; color: #0f172a; font-size: 16px; line-height: 1.6;">
+                        Vaša objednávka bola stornovaná. V prílohe Vám zasielame dobropis. Suma <strong style="color: #b91c1c;">-${Math.abs(totalAmount).toFixed(2)} €</strong> Vám bude vrátená na Váš účet.
                       </p>
-                      <p style="margin: 0 0 20px; color: #e5e5e5; font-size: 16px; line-height: 1.6;">
+                      <p style="margin: 0 0 20px; color: #0f172a; font-size: 16px; line-height: 1.6;">
                         Dobropis ${creditNoteNumber} k objednávke ${orderNumber}.
                       </p>
-                      <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #1a2e31; border-radius: 5px; margin: 20px 0;">
+                      <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border: 1px solid #dbe7f5; border-radius: 8px; margin: 20px 0;">
                         <tr>
                           <td style="padding: 15px;">
-                            <p style="margin: 0 0 8px; color: #888888; font-size: 12px; text-transform: uppercase;">Položka</p>
-                            <p style="margin: 0 0 15px; color: #e5e5e5; font-size: 14px;">Refund of Order #${orderNumber}</p>
-                            <p style="margin: 0 0 8px; color: #888888; font-size: 12px; text-transform: uppercase;">Celková suma</p>
-                            <p style="margin: 0; color: #ff4444; font-size: 18px; font-weight: 600;">-${Math.abs(totalAmount).toFixed(2)} €</p>
+                            <p style="margin: 0 0 8px; color: #64748b; font-size: 12px; text-transform: uppercase;">Položka</p>
+                            <p style="margin: 0 0 15px; color: #0f172a; font-size: 14px;">Refund of Order #${orderNumber}</p>
+                            <p style="margin: 0 0 8px; color: #64748b; font-size: 12px; text-transform: uppercase;">Celková suma</p>
+                            <p style="margin: 0; color: #b91c1c; font-size: 18px; font-weight: 600;">-${Math.abs(totalAmount).toFixed(2)} €</p>
                           </td>
                         </tr>
                       </table>
-                      <p style="margin: 0 0 30px; color: #888888; font-size: 14px; line-height: 1.6; font-style: italic;">
+                      <p style="margin: 0 0 30px; color: #64748b; font-size: 14px; line-height: 1.6; font-style: italic;">
                         Tento dokument (${creditNoteNumber}) ruší právny účinok faktúry ${originalInvoiceNumber || 'N/A'}.
                       </p>
                     </td>
@@ -349,9 +350,9 @@ serve(async (req) => {
 
                   <!-- Footer -->
                   <tr>
-                    <td style="background-color: #0f1415; padding: 30px 40px; text-align: center; border-top: 1px solid #1a2e31;">
-                      <p style="margin: 0; color: #888888; font-size: 12px; line-height: 1.6;">
-                        © ${new Date().getFullYear()} REMAPPRO. All rights reserved.
+                    <td style="padding: 14px 32px 22px; text-align: center; border-top: 1px solid #e2e8f0;">
+                      <p style="margin: 0; color: #64748b; font-size: 12px; line-height: 1.6;">
+                        ${EMAIL_SUPPLIER_FOOTER}
                       </p>
                     </td>
                   </tr>

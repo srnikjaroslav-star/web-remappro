@@ -8,6 +8,9 @@ export type MailAttachment = {
 
 const LOGO_CID = "remappro-logo";
 
+export const EMAIL_SUPPLIER_FOOTER =
+  "Jaroslav Srník - REMAPPRO | J.Kráľa 2683/29, 990 01 Veľký Krtíš | IČO: 41281471 | DIČ: 1041196607 | info@remappro.eu";
+
 export const mailLogoAttachment = (): MailAttachment => {
   const marker = "base64,";
   const splitAt = LOGO_BASE64.indexOf(marker);
@@ -66,9 +69,7 @@ export const sendClientEmail = async (input: {
 };
 
 export const clientMailShell = (title: string, body: string, lang: "SK" | "EN", footer?: string) => {
-  const footerLine = footer?.trim()
-    ? footer
-    : "REMAPPRO | Janka Kráľa 29, 990 01 Veľký Krtíš, Slovakia | IČO: 41281471 | DIČ: 1041196607 | info@remappro.eu";
+  const footerLine = footer?.trim() ? footer : EMAIL_SUPPLIER_FOOTER;
   return `<!DOCTYPE html>
 <html lang="${lang === "EN" ? "en" : "sk"}">
 <head><meta charset="utf-8"></head>

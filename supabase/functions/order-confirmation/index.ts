@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { EMAIL_SUPPLIER_FOOTER } from "../_shared/clientNotice.ts";
 import { requireStaffCaller } from "../_shared/staffCaller.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
@@ -95,18 +96,18 @@ const handler = async (req: Request): Promise<Response> => {
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
       </head>
-      <body style="margin: 0; padding: 20px; background-color: #0a0a0a; color: #ffffff; font-family: sans-serif;">
-        <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #0a0a0a;">
+      <body style="margin: 0; padding: 24px; background-color: #f4f7fb; color: #0f172a; font-family: Arial, sans-serif;">
+        <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f7fb;">
           <tr>
             <td align="center">
-              <table width="600" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: 0 auto; background-color: #111111; border: 1px solid #333333; padding: 40px; border-radius: 8px;">
+              <table width="600" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border: 1px solid #dbe7f5; border-radius: 12px;">
                 <!-- Header with Logo -->
                 <tr>
-                  <td style="padding: 50px 40px 40px; text-align: center; border-bottom: 2px solid #00f2ff;">
+                  <td style="padding: 28px 32px 18px; text-align: center; border-bottom: 3px solid #0e63c4;">
                     <h1 style="margin: 0; font-size: 36px; font-weight: 800; letter-spacing: 3px;">
-                      <span style="color: #ffffff;">REMAP</span><span style="color: #00f2ff;">PRO</span>
+                      <span style="color: #0f172a;">REMAP</span><span style="color: #0e63c4;">PRO</span>
                     </h1>
-                    <p style="margin: 12px 0 0; color: #888888; font-size: 12px; text-transform: uppercase; letter-spacing: 2px;">
+                    <p style="margin: 12px 0 0; color: #64748b; font-size: 12px; text-transform: uppercase; letter-spacing: 2px;">
                       Professional ECU Tuning
                     </p>
                   </td>
@@ -115,33 +116,33 @@ const handler = async (req: Request): Promise<Response> => {
                 <!-- Main Content -->
                 <tr>
                   <td style="padding: 50px 40px;">
-                    <h2 style="margin: 0 0 25px; color: #e5e5e5; font-size: 28px; font-weight: 700; line-height: 1.2;">
+                    <h2 style="margin: 0 0 25px; color: #0f172a; font-size: 28px; font-weight: 700; line-height: 1.2;">
                       Thank you for your purchase!
                     </h2>
                     
-                    <p style="margin: 0 0 35px; color: #e5e5e5; font-size: 16px; line-height: 1.7;">
+                    <p style="margin: 0 0 35px; color: #0f172a; font-size: 16px; line-height: 1.7;">
                       Our technicians are now starting to process your files.
                     </p>
                     
                     <!-- Order Details -->
-                    <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #1a2e31; margin-bottom: 35px; border-radius: 5px;">
+                    <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border: 1px solid #dbe7f5; margin-bottom: 35px; border-radius: 8px;">
                       <tr>
                         <td style="padding: 25px;">
                           <div style="padding: 10px 0;">
-                            <p style="margin: 0; color: #888888; font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600;">Order ID</p>
-                            <p style="margin: 6px 0 0; color: #00f2ff; font-size: 20px; font-weight: 700; font-family: 'Courier New', monospace; letter-spacing: 1px;">${displayOrderId}</p>
+                            <p style="margin: 0; color: #64748b; font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600;">Order ID</p>
+                            <p style="margin: 6px 0 0; color: #0e63c4; font-size: 20px; font-weight: 700; font-family: 'Courier New', monospace; letter-spacing: 1px;">${displayOrderId}</p>
                           </div>
                           <div style="padding: 10px 0;">
-                            <p style="margin: 0; color: #888888; font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600;">Date</p>
-                            <p style="margin: 6px 0 0; color: #00f2ff; font-size: 16px; font-weight: 500;">${formattedDate}</p>
+                            <p style="margin: 0; color: #64748b; font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600;">Date</p>
+                            <p style="margin: 6px 0 0; color: #0e63c4; font-size: 16px; font-weight: 500;">${formattedDate}</p>
                           </div>
                           <div style="padding: 10px 0;">
-                            <p style="margin: 0; color: #888888; font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600;">Customer Name</p>
-                            <p style="margin: 6px 0 0; color: #00f2ff; font-size: 16px; font-weight: 500;">${customerName || 'N/A'}</p>
+                            <p style="margin: 0; color: #64748b; font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600;">Customer Name</p>
+                            <p style="margin: 6px 0 0; color: #0e63c4; font-size: 16px; font-weight: 500;">${customerName || 'N/A'}</p>
                           </div>
                           <div style="padding: 10px 0;">
-                            <p style="margin: 0; color: #888888; font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600;">Price</p>
-                            <p style="margin: 6px 0 0; color: #00f2ff; font-size: 22px; font-weight: 700;">€${totalAmount.toFixed(2)}</p>
+                            <p style="margin: 0; color: #64748b; font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600;">Price</p>
+                            <p style="margin: 6px 0 0; color: #0e63c4; font-size: 22px; font-weight: 700;">€${totalAmount.toFixed(2)}</p>
                           </div>
                         </td>
                       </tr>
@@ -152,14 +153,14 @@ const handler = async (req: Request): Promise<Response> => {
                       <tr>
                         <td align="center" style="padding: 25px 0;">
                           <a href="${trackingUrl}" 
-                             style="background-color: #00f2ff; color: #000000; padding: 12px 25px; text-decoration: none; font-weight: bold; border-radius: 4px; display: inline-block;">
+                             style="background-color: #0e63c4; color: #ffffff; padding: 12px 25px; text-decoration: none; font-weight: bold; border-radius: 4px; display: inline-block;">
                             VIEW LIVE TRACKING
                           </a>
                         </td>
                       </tr>
                     </table>
                     
-                    <p style="margin: 35px 0 0; color: #888888; font-size: 14px; line-height: 1.7; text-align: center;">
+                    <p style="margin: 35px 0 0; color: #64748b; font-size: 14px; line-height: 1.7; text-align: center;">
                       You can track your order status in real-time by clicking the button above or visiting our tracking page.
                     </p>
                   </td>
@@ -167,15 +168,9 @@ const handler = async (req: Request): Promise<Response> => {
                 
                 <!-- Footer -->
                 <tr>
-                  <td style="margin-top: 30px; border-top: 1px solid #333333; padding-top: 20px; text-align: center;">
-                    <p style="margin: 0 0 8px; color: #666666; font-size: 12px; line-height: 1.6;">
-                      REMAPPRO | Janka Krala 29, 990 01 Velky Krtis, Slovakia
-                    </p>
-                    <p style="margin: 0 0 15px; color: #666666; font-size: 12px; line-height: 1.6;">
-                      Reg. No.: 41281471 | Tax ID: 1041196607 | info@remappro.eu
-                    </p>
-                    <p style="margin: 0; color: #666666; font-size: 12px;">
-                      © ${new Date().getFullYear()} REMAPPRO. All rights reserved.
+                  <td style="padding: 14px 32px 22px; border-top: 1px solid #e2e8f0; text-align: center;">
+                    <p style="margin: 0; color: #64748b; font-size: 12px; line-height: 1.6;">
+                      ${EMAIL_SUPPLIER_FOOTER}
                     </p>
                   </td>
                 </tr>

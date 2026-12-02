@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { EMAIL_SUPPLIER_FOOTER } from "./clientNotice.ts";
 
 export type MailLanguage = "SK" | "EN";
 
@@ -321,11 +322,11 @@ export const renderStatusEmail = (input: {
     ? text.pending
     : text.other(input.status.trim());
   const creditNoteNumber = input.creditNoteNumber?.trim() || "";
-  const ordersLink = `<a href="${escapeHtml(portalOrderUrl(orderNumber))}" target="_blank" style="color: #00d2ff; text-decoration: underline;">${language === "EN" ? "My Orders" : "Moje objednávky"}</a>`;
+  const ordersLink = `<a href="${escapeHtml(portalOrderUrl(orderNumber))}" target="_blank" style="color: #0e63c4; text-decoration: underline;">${language === "EN" ? "My Orders" : "Moje objednávky"}</a>`;
   const creditNote = key === "cancelled" && creditNoteNumber
     ? `
           <tr>
-            <td style="padding: 0 32px 28px 32px; color: #c9d1d9; font-size: 15px; line-height: 1.6; font-family: Arial, Helvetica, sans-serif;">
+            <td style="padding: 0 32px 28px 32px; color: #0f172a; font-size: 15px; line-height: 1.6; font-family: Arial, Helvetica, sans-serif;">
               ${language === "EN"
                 ? `A credit note <strong>${escapeHtml(creditNoteNumber)}</strong> has been issued for this order. You can download it in the ${ordersLink} section.`
                 : `K objednávke bol vystavený dobropis č. <strong>${escapeHtml(creditNoteNumber)}</strong>. Stiahnuť si ho môžete v sekcii ${ordersLink}.`}
@@ -338,8 +339,8 @@ export const renderStatusEmail = (input: {
                       <td align="center" style="padding: 8px 32px 8px 32px;">
                         <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center">
                           <tr>
-                            <td align="center" bgcolor="#00d2ff" style="background-color: #00d2ff; border-radius: 6px;">
-                              <a href="${escapeHtml(input.downloadUrl || portalOrderUrl(orderNumber))}" target="_blank" style="background-color: #00d2ff; color: #000000; font-weight: bold; font-size: 15px; line-height: 1.2; font-family: Arial, Helvetica, sans-serif; border-radius: 6px; padding: 12px 24px; display: inline-block; text-decoration: none;">${text.download}</a>
+                            <td align="center" bgcolor="#0e63c4" style="background-color: #0e63c4; border-radius: 6px;">
+                              <a href="${escapeHtml(input.downloadUrl || portalOrderUrl(orderNumber))}" target="_blank" style="background-color: #0e63c4; color: #ffffff; font-weight: bold; font-size: 15px; line-height: 1.2; font-family: Arial, Helvetica, sans-serif; border-radius: 6px; padding: 12px 24px; display: inline-block; text-decoration: none;">${text.download}</a>
                             </td>
                           </tr>
                         </table>
@@ -352,42 +353,39 @@ export const renderStatusEmail = (input: {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="dark">
-  <meta name="supported-color-schemes" content="dark">
+  <meta name="color-scheme" content="light">
+  <meta name="supported-color-schemes" content="light">
 </head>
-<body bgcolor="#0a0c10" style="margin: 0; padding: 0; background-color: #0a0c10; color: #c9d1d9; font-family: Arial, Helvetica, sans-serif;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0a0c10" style="margin: 0; padding: 0; background-color: #0a0c10;">
+<body bgcolor="#f4f7fb" style="margin: 0; padding: 0; background-color: #f4f7fb; color: #0f172a; font-family: Arial, Helvetica, sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4f7fb" style="margin: 0; padding: 0; background-color: #f4f7fb;">
     <tr>
-      <td align="center" bgcolor="#0a0c10" style="padding: 24px 12px; background-color: #0a0c10;">
-        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#161b22" style="width: 600px; max-width: 600px; background-color: #161b22; border: 1px solid #30363d;">
+      <td align="center" bgcolor="#f4f7fb" style="padding: 24px 12px; background-color: #f4f7fb;">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width: 600px; max-width: 600px; background-color: #ffffff; border: 1px solid #dbe7f5; border-radius: 12px;">
           <tr>
-            <td align="center" style="text-align: center; padding: 30px 20px 0px 20px; line-height: 0;">
+            <td align="center" style="text-align: center; padding: 28px 32px 18px; line-height: 0; border-bottom: 3px solid #0e63c4;">
               <img src="cid:remappro-logo" alt="REMAPPRO" width="250" style="width: 250px; max-width: 100%; height: auto; display: block; margin: 0 auto; border: none; outline: none; text-decoration: none;">
-              <hr style="border: 0; border-top: 2px solid #00d2ff; margin-top: 15px; margin-bottom: 20px; width: 100%;">
             </td>
           </tr>
           <tr>
-            <td style="padding: 28px 32px 8px 32px; color: #c9d1d9; font-size: 15px; line-height: 1.6; font-family: Arial, Helvetica, sans-serif;">
+            <td style="padding: 28px 32px 8px 32px; color: #0f172a; font-size: 15px; line-height: 1.6; font-family: Arial, Helvetica, sans-serif;">
               ${escapeHtml(text.greeting(customerName))}
             </td>
           </tr>
           <tr>
-            <td style="padding: 0 32px 8px 32px; color: #c9d1d9; font-size: 15px; line-height: 1.6; font-family: Arial, Helvetica, sans-serif;">
+            <td style="padding: 0 32px 8px 32px; color: #0f172a; font-size: 15px; line-height: 1.6; font-family: Arial, Helvetica, sans-serif;">
               ${escapeHtml(text.order(orderNumber, vehicle))}
             </td>
           </tr>
           <tr>
-            <td style="padding: 0 32px 28px 32px; color: #c9d1d9; font-size: 15px; line-height: 1.6; font-family: Arial, Helvetica, sans-serif;">
+            <td style="padding: 0 32px 28px 32px; color: #0f172a; font-size: 15px; line-height: 1.6; font-family: Arial, Helvetica, sans-serif;">
               ${escapeHtml(detail)}
             </td>
           </tr>
           ${creditNote}
           ${download}
           <tr>
-            <td align="center" style="padding: 12px 24px 32px 24px; text-align: center; border-top: 1px solid #30363d;">
-              <p style="margin: 16px 0 8px 0; color: #8b949e; font-size: 12px; line-height: 1.6; font-family: Arial, Helvetica, sans-serif;">REMAPPRO | Janka Krála 29, 990 01 Velký Krtíš, Slovakia</p>
-              <p style="margin: 0 0 8px 0; color: #8b949e; font-size: 12px; line-height: 1.6; font-family: Arial, Helvetica, sans-serif;">IČO: 41281471 | DIČ: 1041196607 | info@remappro.eu</p>
-              <p style="margin: 0; color: #8b949e; font-size: 12px; line-height: 1.6; font-family: Arial, Helvetica, sans-serif;">© 2026 REMAPPRO. Všetky práva vyhradené. / All rights reserved.</p>
+            <td align="center" style="padding: 14px 32px 22px; text-align: center; border-top: 1px solid #e2e8f0;">
+              <p style="margin: 0; color: #64748b; font-size: 12px; line-height: 1.6; font-family: Arial, Helvetica, sans-serif;">${EMAIL_SUPPLIER_FOOTER}</p>
             </td>
           </tr>
         </table>
