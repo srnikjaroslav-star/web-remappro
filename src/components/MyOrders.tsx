@@ -7,7 +7,7 @@ import { formatCreditUnits } from '@/lib/creditUnits';
 import type { TranslationKey } from '@/i18n/translations';
 import { SERVICES } from '@/data/services';
 import { loadServiceCatalog, lookupServiceName } from '@/lib/serviceCatalog';
-import { fetchBlobWithProgress, lightFileRef, loadOrderFile, orderFileLocation } from '@/lib/ecuFile';
+import { fetchBlobWithProgress, lightFileRef, loadOrderFile, orderFileLocation, resultDownloadName } from '@/lib/ecuFile';
 import { readCreditNoteMark, readInvoiceMark } from '@/lib/orderInvoice';
 import { supabase } from '@/lib/supabase';
 
@@ -222,9 +222,8 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
     try {
       const stored = await loadOrderFile(order.id, 'result', order.result_file_url);
       const located = stored ? orderFileLocation(stored) : null;
-      const filename = order.result_file_name
-        || (located && 'filename' in located ? located.filename : '')
-        || `result-${orderLabel(order)}`;
+      const vehicle = [order.car_brand, order.car_model].map((part) => String(part ?? '').trim()).filter(Boolean).join(' ');
+      const filename = resultDownloadName(vehicle, orderLabel(order));
       let href = located && 'href' in located ? located.href : '';
       if (!href && located && 'bucket' in located && located.bucket && located.path) {
         const signed = await supabase.storage.from(located.bucket).createSignedUrl(located.path, 180);
@@ -233,7 +232,7 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
       }
       if (!href) throw new Error('missing file');
       const blob = await fetchBlobWithProgress(href, report, controller.signal);
-      const url = window.URL.createObjectURL(blob);
+      const url = window.URL.createObjectURL(new Blob([blob], { type: 'application/octet-stream' }));
       const link = document.createElement('a');
       link.href = url;
       link.download = filename;

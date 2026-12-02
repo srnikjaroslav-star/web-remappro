@@ -21,7 +21,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useOnlineClients } from '@/lib/clientPresence';
-import { fetchBlobWithProgress, lightFileRef, loadOrderFile, orderFileLocation, packOrderFile, unpackOrderFile, uploadOrderFile } from '@/lib/ecuFile';
+import { fetchBlobWithProgress, lightFileRef, loadOrderFile, orderFileLocation, packOrderFile, resultDownloadName, unpackOrderFile, uploadOrderFile } from '@/lib/ecuFile';
 import { deleteOrderFilesAndRow, DuplicateDocumentNumber, downloadStoredInvoice, exportInvoiceArchive, nextCreditNoteNumber, previewInvoiceArchive, readCreditNoteMark, readInvoiceMark, rememberCreditNote, saveOrderCreditNote, withDocumentSeries, type InvoiceArchiveCounts } from '@/lib/orderInvoice';
 import { supabase, supabaseAnonKey, supabaseUrl } from '@/lib/supabase';
 import { profileLanguage } from '@/lib/clientLanguage';
@@ -312,10 +312,16 @@ const downloadOrderPart = async (
     toast.error(part === 'result' ? 'Hotový súbor nie je k dispozícii' : 'Nepodarilo sa vytvoriť URL pre sťahovanie');
     return;
   }
+  const named = (blob: Blob | null, filename: string) => {
+    if (part !== 'result') return { blob, filename };
+    const bytes = blob ? new Blob([blob], { type: 'application/octet-stream' }) : blob;
+    return { blob: bytes, filename: fallbackName };
+  };
   const finishLocal = (blob: Blob | null, filename: string) => {
-    if (!blob) throw new Error('Súbor sa nepodarilo prečítať');
+    const output = named(blob, filename);
+    if (!output.blob) throw new Error('Súbor sa nepodarilo prečítať');
     onProgress?.(100);
-    saveBlob(blob, filename);
+    saveBlob(output.blob, output.filename);
   };
   const inline = inlineDownload(stored, fallbackName);
   if (inline) {
@@ -331,7 +337,7 @@ const downloadOrderPart = async (
     toast.error('Nepodarilo sa vytvoriť URL pre sťahovanie');
     return;
   }
-  const filename = located.path.split('/').pop() || fallbackName;
+  const filename = part === 'result' ? fallbackName : (located.path.split('/').pop() || fallbackName);
   const candidates: string[] = [];
   const signed = await supabase.storage.from(located.bucket).createSignedUrl(located.path, 180);
   if (signed.data?.signedUrl) candidates.push(signed.data.signedUrl);
@@ -344,7 +350,8 @@ const downloadOrderPart = async (
     const timer = window.setTimeout(() => controller.abort(), 600000);
     try {
       const blob = await fetchBlobWithProgress(href, onProgress, controller.signal);
-      saveBlob(blob, filename);
+      const output = named(blob, filename);
+      saveBlob(output.blob || blob, output.filename);
       return;
     } catch (error) {
       lastError = error;
@@ -1329,6 +1336,7 @@ const ManagementPortal = () => {
 
       const { data: { session } } = await supabase.auth.getSession();
       const storedResult = await uploadOrderFile(file, session?.user?.id || 'admin', {
+        contentType: 'application/octet-stream',
         onProgress: (ratio) => {
           if (uploadGeneration.current !== generation) return;
           setUploadProgress(Math.min(99, Math.round(ratio * 100)));
@@ -1386,11 +1394,12 @@ const ManagementPortal = () => {
 
   const handleResultDownload = async (order: Order) => {
     try {
+      const vehicle = [order.car_brand, order.car_model].map((part) => String(part ?? '').trim()).filter(Boolean).join(' ');
       await downloadOrderPart(
         order.id,
         'result',
         order.result_file_url || '',
-        `result-${order.order_number || order.id.slice(0, 8)}`,
+        resultDownloadName(vehicle, order.order_number || order.id.slice(0, 8).toUpperCase()),
       );
     } catch (error) {
       console.error('Result download error:', error);

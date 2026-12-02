@@ -73,6 +73,20 @@ export const loadOrderFile = async (
 
 const safeName = (name: string) => name.replace(/[^\w.\-]+/g, '_').slice(-80) || 'ecu.bin';
 
+const fileToken = (value: string) => value
+  .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')
+  .replace(/_+/g, '_')
+  .replace(/^[\s._]+|[\s._]+$/g, '')
+  .trim();
+
+export const resultDownloadName = (vehicle: string, orderId: string) => {
+  const id = fileToken(orderId).replace(/ /g, '') || 'objednavka';
+  const suffix = `_${id}.mod`;
+  const room = Math.max(1, 180 - suffix.length);
+  const name = fileToken(vehicle).slice(0, room).replace(/[\s._]+$/g, '') || 'vozidlo';
+  return `${name}${suffix}`;
+};
+
 const readDataUrl = (file: File) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
@@ -261,29 +275,33 @@ const uploadSingle = async (
 export const uploadOrderFile = async (
   file: File,
   userId: string,
-  options?: { onProgress?: (ratio: number) => void },
+  options?: { onProgress?: (ratio: number) => void; contentType?: string },
 ) => {
   if (!file.size) throw new Error('Súbor je prázdny');
   if (file.size > ORDER_FILE_LIMIT) throw new Error('Súbor je väčší ako 500 MB');
-  const path = `${userId}/${Date.now()}-${safeName(file.name)}`;
+  const contentType = options?.contentType?.trim() || '';
+  const payload = contentType
+    ? new File([file], file.name, { type: contentType, lastModified: file.lastModified })
+    : file;
+  const path = `${userId}/${Date.now()}-${safeName(payload.name)}`;
   const report = (ratio: number) => options?.onProgress?.(Math.max(0, Math.min(1, ratio)));
   await ensureBucket();
   const { data: { session } } = await supabase.auth.getSession();
   const token = session?.access_token || supabaseAnonKey;
   try {
     try {
-      const resumable = await uploadResumable(path, file, token, report);
+      const resumable = await uploadResumable(path, payload, token, report);
       if (resumable) return resumable;
     } catch (error) {
       const message = error instanceof Error ? error.message : '';
       if (/Limit je 500 MB/i.test(message)) throw error;
     }
-    return await uploadSingle(path, file, token, report);
+    return await uploadSingle(path, payload, token, report);
   } catch (error) {
     if (file.size > INLINE_LIMIT) throw error instanceof Error ? error : new Error('Súbor sa nepodarilo uložiť');
-    const dataUrl = await readDataUrl(file);
+    const dataUrl = await readDataUrl(payload);
     if (!dataUrl.startsWith('data:')) throw new Error('Súbor sa nepodarilo prečítať');
-    return `inline:${encodeURIComponent(file.name)}:${dataUrl}`;
+    return `inline:${encodeURIComponent(payload.name)}:${dataUrl}`;
   }
 };
 
