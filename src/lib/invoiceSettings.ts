@@ -17,6 +17,7 @@ export type InvoiceSettings = {
 
 const CACHE_KEY = 'remappro-invoice-settings';
 const INVOICE_SETTINGS_KEY = 'invoice';
+const INVOICE_SETTINGS_EVENT = 'remappro-invoice-settings';
 
 export const defaultInvoiceSettings = (): InvoiceSettings => ({
   supplierName: 'REMAPPRO',
@@ -89,6 +90,33 @@ const writeCache = (settings: InvoiceSettings, savedAt: string): boolean => {
 export const peekInvoiceSettings = (): InvoiceSettings =>
   readCache()?.settings ?? defaultInvoiceSettings();
 
+export const invoiceSupplierFooterLine = (settings: InvoiceSettings) =>
+  [settings.supplierName, `IČO: ${settings.supplierIco}`, `DIČ: ${settings.supplierDic}`, settings.supplierAddress]
+    .filter((part) => part.trim())
+    .join(', ');
+
+const publishInvoiceSettings = (settings: InvoiceSettings) => {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent<InvoiceSettings>(INVOICE_SETTINGS_EVENT, { detail: settings }));
+};
+
+export const subscribeInvoiceSettings = (listener: (settings: InvoiceSettings) => void) => {
+  const onEvent = (event: Event) => {
+    const detail = (event as CustomEvent<InvoiceSettings>).detail;
+    listener(detail ? normalizeInvoiceSettings(detail) : peekInvoiceSettings());
+  };
+  const onStorage = (event: StorageEvent) => {
+    if (event.key !== CACHE_KEY) return;
+    listener(peekInvoiceSettings());
+  };
+  window.addEventListener(INVOICE_SETTINGS_EVENT, onEvent);
+  window.addEventListener('storage', onStorage);
+  return () => {
+    window.removeEventListener(INVOICE_SETTINGS_EVENT, onEvent);
+    window.removeEventListener('storage', onStorage);
+  };
+};
+
 const invoiceRecord = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 
@@ -128,6 +156,7 @@ export const loadInvoiceSettings = async (): Promise<InvoiceSettings> => {
     const stored = await readStoredSettings();
     if (!stored) return local;
     writeCache(stored, new Date().toISOString());
+    publishInvoiceSettings(stored);
     return stored;
   } catch {
     return local;
@@ -142,5 +171,6 @@ export const saveInvoiceSettings = async (settings: InvoiceSettings): Promise<bo
     return false;
   }
   writeCache(next, new Date().toISOString());
+  publishInvoiceSettings(next);
   return true;
 };

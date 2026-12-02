@@ -38,6 +38,8 @@ import ClientCredits from '@/components/ClientCredits';
 import AdminServices from '@/components/AdminServices';
 import OpeningHours from '@/components/OpeningHours';
 import InvoiceSettingsPanel from '@/components/InvoiceSettings';
+import { invoiceSupplierFooterLine } from '@/lib/invoiceSettings';
+import { useInvoiceSettings } from '@/lib/useInvoiceSettings';
 import CreditPackageInvoices from '@/components/CreditPackageInvoices';
 
 type RevenueOrder = { status?: string; total_price?: number | string | null; created_at?: string | null };
@@ -443,6 +445,7 @@ const STATUS_FILTER_OPTIONS = [
 const ManagementPortal = () => {
   const navigate = useNavigate();
   const language = 'sk' as const;
+  const supplierFooterLine = invoiceSupplierFooterLine(useInvoiceSettings());
   const [orders, setOrders] = useState<Order[]>(() => adminSnapshot?.orders ?? []);
   const [loading, setLoading] = useState(() => !adminSnapshot);
   const [searchTerm, setSearchTerm] = useState('');
@@ -2628,7 +2631,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
       </div>
 
       <footer className={`${section === 'invoices' ? 'mt-1 py-1' : 'mt-8 py-4'} w-full text-center text-xs text-gray-500`}>
-        <p>REMAPPRO, IČO: 41281471, DIČ: 1041196607, Janka Kráľa 29, 990 01 Veľký Krtíš, Slovakia</p>
+        <p>{supplierFooterLine}</p>
         <p className="mt-1">Copyright © 2026 REMAPPRO Digital Solutions. All rights reserved.</p>
       </footer>
       </div>
