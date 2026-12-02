@@ -1192,8 +1192,8 @@ const OrderPage = () => {
       const termsText = `${t('consentLead')} ${t('consentTerms')}, ${t('consentPrivacy')} ${t('consentAnd')} ${t('consentRefunds')}${t('consentTail')}`;
       const consentScope = emissionOffroadConsent
         ? (language === 'en'
-          ? 'Confirmed: terms and the emission off-road/motorsport/export declaration.'
-          : 'Potvrdené: VOP a emisné off-road/motorsport/export vyhlásenie.')
+          ? 'Confirmed: terms and the special off-road/motorsport/export declaration.'
+          : 'Potvrdené: VOP a špeciálne off-road/motorsport/export vyhlásenie.')
         : (language === 'en'
           ? 'Confirmed: terms only.'
           : 'Potvrdené: len VOP.');
