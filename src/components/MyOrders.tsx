@@ -25,6 +25,9 @@ type ClientOrder = {
   status: string;
   result_file_url: string | null;
   result_file_name?: string | null;
+  spec_model?: string | null;
+  spec_engine?: string | null;
+  spec_crc?: string | null;
   invoice_number: string | null;
   invoice_url: string | null;
   credit_note_number: string | null;
@@ -138,6 +141,9 @@ const toClientOrder = (row: StoredClientOrder): ClientOrder => {
     result_file_url: lightFileRef(row.result_file_path, row.result_file_name)
       ?? lightFileRef(row.result_file_url, row.result_file_url ? 'file' : null),
     result_file_name: row.result_file_name ?? null,
+    spec_model: model || null,
+    spec_engine: engine || null,
+    spec_crc: rawNote.match(/\[\[rp-crc\]\]([^\n]*)/)?.[1]?.trim() || null,
     invoice_number: row.invoice_number || marked.invoice_number || null,
     invoice_url: row.invoice_url || marked.invoice_url || null,
     credit_note_number: credit.credit_note_number,
@@ -155,12 +161,29 @@ const engineLine = (note: string | null) => {
 // Administrátor: prepíš TVOJE_TELEGRAM_USERNAME na svoje reálne Telegram meno, bez znaku @.
 const TELEGRAM_SUPPORT_USERNAME = 'RemapproSupport';
 
+const telegramSegment = (value: unknown) => {
+  const text = String(value ?? '').trim();
+  return text && !/^_+$/.test(text) ? text : '';
+};
+
+const telegramYear = (value: ClientOrder['year']) => {
+  const text = telegramSegment(value);
+  if (!text || text === '0') return '';
+  return text;
+};
+
+const telegramEngine = (order: ClientOrder) => {
+  const stored = telegramSegment(order.spec_engine);
+  if (stored) return stored;
+  const line = engineLine(order.customer_note);
+  return telegramSegment(line.replace(/^Motor:\s*/i, ''));
+};
+
 const telegramSupportUrl = (order: ClientOrder) => {
-  const label = order.order_number || order.id.slice(0, 8).toUpperCase();
-  const brand = order.car_brand?.trim() ?? '';
-  const model = order.car_model?.trim() ?? '';
-  const vehicle = brand && model ? ` (${brand} ${model})` : '';
-  const text = `Ahoj, mám otázku k objednávke #${label}${vehicle}`;
+  const vehicle = [order.car_brand, order.spec_model].map(telegramSegment).filter(Boolean).join(' ');
+  const description = [telegramEngine(order), order.ecu_type, telegramYear(order.year)].map(telegramSegment).filter(Boolean);
+  const parts = [orderLabel(order), vehicle, ...description, telegramSegment(order.spec_crc)].filter(Boolean);
+  const text = ['Ahoj, mám otázku k objednávke', ...parts].join('_');
   return `tg://resolve?domain=${TELEGRAM_SUPPORT_USERNAME}&text=${encodeURIComponent(text)}`;
 };
 
