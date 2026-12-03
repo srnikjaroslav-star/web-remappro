@@ -1,5 +1,5 @@
 import { documentCalendarYear, nextDocumentSerial, serialOfDocument, type DocumentKind } from '@/lib/accountingNumbers';
-import { creditInvoiceIssuedDay, creditPackageInvoiceFile, creditPackageInvoicesInRange, type CreditPackageInvoice } from '@/lib/creditPackageInvoices';
+import { creditInvoiceIssuedDay, creditPackageInvoiceFile, creditPackageInvoicesInRange, loadCreditPackageInvoices } from '@/lib/creditPackageInvoices';
 import { supabase } from '@/lib/supabase';
 
 const INVOICE_BUCKET = 'tunes';
@@ -553,6 +553,26 @@ const packageInvoicesForExport = async (fromYmd: string, toYmd: string, takenNum
   return rows.filter((row) => row.invoiceNumber && !takenNumbers.has(row.invoiceNumber));
 };
 
+const loadOwnExportRows = async (userId: string) => {
+  const ownerId = userId.trim();
+  if (!ownerId) return [] as ExportRow[];
+  const withConsent = 'id, user_id, note, created_at, status, total_price, legal_consent, legal_consent_at, emission_offroad_consent, emission_offroad_consent_at, consent_summary';
+  const fromOrders = await supabase.from('orders').select(withConsent).eq('user_id', ownerId);
+  if (fromOrders.error) return [] as ExportRow[];
+  return ((fromOrders.data || []) as ExportRow[]).filter((row) => String(row.user_id || '') === ownerId);
+};
+
+const ownPackageInvoices = async (userId: string, fromYmd: string, toYmd: string, takenNumbers: Set<string>) => {
+  const ownerId = userId.trim();
+  if (!ownerId) return [];
+  const rows = await loadCreditPackageInvoices();
+  return rows.filter((row) => {
+    if (row.userId !== ownerId || !row.invoiceNumber || takenNumbers.has(row.invoiceNumber)) return false;
+    const day = creditInvoiceIssuedDay(row.issuedAt);
+    return Boolean(day) && day >= fromYmd && day <= toYmd;
+  });
+};
+
 export const previewInvoiceArchive = async (fromYmd: string, toYmd: string): Promise<InvoiceArchiveCounts> => {
   const documents = documentsForExport(await loadExportRows(), fromYmd, toYmd);
   const taken = new Set(documents.filter((item) => item.kind === 'invoice').map((item) => item.number));
@@ -614,19 +634,24 @@ export const exportInvoiceArchive = async (fromYmd: string, toYmd: string) => {
   return files.length;
 };
 
-export const saveOwnCreditPackageInvoices = async (
-  rows: CreditPackageInvoice[],
-  userId: string,
-  language: 'sk' | 'en' = 'sk',
-) => {
+export const previewOwnInvoiceArchive = async (userId: string, fromYmd: string, toYmd: string): Promise<InvoiceArchiveCounts> => {
   const ownerId = userId.trim();
-  if (!ownerId) return 0;
-  const own = rows.filter((row) => row.userId === ownerId && row.invoiceNumber);
+  if (!ownerId || !fromYmd || !toYmd || fromYmd > toYmd) return { invoices: 0, credits: 0, total: 0 };
+  const documents = documentsForExport(await loadOwnExportRows(ownerId), fromYmd, toYmd);
+  const taken = new Set(documents.filter((item) => item.kind === 'invoice').map((item) => item.number));
+  const packageInvoices = await ownPackageInvoices(ownerId, fromYmd, toYmd, taken);
+  const invoices = taken.size + packageInvoices.length;
+  const credits = documents.filter((item) => item.kind === 'credit').length;
+  return { invoices, credits, total: invoices + credits };
+};
+
+export const exportOwnInvoiceArchive = async (userId: string, fromYmd: string, toYmd: string) => {
+  const ownerId = userId.trim();
+  if (!ownerId || !fromYmd || !toYmd || fromYmd > toYmd) return 0;
   const files: { name: string; data: Uint8Array }[] = [];
   const used = new Set<string>();
-  for (const row of own) {
-    const file = await creditPackageInvoiceFile(row, language);
-    const base = safePdfName(row.invoiceNumber || file.name);
+  const addNamedPdf = (number: string, bytes: Uint8Array) => {
+    const base = safePdfName(number || 'faktura');
     let name = `${base}.pdf`;
     let copy = 2;
     while (used.has(name)) {
@@ -634,9 +659,36 @@ export const saveOwnCreditPackageInvoices = async (
       copy += 1;
     }
     used.add(name);
-    files.push({ name, data: new Uint8Array(await file.arrayBuffer()) });
+    files.push({ name, data: bytes });
+  };
+  const documents = documentsForExport(await loadOwnExportRows(ownerId), fromYmd, toYmd);
+  for (const document of documents) {
+    if (document.userId !== ownerId) continue;
+    let bytes: Uint8Array | null = null;
+    try {
+      const { materializeAccountingFile } = await import('@/lib/accountingDocument');
+      const built = await materializeAccountingFile({
+        id: document.id,
+        orderNumber: document.orderNumber,
+        userId: document.userId,
+        note: document.note,
+        total: document.total,
+        legalConsent: document.legalConsent,
+        legalConsentAt: document.legalConsentAt,
+        emissionOffroadConsent: document.emissionOffroadConsent,
+        emissionOffroadConsentAt: document.emissionOffroadConsentAt,
+      }, document.kind);
+      if (built) bytes = new Uint8Array(await built.file.arrayBuffer());
+    } catch (error) {
+      console.error('[exportOwnInvoiceArchive] Nové PDF sa nepodarilo zostaviť, použije sa uložený súbor:', error);
+    }
+    if (!bytes) bytes = await readInvoiceBytes(document.url);
+    addNamedPdf(document.number, bytes);
   }
-  const days = own.map((row) => creditInvoiceIssuedDay(row.issuedAt)).filter(Boolean).sort();
-  const archive = days.length ? `faktury-${days[0]}-${days[days.length - 1]}.zip` : 'faktury.zip';
-  return savePdfArchive(files, archive);
+  const taken = new Set(documents.filter((item) => item.kind === 'invoice').map((item) => item.number));
+  for (const row of await ownPackageInvoices(ownerId, fromYmd, toYmd, taken)) {
+    const file = await creditPackageInvoiceFile(row);
+    addNamedPdf(row.invoiceNumber, new Uint8Array(await file.arrayBuffer()));
+  }
+  return savePdfArchive(files, `faktury-${fromYmd}-${toYmd}.zip`);
 };

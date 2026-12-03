@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Trash2 } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Download, FileText, Trash2, X } from 'lucide-react';
+import { DayPicker } from 'react-day-picker';
+import { sk } from 'date-fns/locale';
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { toast } from 'sonner';
@@ -13,7 +15,7 @@ import {
   loadCreditPackageInvoices,
   type CreditPackageInvoice,
 } from '@/lib/creditPackageInvoices';
-import { saveOwnCreditPackageInvoices } from '@/lib/orderInvoice';
+import { exportOwnInvoiceArchive, previewOwnInvoiceArchive, type InvoiceArchiveCounts } from '@/lib/orderInvoice';
 import { supabase } from '@/lib/supabase';
 
 GlobalWorkerOptions.workerSrc = workerUrl;
@@ -128,6 +130,12 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
   const [scrollbarWidth, setScrollbarWidth] = useState(0);
   const [pendingDelete, setPendingDelete] = useState<CreditPackageInvoice | null>(null);
   const [exportBusy, setExportBusy] = useState(false);
+  const [accountingOpen, setAccountingOpen] = useState(false);
+  const [exportFrom, setExportFrom] = useState('');
+  const [exportTo, setExportTo] = useState('');
+  const [exportPreset, setExportPreset] = useState<'month' | 'last' | 'year' | null>('month');
+  const [exportCalendar, setExportCalendar] = useState<'from' | 'to' | null>(null);
+  const [exportCounts, setExportCounts] = useState<InvoiceArchiveCounts | null>(null);
   const [clientNames, setClientNames] = useState<Record<string, string>>({});
   const listRef = useRef<HTMLDivElement>(null);
   const rowsRef = useRef<CreditPackageInvoice[]>([]);
@@ -246,6 +254,43 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
     if (preview?.url) URL.revokeObjectURL(preview.url);
   }, [preview]);
 
+  useEffect(() => {
+    if (!exportCalendar) return;
+    const onPointer = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest('[data-accounting-date]')) return;
+      setExportCalendar(null);
+    };
+    window.addEventListener('pointerdown', onPointer);
+    return () => window.removeEventListener('pointerdown', onPointer);
+  }, [exportCalendar]);
+
+  useEffect(() => {
+    if (scope !== 'client' || !accountingOpen) return;
+    if (!exportFrom || !exportTo || exportFrom > exportTo) {
+      setExportCounts({ invoices: 0, credits: 0, total: 0 });
+      return;
+    }
+    let cancelled = false;
+    setExportCounts(null);
+    void supabase.auth.getUser()
+      .then(async ({ data, error }) => {
+        const userId = data.user?.id || '';
+        if (error || !userId) return { invoices: 0, credits: 0, total: 0 };
+        return previewOwnInvoiceArchive(userId, exportFrom, exportTo);
+      })
+      .then((counts) => {
+        if (!cancelled) setExportCounts(counts);
+      })
+      .catch((error: unknown) => {
+        console.error('Invoice archive preview error:', error);
+        if (!cancelled) setExportCounts({ invoices: 0, credits: 0, total: 0 });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [accountingOpen, exportFrom, exportTo, scope]);
+
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     if (!needle) return rows;
@@ -288,18 +333,56 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
     }
   };
 
-  const saveOwnDocuments = async () => {
-    if (scope !== 'client' || exportBusy || busyId) return;
+  const isoDate = (date: Date) => {
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${date.getFullYear()}-${month}-${day}`;
+  };
+
+  const applyExportPreset = (preset: 'month' | 'last' | 'year') => {
+    const now = new Date();
+    if (preset === 'month') {
+      setExportFrom(isoDate(new Date(now.getFullYear(), now.getMonth(), 1)));
+      setExportTo(isoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0)));
+    } else if (preset === 'last') {
+      setExportFrom(isoDate(new Date(now.getFullYear(), now.getMonth() - 1, 1)));
+      setExportTo(isoDate(new Date(now.getFullYear(), now.getMonth(), 0)));
+    } else {
+      setExportFrom(isoDate(new Date(now.getFullYear(), 0, 1)));
+      setExportTo(isoDate(new Date(now.getFullYear(), 11, 31)));
+    }
+    setExportPreset(preset);
+  };
+
+  const openAccounting = () => {
+    if (scope !== 'client') return;
+    applyExportPreset('month');
+    setExportCalendar(null);
+    setAccountingOpen(true);
+  };
+
+  const closeAccounting = () => {
+    setExportCalendar(null);
+    setAccountingOpen(false);
+  };
+
+  const downloadAccountingZip = async () => {
+    if (scope !== 'client' || exportBusy) return;
+    if (!exportFrom || !exportTo || exportFrom > exportTo) {
+      toast.error('Vyberte platný dátum od a do.');
+      return;
+    }
     setExportBusy(true);
     try {
       const { data, error } = await supabase.auth.getUser();
       const userId = data.user?.id || '';
       if (error || !userId) throw new Error('NOT_AUTHENTICATED');
-      const count = await saveOwnCreditPackageInvoices(rows, userId, language);
-      if (!count) toast.warning(t('packageInvoiceExportEmpty'));
-      else toast.success(t('packageInvoiceExportDone', { count }));
-    } catch {
-      toast.error(t('packageInvoiceExportFailed'));
+      const count = await exportOwnInvoiceArchive(userId, exportFrom, exportTo);
+      if (!count) toast.warning('V tomto období nie je žiadny PDF doklad.');
+      else toast.success(`Záloha obsahuje ${count} ${count === 1 ? 'doklad' : count < 5 ? 'doklady' : 'dokladov'}.`);
+    } catch (error) {
+      console.error('Invoice archive error:', error);
+      toast.error(error instanceof Error ? error.message : 'Zálohu sa nepodarilo vytvoriť');
     } finally {
       setExportBusy(false);
     }
@@ -370,11 +453,10 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
             {scope === 'client' ? (
               <button
                 type="button"
-                disabled={exportBusy || loading || rows.length === 0}
-                onClick={() => void saveOwnDocuments()}
-                className={`inline-flex h-8 shrink-0 items-center rounded-md border border-[#06b6d4] bg-[rgba(6,182,212,0.14)] px-3 text-sm font-bold text-[#00eaff] shadow-[0_0_16px_rgba(6,182,212,0.38)] transition-[background-color,border-color,color] duration-200 hover:border-[#00eaff] hover:bg-[rgba(6,182,212,0.26)] disabled:opacity-50 ${exportBusy ? 'cursor-wait' : 'disabled:cursor-not-allowed'}`}
+                onClick={openAccounting}
+                className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-md border border-[#06b6d4] bg-[rgba(6,182,212,0.14)] px-3 text-sm font-bold text-[#00eaff] shadow-[0_0_16px_rgba(6,182,212,0.38)] transition-[background-color,border-color,color] duration-200 hover:border-[#00eaff] hover:bg-[rgba(6,182,212,0.26)]"
               >
-                {exportBusy ? t('packageInvoiceExportBusy') : t('packageInvoiceExport')}
+                Účtovníctvo / Export
               </button>
             ) : null}
           </div>
@@ -472,6 +554,130 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
           </div>
         </div>
       )}
+      {scope === 'client' && accountingOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-xl border border-[rgba(0,242,255,0.4)] bg-[#070b10] p-5 shadow-[0_0_28px_rgba(0,242,255,0.16)]">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 className="flex items-center gap-2 text-xl font-bold text-foreground">
+                <FileText className="h-6 w-6 text-primary" />
+                Účtovníctvo / Export
+              </h2>
+              <button
+                type="button"
+                onClick={closeAccounting}
+                className="shrink-0 rounded-none border border-red-400 bg-red-500/20 p-2 text-red-300 shadow-[0_0_16px_rgba(248,113,113,0.65),inset_0_0_12px_rgba(248,113,113,0.35)] transition-all duration-200 hover:border-red-200 hover:bg-red-500/35 hover:text-red-200 hover:shadow-[0_0_24px_rgba(254,202,202,0.95),inset_0_0_14px_rgba(248,113,113,0.5)]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {([
+                ['from', 'Dátum od', exportFrom, 'left-0'],
+                ['to', 'Dátum do', exportTo, 'right-0'],
+              ] as const).map(([key, label, value, align]) => (
+                <div key={key} className="relative" data-accounting-date>
+                  <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</span>
+                  <button
+                    type="button"
+                    onClick={() => setExportCalendar((current) => (current === key ? null : key))}
+                    className="flex h-[42px] w-full items-center justify-between rounded-lg border border-primary/60 bg-transparent px-3 text-base text-foreground shadow-[0_0_14px_rgba(0,242,255,0.28)] focus:border-primary focus:outline-none"
+                  >
+                    <span>{value ? `${value.slice(8, 10)}. ${value.slice(5, 7)}. ${value.slice(0, 4)}` : 'Vyberte dátum'}</span>
+                    <CalendarDays className="h-4 w-4 text-[#00eaff]" />
+                  </button>
+                  {exportCalendar === key && (
+                    <div className={`absolute top-[calc(100%+6px)] z-30 ${align}`}>
+                      <DayPicker
+                        mode="single"
+                        locale={sk}
+                        weekStartsOn={1}
+                        selected={value ? new Date(Number(value.slice(0, 4)), Number(value.slice(5, 7)) - 1, Number(value.slice(8, 10))) : undefined}
+                        onSelect={(day) => {
+                          if (!day) return;
+                          const next = isoDate(day);
+                          if (key === 'from') setExportFrom(next);
+                          else setExportTo(next);
+                          setExportPreset(null);
+                          setExportCalendar(null);
+                        }}
+                        className="accounting-calendar rounded-lg border border-primary/40 bg-[#070b10] text-white shadow-[0_0_24px_rgba(0,242,255,0.18)]"
+                        classNames={{
+                          months: 'flex flex-col',
+                          month: 'space-y-3',
+                          caption: 'relative flex items-center justify-center pt-1',
+                          caption_label: 'accounting-caption text-sm font-semibold',
+                          nav: 'flex items-center',
+                          nav_button: 'accounting-nav inline-flex h-8 w-8 items-center justify-center rounded-md border bg-transparent',
+                          nav_button_previous: 'absolute left-1',
+                          nav_button_next: 'absolute right-1',
+                          table: 'w-full border-collapse',
+                          head_row: 'flex',
+                          head_cell: 'accounting-head w-9 text-[0.8rem] font-medium',
+                          row: 'mt-1 flex w-full',
+                          cell: 'relative h-9 w-9 p-0 text-center text-sm',
+                          day: 'accounting-day inline-flex h-9 w-9 items-center justify-center rounded-md text-sm',
+                          day_selected: 'accounting-day-selected',
+                          day_today: 'accounting-day-today',
+                          day_outside: 'accounting-day-outside',
+                          day_disabled: 'accounting-day-disabled',
+                          day_hidden: 'invisible',
+                        }}
+                        components={{
+                          IconLeft: () => <ChevronLeft className="h-4 w-4" />,
+                          IconRight: () => <ChevronRight className="h-4 w-4" />,
+                        }}
+                      />
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {([
+                ['month', 'Tento mesiac'],
+                ['last', 'Minulý mesiac'],
+                ['year', 'Celý rok'],
+              ] as const).map(([preset, label]) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => applyExportPreset(preset)}
+                  className={`inline-flex h-10 items-center rounded-lg border px-3 text-sm font-semibold transition-colors ${
+                    exportPreset === preset
+                      ? 'border-primary bg-primary/20 text-primary shadow-[0_0_16px_rgba(0,242,255,0.35)]'
+                      : 'border-primary/40 bg-black text-foreground hover:border-primary hover:text-primary'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold tracking-wide text-muted-foreground">
+              <span>Faktúry: <span className="text-foreground">{exportCounts ? exportCounts.invoices : '…'}</span></span>
+              <span>Dobropisy: <span className="text-foreground">{exportCounts ? exportCounts.credits : '…'}</span></span>
+              <span>Spolu: <span className="text-primary">{exportCounts ? `${exportCounts.total} PDF` : '…'}</span></span>
+            </p>
+            <div className="mt-3 flex items-center gap-4">
+              <button
+                type="button"
+                onClick={closeAccounting}
+                className="inline-flex h-12 shrink-0 items-center justify-center rounded-lg border border-primary bg-primary/20 px-5 text-sm font-semibold text-primary shadow-[0_0_18px_rgba(0,242,255,0.45)] transition-all duration-200 hover:border-[#00f2ff] hover:bg-primary/30 hover:shadow-[0_0_26px_rgba(0,242,255,0.72)]"
+              >
+                Zrušiť
+              </button>
+              <button
+                type="button"
+                onClick={() => void downloadAccountingZip()}
+                disabled={exportBusy || !exportCounts || exportCounts.total === 0}
+                className={`inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg border border-green-400 bg-green-500/20 text-base font-bold uppercase tracking-wide text-green-400 shadow-[0_0_18px_rgba(74,222,128,0.45)] transition-all duration-200 hover:border-green-300 hover:bg-green-500/30 hover:shadow-[0_0_26px_rgba(74,222,128,0.72)] disabled:opacity-60 ${exportBusy ? 'cursor-wait' : 'disabled:cursor-not-allowed'}`}
+              >
+                <Download className="h-5 w-5" />
+                {exportBusy ? 'Pripravujem zálohu...' : 'Stiahnuť zálohu (ZIP)'}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       {preview ? <PdfCanvasPreview preview={preview} onClose={() => setPreview(null)} /> : null}
       {pendingDelete ? (
         <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/80 p-4">
