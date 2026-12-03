@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { 
   Download, Upload, Eye, CheckCircle, CalendarDays, ChevronLeft, ChevronRight,
@@ -511,6 +511,34 @@ const ManagementPortal = () => {
   const [statusLoading, setStatusLoading] = useState(false);
   const [noteModalOrder, setNoteModalOrder] = useState<Order | null>(null);
   const [detailOrder, setDetailOrder] = useState<Order | null>(null);
+  const crcInputRef = useRef<HTMLInputElement>(null);
+  const [crcInputWidth, setCrcInputWidth] = useState(76);
+  useLayoutEffect(() => {
+    const input = crcInputRef.current;
+    if (!input) return;
+    const style = getComputedStyle(input);
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    context.font = style.font;
+    const chrome =
+      parseFloat(style.paddingLeft) +
+      parseFloat(style.paddingRight) +
+      parseFloat(style.borderLeftWidth) +
+      parseFloat(style.borderRightWidth);
+    const slack = 6;
+    const minText = context.measureText('0000').width;
+    const text = context.measureText(input.value).width;
+    const min = Math.ceil(minText + chrome + slack);
+    const desired = Math.ceil(Math.max(minText, text) + chrome + slack);
+    const parentEl = input.parentElement;
+    const parentStyle = parentEl ? getComputedStyle(parentEl) : null;
+    const parent = parentEl
+      ? parentEl.clientWidth - parseFloat(parentStyle.paddingLeft) - parseFloat(parentStyle.paddingRight)
+      : 0;
+    const next = parent > min ? Math.min(Math.max(desired, min), parent) : Math.max(desired, min);
+    setCrcInputWidth((current) => (current === next ? current : next));
+  }, [detailOrder, editingFields]);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
   const [financialStats, setFinancialStats] = useState<{ grossRevenue: number; todayRevenue: number } | null>(() => adminSnapshot?.stats ?? null);
@@ -1932,11 +1960,11 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
           <div className="max-h-[calc(100vh-23.25rem)] overflow-auto">
             <table className="w-full min-w-[95.25rem] table-fixed border-separate border-spacing-0 text-base">
               <colgroup>
-                <col style={{ width: '10.2%' }} />
-                <col style={{ width: '22.4%' }} />
-                <col style={{ width: '7%' }} />
+                <col style={{ width: '8.4%' }} />
+                <col style={{ width: '24.6%' }} />
+                <col style={{ width: '4.8%' }} />
                 <col style={{ width: '11%' }} />
-                <col style={{ width: '17.9%' }} />
+                <col style={{ width: '19.7%' }} />
                 <col style={{ width: '11.8%' }} />
                 <col style={{ width: '8.7%' }} />
                 <col style={{ width: '11%' }} />
@@ -2490,12 +2518,13 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                         CRC
                       </h3>
                       <input
+                        ref={crcInputRef}
                         type="text"
                         value={getEditableValue(detailOrder, 'checksum_crc')}
                         onChange={(e) => handleFieldChange(detailOrder.id, 'checksum_crc', e.target.value)}
                         placeholder="CRC..."
-                        maxLength={6}
-                        className="h-9 !w-[4.75rem] !max-w-[4.75rem] shrink-0 rounded border border-primary/60 bg-[#070d16] px-3 py-2 font-mono text-xl leading-none text-cyan-400 shadow-[0_0_12px_rgba(0,242,255,0.18)] placeholder:text-primary/40 focus:border-primary focus:outline-none focus:shadow-[0_0_16px_rgba(0,242,255,0.35)]"
+                        style={{ width: crcInputWidth }}
+                        className="h-9 min-w-[4.75rem] max-w-full rounded border border-primary/60 bg-[#070d16] px-3 py-2 font-mono text-xl leading-none text-cyan-400 shadow-[0_0_12px_rgba(0,242,255,0.18)] placeholder:text-primary/40 focus:border-primary focus:outline-none focus:shadow-[0_0_16px_rgba(0,242,255,0.35)]"
                       />
                     </section>
 
