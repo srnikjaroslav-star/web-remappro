@@ -13,6 +13,7 @@ import {
   loadCreditPackageInvoices,
   type CreditPackageInvoice,
 } from '@/lib/creditPackageInvoices';
+import { saveOwnCreditPackageInvoices } from '@/lib/orderInvoice';
 import { supabase } from '@/lib/supabase';
 
 GlobalWorkerOptions.workerSrc = workerUrl;
@@ -126,6 +127,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
   const [selectedKey, setSelectedKey] = useState('');
   const [scrollbarWidth, setScrollbarWidth] = useState(0);
   const [pendingDelete, setPendingDelete] = useState<CreditPackageInvoice | null>(null);
+  const [exportBusy, setExportBusy] = useState(false);
   const [clientNames, setClientNames] = useState<Record<string, string>>({});
   const listRef = useRef<HTMLDivElement>(null);
   const rowsRef = useRef<CreditPackageInvoice[]>([]);
@@ -286,6 +288,23 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
     }
   };
 
+  const saveOwnDocuments = async () => {
+    if (scope !== 'client' || exportBusy || busyId) return;
+    setExportBusy(true);
+    try {
+      const { data, error } = await supabase.auth.getUser();
+      const userId = data.user?.id || '';
+      if (error || !userId) throw new Error('NOT_AUTHENTICATED');
+      const count = await saveOwnCreditPackageInvoices(rows, userId, language);
+      if (!count) toast.warning(t('packageInvoiceExportEmpty'));
+      else toast.success(t('packageInvoiceExportDone', { count }));
+    } catch {
+      toast.error(t('packageInvoiceExportFailed'));
+    } finally {
+      setExportBusy(false);
+    }
+  };
+
   const confirmDelete = async () => {
     const row = pendingDelete;
     if (!row || busyId || scope !== 'admin' || !canDelete(row)) return;
@@ -341,12 +360,24 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
             {headerAction}
           </div>
         ) : (
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={t('packageInvoiceSearch')}
-            className="h-8 w-full rounded-md border border-primary/40 bg-black/70 px-2.5 text-sm text-white shadow-[0_0_12px_rgba(0,242,255,0.12)] placeholder:text-slate-500 focus:border-cyan-300/70 focus:outline-none sm:max-w-xs"
-          />
+          <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t('packageInvoiceSearch')}
+              className="h-8 w-full shrink-0 rounded-md border border-primary/40 bg-black/70 px-2.5 text-sm text-white shadow-[0_0_12px_rgba(0,242,255,0.12)] placeholder:text-slate-500 focus:border-cyan-300/70 focus:outline-none sm:w-80 sm:max-w-xs"
+            />
+            {scope === 'client' ? (
+              <button
+                type="button"
+                disabled={exportBusy || loading || rows.length === 0}
+                onClick={() => void saveOwnDocuments()}
+                className={`inline-flex h-8 shrink-0 items-center rounded-md border border-[#06b6d4] bg-[rgba(6,182,212,0.14)] px-3 text-sm font-bold text-[#00eaff] shadow-[0_0_16px_rgba(6,182,212,0.38)] transition-[background-color,border-color,color] duration-200 hover:border-[#00eaff] hover:bg-[rgba(6,182,212,0.26)] disabled:opacity-50 ${exportBusy ? 'cursor-wait' : 'disabled:cursor-not-allowed'}`}
+              >
+                {exportBusy ? t('packageInvoiceExportBusy') : t('packageInvoiceExport')}
+              </button>
+            ) : null}
+          </div>
         )}
       </div>
       {loading ? (

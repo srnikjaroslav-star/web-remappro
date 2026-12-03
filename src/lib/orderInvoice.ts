@@ -1,5 +1,5 @@
 import { documentCalendarYear, nextDocumentSerial, serialOfDocument, type DocumentKind } from '@/lib/accountingNumbers';
-import { creditPackageInvoiceFile, creditPackageInvoicesInRange } from '@/lib/creditPackageInvoices';
+import { creditInvoiceIssuedDay, creditPackageInvoiceFile, creditPackageInvoicesInRange, type CreditPackageInvoice } from '@/lib/creditPackageInvoices';
 import { supabase } from '@/lib/supabase';
 
 const INVOICE_BUCKET = 'tunes';
@@ -105,6 +105,12 @@ const zipStored = (files: { name: string; data: Uint8Array }[]) => {
     le16(0),
   ]);
   return new Blob([concat(locals), central, end], { type: 'application/zip' });
+};
+
+export const savePdfArchive = (files: { name: string; data: Uint8Array }[], filename: string) => {
+  if (!files.length) return 0;
+  saveBlob(zipStored(files), filename);
+  return files.length;
 };
 
 export const saveBlob = (blob: Blob, filename: string) => {
@@ -606,4 +612,31 @@ export const exportInvoiceArchive = async (fromYmd: string, toYmd: string) => {
   if (files.length === 0) return 0;
   saveBlob(zipStored(files), `faktury-${fromYmd}-${toYmd}.zip`);
   return files.length;
+};
+
+export const saveOwnCreditPackageInvoices = async (
+  rows: CreditPackageInvoice[],
+  userId: string,
+  language: 'sk' | 'en' = 'sk',
+) => {
+  const ownerId = userId.trim();
+  if (!ownerId) return 0;
+  const own = rows.filter((row) => row.userId === ownerId && row.invoiceNumber);
+  const files: { name: string; data: Uint8Array }[] = [];
+  const used = new Set<string>();
+  for (const row of own) {
+    const file = await creditPackageInvoiceFile(row, language);
+    const base = safePdfName(row.invoiceNumber || file.name);
+    let name = `${base}.pdf`;
+    let copy = 2;
+    while (used.has(name)) {
+      name = `${base}-${copy}.pdf`;
+      copy += 1;
+    }
+    used.add(name);
+    files.push({ name, data: new Uint8Array(await file.arrayBuffer()) });
+  }
+  const days = own.map((row) => creditInvoiceIssuedDay(row.issuedAt)).filter(Boolean).sort();
+  const archive = days.length ? `faktury-${days[0]}-${days[days.length - 1]}.zip` : 'faktury.zip';
+  return savePdfArchive(files, archive);
 };
