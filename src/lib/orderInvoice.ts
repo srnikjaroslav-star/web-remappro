@@ -565,7 +565,7 @@ const loadOwnExportRows = async (userId: string) => {
 const ownPackageInvoices = async (userId: string, fromYmd: string, toYmd: string, takenNumbers: Set<string>) => {
   const ownerId = userId.trim();
   if (!ownerId) return [];
-  const rows = await loadCreditPackageInvoices();
+  const rows = await loadCreditPackageInvoices({ ownOnly: true });
   return rows.filter((row) => {
     if (row.userId !== ownerId || !row.invoiceNumber || takenNumbers.has(row.invoiceNumber)) return false;
     const day = creditInvoiceIssuedDay(row.issuedAt);

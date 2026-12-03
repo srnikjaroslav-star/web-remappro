@@ -162,9 +162,18 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
   const canDelete = (row: CreditPackageInvoice) =>
     isDeletableTestCreditInvoice(clientNames[row.userId] || '');
 
+  const loadPortalInvoices = async () => {
+    if (scope !== 'client') return loadCreditPackageInvoices();
+    const { data, error } = await supabase.auth.getUser();
+    const userId = error ? '' : data.user?.id || '';
+    const list = await loadCreditPackageInvoices({ ownOnly: true });
+    if (!userId) return [];
+    return list.filter((row) => row.userId === userId);
+  };
+
   const reload = () => {
     const request = ++listRequest.current;
-    loadCreditPackageInvoices()
+    loadPortalInvoices()
       .then(async (list) => {
         if (request !== listRequest.current) return;
         setRows(list);
@@ -183,7 +192,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
   useEffect(() => {
     let active = true;
     const request = ++listRequest.current;
-    loadCreditPackageInvoices()
+    loadPortalInvoices()
       .then(async (list) => {
         if (!active || request !== listRequest.current) return;
         setRows(list);
@@ -308,6 +317,14 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
 
   const openFile = async (row: CreditPackageInvoice, mode: 'view' | 'download') => {
     if (busyId) return;
+    if (scope === 'client') {
+      const { data, error } = await supabase.auth.getUser();
+      const userId = error ? '' : data.user?.id || '';
+      if (!userId || row.userId !== userId) {
+        toast.error(t('invoiceDownloadFailed'));
+        return;
+      }
+    }
     setBusyId(row.id);
     try {
       const file = await creditPackageInvoiceFile(row, language);

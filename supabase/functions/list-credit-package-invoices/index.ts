@@ -29,13 +29,21 @@ Deno.serve(async (req) => {
     const user = userData.user;
     if (userError || !user) return json({ ok: false, code: "NOT_AUTHENTICATED" }, 401);
 
+    let ownOnly = false;
+    try {
+      const body = await req.json();
+      ownOnly = Boolean(body && typeof body === "object" && (body as { ownOnly?: unknown }).ownOnly === true);
+    } catch {
+      ownOnly = false;
+    }
+
     const admin = createClient(supabaseUrl, serviceKey);
     let query = admin
       .from("credit_topups")
       .select("stripe_session_id, user_id, invoice_number, invoice_sent_at, created_at, credits, amount, company, account_name, account_email, topup_ref, consent_summary")
       .not("invoice_number", "is", null)
       .order("created_at", { ascending: false });
-    if (!isDatabaseAdmin(user)) query = query.eq("user_id", user.id);
+    if (ownOnly || !isDatabaseAdmin(user)) query = query.eq("user_id", user.id);
 
     const { data, error } = await query;
     if (error) {

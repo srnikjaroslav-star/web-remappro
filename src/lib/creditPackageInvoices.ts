@@ -70,8 +70,10 @@ export const creditPackageInvoicesInRange = async (fromYmd: string, toYmd: strin
   });
 };
 
-export const loadCreditPackageInvoices = async (): Promise<CreditPackageInvoice[]> => {
-  const { data, error } = await supabase.functions.invoke('list-credit-package-invoices', { body: {} });
+export const loadCreditPackageInvoices = async (options?: { ownOnly?: boolean }): Promise<CreditPackageInvoice[]> => {
+  const { data, error } = await supabase.functions.invoke('list-credit-package-invoices', {
+    body: options?.ownOnly ? { ownOnly: true } : {},
+  });
   if (error) throw new Error(error.message);
   const payload = data as { ok?: boolean; rows?: Record<string, unknown>[] } | null;
   if (!payload?.ok || !Array.isArray(payload.rows)) throw new Error('Doklady sa nepodarilo načítať.');
