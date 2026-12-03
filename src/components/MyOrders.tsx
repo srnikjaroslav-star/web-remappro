@@ -549,21 +549,21 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
           </button>
         </div>
       ) : null}
-      <div className="min-h-0 min-w-0 max-h-[calc(100vh-16.75rem)] flex-1 overflow-x-auto overflow-y-auto">
+      <div className="min-h-0 min-w-0 max-h-[calc(100vh-16.75rem)] flex-1 overflow-x-hidden overflow-y-auto">
         <table className="w-full table-fixed border-separate border-spacing-0 text-base">
           <colgroup>
+            <col className="w-[10.1%]" />
             <col className="w-[11%]" />
-            <col className="w-[12%]" />
-            <col className="w-[calc(30%-11.25rem)]" />
-            <col className="w-[14%]" />
-            <col className="w-[13%]" />
-            <col className="w-[20%]" />
-            <col className="w-[11.25rem]" />
+            <col className="w-[25.5%]" />
+            <col className="w-[9.6%]" />
+            <col className="w-[12.4%]" />
+            <col className="w-[20.4%]" />
+            <col className="w-[11%]" />
           </colgroup>
           <thead>
             <tr className="border-b border-primary/30 bg-[#0a192f]">
               {[t('myOrdersDate'), t('myOrdersId'), t('myOrdersSpec'), t('myOrdersServices'), t('myOrdersPrice'), t('myOrdersStatus'), t('myOrdersFile')].map((label) => (
-                <th key={label} className={`sticky top-0 z-20 border-r border-slate-500 bg-[#0a192f] p-2.5 align-middle text-sm font-bold uppercase tracking-wide text-white break-words ${label === t('myOrdersFile') ? 'text-center' : 'text-left'}`}>
+                <th key={label} className={`sticky top-0 z-20 border-r border-slate-500 bg-[#0a192f] p-2.5 align-middle text-sm font-bold uppercase tracking-wide text-white whitespace-nowrap ${label === t('myOrdersFile') ? 'text-center' : 'text-left'}`}>
                   {label}
                 </th>
               ))}
@@ -587,13 +587,14 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
                 <td colSpan={7} className="py-12 text-center text-muted-foreground">{t('myOrdersNoMatch')}</td>
               </tr>
             ) : visibleOrders.map((order) => {
-              const vehicle = [order.car_brand, order.car_model].filter(Boolean).join(' ');
-              const details = [order.year, order.fuel_type, order.ecu_type].filter(Boolean).join(' · ');
-              const motor = engineLine(order.customer_note);
+              const vehicleName = [order.car_brand, order.car_model].map((part) => String(part ?? '').trim()).filter(Boolean).join(' ');
+              const vehicleYear = Number(order.year);
+              const vehicleMeta = [order.ecu_type, vehicleYear > 0 ? String(vehicleYear) : ''].map((part) => String(part ?? '').trim()).filter(Boolean).join(' ');
+              const vehicleTitle = [vehicleName, vehicleMeta].filter(Boolean).join(' ');
               const services = serviceNames(order.service_type);
               const selected = selectedId === order.id;
               const picked = selected ? 'border-primary/45 bg-[#0b2430] shadow-[inset_0_0_18px_rgba(0,242,255,0.16)]' : '';
-              const glow = `px-4 py-1.5 align-middle transition-[background-color,box-shadow,border-color] duration-200 ${picked}`;
+              const glow = `px-1.5 py-1.5 align-middle transition-[background-color,box-shadow,border-color] duration-200 ${picked}`;
               const cell = `border-r border-slate-800/60 ${glow}`;
               const action = 'inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-bold uppercase tracking-wide transition-colors';
               return (
@@ -606,27 +607,29 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
                   aria-selected={selected}
                   className={`cursor-pointer border-b border-slate-800/60 align-middle ${selected ? 'border-primary/50' : ''}`}
                 >
-                  <td className={`${cell} break-words text-sm text-white`}>
+                  <td className={`${cell} whitespace-nowrap text-sm text-white`}>
                     {new Date(order.created_at).toLocaleString('sk-SK', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                   </td>
-                  <td className={`${cell} break-words font-mono text-lg font-bold leading-none text-cyan-300`}>
+                  <td className={`${cell} whitespace-nowrap font-mono text-lg font-bold leading-none text-cyan-300`}>
                     {order.order_number || order.id.slice(0, 8).toUpperCase()}
                   </td>
-                  <td className={`${cell} break-words`}>
-                    <p className="text-base font-bold leading-none text-cyan-400">{vehicle || '—'}</p>
-                    {(details || motor) && (
-                      <p className="mt-1 text-xs leading-none text-white/80">{[details, motor].filter(Boolean).join(' · ')}</p>
-                    )}
+                  <td className={`${cell} overflow-hidden`}>
+                    <p className="truncate whitespace-nowrap leading-none" title={vehicleTitle || '—'}>
+                      {vehicleName ? <span className="text-base font-bold text-cyan-400">{vehicleName}</span> : null}
+                      {vehicleName && vehicleMeta ? ' ' : null}
+                      {vehicleMeta ? <span className="text-xs text-white/80">{vehicleMeta}</span> : null}
+                      {!vehicleName && !vehicleMeta ? <span className="text-base font-bold text-cyan-400">—</span> : null}
+                    </p>
                   </td>
-                  <td className={`${cell} break-words text-xs leading-snug text-primary/80`}>
+                  <td className={`${cell} truncate whitespace-nowrap text-xs leading-snug text-primary/80`} title={services || undefined}>
                     {services || <span className="text-slate-500">—</span>}
                   </td>
-                  <td className={`${cell} break-words text-center`}>
-                    <p className="text-xl font-bold leading-none text-primary">{formatCreditUnits(Number(order.total_price ?? 0), language)}</p>
+                  <td className={`${cell} whitespace-nowrap text-center`}>
+                    <p className="whitespace-nowrap text-xl font-bold leading-none text-primary">{formatCreditUnits(Number(order.total_price ?? 0), language)}</p>
                   </td>
-                  <td className={cell}>
-                    <div className="flex items-center justify-between gap-3">
-                      <span className={`inline-flex max-w-full min-w-0 items-center break-words rounded-md border px-2.5 py-1.5 text-sm font-bold uppercase tracking-wide ${STATUS_CLASS[order.status] || 'text-white'} ${STATUS_BOX[order.status] || 'border-white/40 bg-white/10 shadow-[0_0_16px_rgba(255,255,255,0.22)]'}`}>
+                  <td className={`${cell} overflow-hidden`}>
+                    <div className="flex items-center justify-between gap-3 whitespace-nowrap">
+                      <span className={`inline-flex max-w-full min-w-0 shrink-0 items-center whitespace-nowrap rounded-md border px-2.5 py-1.5 text-sm font-bold uppercase tracking-wide ${STATUS_CLASS[order.status] || 'text-white'} ${STATUS_BOX[order.status] || 'border-white/40 bg-white/10 shadow-[0_0_16px_rgba(255,255,255,0.22)]'}`}>
                         {STATUS_KEY[order.status] ? t(STATUS_KEY[order.status]) : order.status}
                       </span>
                       <a
