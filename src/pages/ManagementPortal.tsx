@@ -2003,7 +2003,8 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                     const actionCell = 'inline-flex h-full min-h-8 flex-1 basis-0 items-center justify-center rounded-none border border-current shadow-[0_0_12px_color-mix(in_srgb,currentColor_32%,transparent)] transition-colors duration-200 hover:shadow-[0_0_14px_color-mix(in_srgb,currentColor_45%,transparent)]';
                     const fileReady = Boolean(preparedClientFiles[order.id]);
                     const sendLocked = returnedCredit(order) || !fileReady || (order.status !== 'pending' && order.status !== 'processing');
-                    const vehicle = [order.car_brand, order.car_model].map((part) => String(part ?? '').trim()).filter(Boolean).join(' ');
+                    const vehicleYear = Number(order.year);
+                    const vehicle = [order.car_brand, order.car_model, order.ecu_type, vehicleYear > 0 ? String(vehicleYear) : ''].map((part) => String(part ?? '').trim()).filter(Boolean).join(' ');
                     const documents: { number: string; href: string; title: string }[] = [];
                     if (order.invoice_number) {
                       documents.push({ number: order.invoice_number, href: order.invoice_url || '', title: order.invoice_url ? 'Stiahnuť uloženú faktúru' : 'Faktúra nie je uložená' });
