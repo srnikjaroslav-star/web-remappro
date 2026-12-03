@@ -2368,7 +2368,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
         {/* Order Detail Modal */}
         {detailOrder && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-primary/40 bg-[#070d16] shadow-[0_0_30px_rgba(0,242,255,0.22)]">
+            <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-primary/40 bg-[#070d16] shadow-[0_0_30px_rgba(0,242,255,0.22)]">
               <div className="flex min-h-0 flex-1 flex-col p-2">
                 <div className="mb-1.5 flex shrink-0 items-center justify-between">
                   <h2 className="flex items-center gap-2 text-xl font-bold text-foreground">
@@ -2416,77 +2416,14 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                             {formatCreditUnits(getDisplayAmount(detailOrder), language)}
                           </p>
                         </div>
-                        <div className="col-span-2">
-                          <p className="text-sm font-semibold text-primary">Číslo Faktúry</p>
-                          {!detailOrder.invoice_number && !detailOrder.credit_note_number ? (
-                            <p className="text-foreground">—</p>
-                          ) : (
-                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                              {detailOrder.invoice_number && (
-                                <button
-                                  type="button"
-                                  onClick={() => void openInvoice(detailOrder)}
-                                  className="inline-flex items-center gap-2 text-green-400 underline hover:text-green-300"
-                                >
-                                  <FileText className="w-4 h-4" />
-                                  <span className="break-all font-mono">{detailOrder.invoice_number}</span>
-                                </button>
-                              )}
-                              {detailOrder.credit_note_number && (
-                                <button
-                                  type="button"
-                                  onClick={() => void openCreditNote(detailOrder)}
-                                  className="inline-flex items-center gap-2 text-red-500 hover:text-red-400 underline"
-                                >
-                                  <FileText className="w-4 h-4" />
-                                  <span className="break-all font-mono">{detailOrder.credit_note_number}</span>
-                                </button>
-                              )}
-                              {detailOrder.status === 'cancelled' && detailOrder.invoice_number && !detailOrder.credit_note_number && (
-                                <button
-                                  type="button"
-                                  disabled={issuingCreditId === detailOrder.id}
-                                  onClick={() => void generateMissingCreditNote(detailOrder)}
-                                  className="font-mono text-xs font-bold text-red-400 underline hover:text-red-300 disabled:opacity-60"
-                                >
-                                  {issuingCreditId === detailOrder.id ? 'DOB…' : '+ DOB'}
-                                </button>
-                              )}
-                            </div>
-                          )}
-                        </div>
                       </div>
                     </section>
 
                     <section className="min-w-0 rounded-lg border border-primary/35 bg-[#0a192f] p-2 shadow-[inset_0_0_18px_rgba(0,242,255,0.08)]">
                       <h3 className="mb-1 border-b border-primary/30 pb-1 text-sm font-semibold text-primary">
-                        Vozidlo
+                        Služby
                       </h3>
-                      <div className="grid grid-cols-2 gap-x-3 gap-y-1">
-                        <div>
-                          <p className="text-sm text-muted-foreground">Značka / Model</p>
-                          <p className="break-words font-medium text-foreground">{detailOrder.car_brand || 'Nezadané'} {detailOrder.car_model || ''}</p>
-                        </div>
-                        <div>
-                          <p className="text-sm text-muted-foreground">Palivo</p>
-                          <p className="break-words text-foreground">{detailOrder.fuel_type || '—'}</p>
-                        </div>
-                        <div>
-                          <p className="text-sm text-muted-foreground">Rok výroby</p>
-                          <p className="break-words text-foreground">{detailOrder.year ? detailOrder.year.toString() : '—'}</p>
-                        </div>
-                        <div>
-                          <p className="text-sm text-muted-foreground">Typ ECU</p>
-                          <p className="break-words text-foreground">{detailOrder.ecu_type || '—'}</p>
-                        </div>
-                      </div>
-                    </section>
-
-                    <section className="min-w-0 rounded-lg border border-primary/35 bg-[#0a192f] p-2 shadow-[inset_0_0_18px_rgba(0,242,255,0.08)]">
-                      <h3 className="mb-1 border-b border-primary/30 pb-1 text-sm font-semibold text-primary">
-                        Poznámka zákazníka
-                      </h3>
-                      <p className="break-words whitespace-pre-wrap text-foreground">{detailOrder.customer_note || '—'}</p>
+                      <p className="break-words text-foreground">{getServiceNames(detailOrder.service_type) || '—'}</p>
                     </section>
                   </div>
 
@@ -2509,9 +2446,9 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
 
                     <section className="min-w-0 rounded-lg border border-primary/35 bg-[#0a192f] p-2 shadow-[inset_0_0_18px_rgba(0,242,255,0.08)]">
                       <h3 className="mb-1 border-b border-primary/30 pb-1 text-sm font-semibold text-primary">
-                        Služby
+                        Poznámka zákazníka
                       </h3>
-                      <p className="break-words text-foreground">{getServiceNames(detailOrder.service_type) || '—'}</p>
+                      <p className="break-words whitespace-pre-wrap text-foreground">{detailOrder.customer_note || '—'}</p>
                     </section>
 
                     <section className="min-w-0 rounded-lg border border-primary/35 bg-[#0a192f] p-2 shadow-[inset_0_0_18px_rgba(0,242,255,0.08)]">
@@ -2528,38 +2465,38 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                         className="h-9 min-w-[4.75rem] max-w-full rounded border border-primary/60 bg-[#070d16] px-3 py-2 font-mono text-xl leading-none text-cyan-400 shadow-[0_0_12px_rgba(0,242,255,0.18)] placeholder:text-primary/40 focus:border-primary focus:outline-none focus:shadow-[0_0_16px_rgba(0,242,255,0.35)]"
                       />
                     </section>
-
-                    <section className="min-w-0 rounded-lg border border-primary/35 bg-[#0a192f] p-2 shadow-[inset_0_0_18px_rgba(0,242,255,0.08)]">
-                      <h3 className="mb-1 border-b border-primary/30 pb-1 text-sm font-semibold text-primary">
-                        Právne súhlasy klienta
-                      </h3>
-                      <div className="space-y-1 text-sm">
-                        <p className="break-words text-foreground">
-                          <span className="text-muted-foreground">Obchodné podmienky: </span>
-                          {detailOrder.legal_consent_at
-                            ? `Potvrdené · ${formatLocalDateTime(detailOrder.legal_consent_at)}`
-                            : detailOrder.legal_consent_known && detailOrder.legal_consent
-                              ? 'Potvrdené'
-                              : 'Nezaznamenané'}
-                        </p>
-                        <p className="break-words text-foreground">
-                          <span className="text-muted-foreground">Vyhlásenie pre emisné/off-road úpravy: </span>
-                          {detailOrder.emission_offroad_consent_at
-                            ? `Potvrdené · ${formatLocalDateTime(detailOrder.emission_offroad_consent_at)}`
-                            : detailOrder.emission_offroad_consent
-                              ? 'Potvrdené'
-                              : 'Nezaznamenané'}
-                        </p>
-                        <div>
-                          <p className="text-muted-foreground">Znenie súhlasu</p>
-                          <p className="max-h-14 overflow-y-auto break-words whitespace-pre-wrap text-foreground">
-                            {detailOrder.consent_summary?.trim() || 'Nezaznamenané'}
-                          </p>
-                        </div>
-                      </div>
-                    </section>
                   </div>
                 </div>
+
+                <section className="mt-1 min-w-0 rounded-lg border border-primary/35 bg-[#0a192f] p-2 shadow-[inset_0_0_18px_rgba(0,242,255,0.08)]">
+                  <h3 className="mb-1 border-b border-primary/30 pb-1 text-sm font-semibold text-primary">
+                    Právne súhlasy klienta
+                  </h3>
+                  <div className="space-y-1 text-sm">
+                    <p className="break-words text-foreground">
+                      <span className="text-muted-foreground">Obchodné podmienky: </span>
+                      {detailOrder.legal_consent_at
+                        ? `Potvrdené · ${formatLocalDateTime(detailOrder.legal_consent_at)}`
+                        : detailOrder.legal_consent_known && detailOrder.legal_consent
+                          ? 'Potvrdené'
+                          : 'Nezaznamenané'}
+                    </p>
+                    <p className="break-words text-foreground">
+                      <span className="text-muted-foreground">Vyhlásenie pre emisné/off-road úpravy: </span>
+                      {detailOrder.emission_offroad_consent_at
+                        ? `Potvrdené · ${formatLocalDateTime(detailOrder.emission_offroad_consent_at)}`
+                        : detailOrder.emission_offroad_consent
+                          ? 'Potvrdené'
+                          : 'Nezaznamenané'}
+                    </p>
+                    <div>
+                      <p className="text-muted-foreground">Znenie súhlasu</p>
+                      <p className="max-h-14 overflow-y-auto break-words whitespace-pre-wrap text-foreground">
+                        {detailOrder.consent_summary?.trim() || 'Nezaznamenané'}
+                      </p>
+                    </div>
+                  </div>
+                </section>
 
                 {/* Interná poznámka */}
                 {detailOrder.internal_note && (
