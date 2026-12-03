@@ -36,7 +36,7 @@ import {
 import { useClientPresence } from '@/lib/clientPresence';
 import { AuthPasswordField, AuthPortalCard, AuthRememberField } from '@/components/AuthControls';
 import { isPortalAdmin } from '@/lib/portalAdmin';
-import { authRemembered, readRememberedEmail, setAuthRemember, setRememberedEmail, supabase } from '@/lib/supabase';
+import { authRemembered, readRememberedEmail, setAuthRemember, setRememberedEmail, storeLoginCredential, supabase } from '@/lib/supabase';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -744,6 +744,7 @@ const OrderPage = () => {
         return;
       }
       setRememberedEmail(rememberMe ? loginEmail.trim() : null);
+      await storeLoginCredential(loginEmail, loginPassword);
       setLoginPassword('');
       setLoginOpen(false);
       toast.success(t('signInSuccess'));

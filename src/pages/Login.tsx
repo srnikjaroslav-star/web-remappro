@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Logo from '@/components/Logo';
 import { AuthPasswordField, AuthPortalCard, AuthRememberField } from '@/components/AuthControls';
-import { authRemembered, readRememberedEmail, setAuthRemember, setRememberedEmail, supabase } from '@/lib/supabase';
+import { authRemembered, readRememberedEmail, setAuthRemember, setRememberedEmail, storeLoginCredential, supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 
 const Login = () => {
@@ -37,6 +37,7 @@ const Login = () => {
 
       setRememberedEmail(rememberMe ? email.trim() : null);
       if (data.user) {
+        await storeLoginCredential(email, password);
         toast.success('Úspešne prihlásený');
         navigate('/sprava-29-vk');
       }

@@ -48,6 +48,22 @@ export const setRememberedEmail = (email: string | null) => {
   }
 };
 
+export const storeLoginCredential = async (email: string, password: string) => {
+  const id = email.trim();
+  if (!id || !password) return;
+  if (!('credentials' in navigator) || !window.PasswordCredential) return;
+  try {
+    const cred = new window.PasswordCredential({
+      id,
+      password,
+      name: id,
+    });
+    await navigator.credentials.store(cred);
+  } catch {
+    /* the browser can dismiss or block the prompt */
+  }
+};
+
 const rememberedStore = () => (authRemembered() ? localStorage : sessionStorage);
 
 const authStorage = {
