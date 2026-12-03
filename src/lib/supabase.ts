@@ -12,6 +12,7 @@ if (!supabaseAnonKey) {
 }
 
 const REMEMBER_KEY = 'remappro-auth-remember';
+const REMEMBERED_EMAIL_KEY = 'remappro-auth-email';
 
 export const authRemembered = () => {
   try {
@@ -22,7 +23,29 @@ export const authRemembered = () => {
 };
 
 export const setAuthRemember = (remember: boolean) => {
-  localStorage.setItem(REMEMBER_KEY, remember ? '1' : '0');
+  try {
+    localStorage.setItem(REMEMBER_KEY, remember ? '1' : '0');
+  } catch {
+    /* storage can be blocked */
+  }
+};
+
+export const readRememberedEmail = () => {
+  try {
+    return localStorage.getItem(REMEMBERED_EMAIL_KEY)?.trim() ?? '';
+  } catch {
+    return '';
+  }
+};
+
+export const setRememberedEmail = (email: string | null) => {
+  try {
+    const value = email?.trim() ?? '';
+    if (value) localStorage.setItem(REMEMBERED_EMAIL_KEY, value);
+    else localStorage.removeItem(REMEMBERED_EMAIL_KEY);
+  } catch {
+    /* storage can be blocked */
+  }
 };
 
 const rememberedStore = () => (authRemembered() ? localStorage : sessionStorage);

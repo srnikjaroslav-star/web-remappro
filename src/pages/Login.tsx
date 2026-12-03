@@ -1,27 +1,30 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Lock, Mail, LogIn, AlertCircle } from 'lucide-react';
 import Logo from '@/components/Logo';
-import { authRemembered, setAuthRemember, supabase } from '@/lib/supabase';
+import { AuthPasswordField, AuthPortalCard, AuthRememberField } from '@/components/AuthControls';
+import { authRemembered, readRememberedEmail, setAuthRemember, setRememberedEmail, supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 
 const Login = () => {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
+  const savedEmail = readRememberedEmail();
+  const [email, setEmail] = useState(savedEmail);
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(() => (savedEmail ? true : authRemembered()));
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
     setError('');
     setIsLoading(true);
+    const previousRemember = authRemembered();
 
     try {
-      const previousRemember = authRemembered();
-      setAuthRemember(true);
+      setAuthRemember(rememberMe);
       const { data, error: signInError } = await supabase.auth.signInWithPassword({
-        email,
+        email: email.trim(),
         password,
       });
 
@@ -32,12 +35,15 @@ const Login = () => {
         return;
       }
 
+      setRememberedEmail(rememberMe ? email.trim() : null);
       if (data.user) {
         toast.success('Úspešne prihlásený');
         navigate('/sprava-29-vk');
       }
-    } catch (err: any) {
-      setError(err.message || 'Nastala neočakávaná chyba');
+    } catch (err: unknown) {
+      setAuthRemember(previousRemember);
+      const message = err instanceof Error ? err.message : 'Nastala neočakávaná chyba';
+      setError(message);
       toast.error('Chyba pri prihlasovaní');
     } finally {
       setIsLoading(false);
@@ -45,93 +51,65 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      {/* Ambient Background */}
-      <div className="fixed inset-0 pointer-events-none">
-        <div className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-primary/5 rounded-full blur-[120px]" />
-        <div className="absolute bottom-0 right-1/4 w-[400px] h-[400px] bg-primary/3 rounded-full blur-[100px]" />
-      </div>
-
+    <div className="auth-portal-screen">
       <div className="relative w-full max-w-md">
-        {/* Logo */}
-        <div className="text-center mb-8">
+        <div className="mb-8 text-center">
           <Logo size="lg" />
-          <h1 className="text-2xl font-bold mt-4 mb-2">Admin Portal</h1>
+          <h1 className="mb-2 mt-4 text-2xl font-bold">Admin Portal</h1>
           <p className="text-muted-foreground">Prihláste sa do systému</p>
         </div>
 
-        {/* Login Form */}
-        <div className="glass-card p-8">
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Error Message */}
+        <AuthPortalCard>
+          <form method="post" autoComplete="on" onSubmit={handleSubmit} className="space-y-5 p-7 pt-8">
             {error && (
-              <div className="bg-red-500/10 border border-red-500/50 rounded-xl p-4 flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
-                <p className="text-sm text-red-400">{error}</p>
+              <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-4">
+                <p className="text-sm text-red-300">{error}</p>
               </div>
             )}
 
-            {/* Email Field */}
-            <div className="space-y-2">
-              <label htmlFor="email" className="text-sm font-medium text-foreground flex items-center gap-2">
-                <Mail className="w-4 h-4 text-primary" />
-                E-mail
-              </label>
+            <label htmlFor="admin-email" className="block">
+              <span className="mb-1.5 block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">E-mail</span>
               <input
-                id="email"
+                id="admin-email"
+                name="email"
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(event) => setEmail(event.target.value)}
                 placeholder="vas@email.sk"
+                autoComplete="username"
                 required
                 disabled={isLoading}
-                className="input-field w-full"
-                autoComplete="email"
+                className="auth-portal-input"
               />
-            </div>
+            </label>
 
-            {/* Password Field */}
-            <div className="space-y-2">
-              <label htmlFor="password" className="text-sm font-medium text-foreground flex items-center gap-2">
-                <Lock className="w-4 h-4 text-primary" />
-                Heslo
-              </label>
-              <input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                required
-                disabled={isLoading}
-                className="input-field w-full"
-                autoComplete="current-password"
-              />
-            </div>
-
-            {/* Submit Button */}
-            <button
-              type="submit"
+            <AuthPasswordField
+              id="admin-password"
+              label="Heslo"
+              value={password}
+              shown={showPassword}
               disabled={isLoading}
-              className="btn-primary w-full flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isLoading ? (
-                <>
-                  <div className="w-5 h-5 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
-                  Prihlasujem...
-                </>
-              ) : (
-                <>
-                  <LogIn className="w-5 h-5" />
-                  Prihlásiť sa
-                </>
-              )}
+              autoComplete="current-password"
+              showLabel="Zobraziť heslo"
+              hideLabel="Skryť heslo"
+              onChange={setPassword}
+              onToggle={() => setShowPassword((current) => !current)}
+            />
+
+            <AuthRememberField
+              checked={rememberMe}
+              disabled={isLoading}
+              label="Zapamätať si ma"
+              onChange={setRememberMe}
+            />
+
+            <button type="submit" disabled={isLoading} className="auth-portal-submit">
+              {isLoading ? 'Prihlasujem...' : 'Prihlásiť sa'}
             </button>
           </form>
-        </div>
+        </AuthPortalCard>
 
-        {/* Footer Note */}
-        <p className="text-center text-sm text-muted-foreground mt-6">
+        <p className="mt-6 text-center text-sm text-muted-foreground">
           Prístup len pre autorizovaných používateľov
         </p>
       </div>

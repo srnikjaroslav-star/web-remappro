@@ -34,8 +34,9 @@ import {
   joinProfileName,
 } from '@/lib/profileName';
 import { useClientPresence } from '@/lib/clientPresence';
+import { AuthPasswordField, AuthPortalCard, AuthRememberField } from '@/components/AuthControls';
 import { isPortalAdmin } from '@/lib/portalAdmin';
-import { authRemembered, setAuthRemember, supabase } from '@/lib/supabase';
+import { authRemembered, readRememberedEmail, setAuthRemember, setRememberedEmail, supabase } from '@/lib/supabase';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -46,8 +47,6 @@ import {
   ChevronDown,
   Coins,
   Cpu,
-  Eye,
-  EyeOff,
   File,
   FileText,
   Fuel,
@@ -316,10 +315,13 @@ const OrderPage = () => {
   const [authMode, setAuthMode] = useState<'sign-in' | 'sign-up' | 'reset'>('sign-in');
   const [loginFirstName, setLoginFirstName] = useState('');
   const [loginLastName, setLoginLastName] = useState('');
-  const [loginEmail, setLoginEmail] = useState('');
+  const [loginEmail, setLoginEmail] = useState(() => readRememberedEmail());
   const [loginPassword, setLoginPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(() => authRemembered());
+  const [rememberMe, setRememberMe] = useState(() => {
+    const savedEmail = readRememberedEmail();
+    return savedEmail ? true : authRemembered();
+  });
   const [loginError, setLoginError] = useState('');
   const [loginBusy, setLoginBusy] = useState(false);
   const [legalConsentAgreed, setLegalConsentAgreed] = useState(false);
@@ -731,19 +733,26 @@ const OrderPage = () => {
     setLoginBusy(true);
     const previousRemember = authRemembered();
     setAuthRemember(rememberMe);
-    const { error } = await supabase.auth.signInWithPassword({
-      email: loginEmail.trim(),
-      password: loginPassword,
-    });
-    if (error) setAuthRemember(previousRemember);
-    setLoginBusy(false);
-    if (error) {
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: loginEmail.trim(),
+        password: loginPassword,
+      });
+      if (error) {
+        setAuthRemember(previousRemember);
+        setLoginError(t('signInFailed'));
+        return;
+      }
+      setRememberedEmail(rememberMe ? loginEmail.trim() : null);
+      setLoginPassword('');
+      setLoginOpen(false);
+      toast.success(t('signInSuccess'));
+    } catch {
+      setAuthRemember(previousRemember);
       setLoginError(t('signInFailed'));
-      return;
+    } finally {
+      setLoginBusy(false);
     }
-    setLoginPassword('');
-    setLoginOpen(false);
-    toast.success(t('signInSuccess'));
   };
 
   const signUp = async (event: React.FormEvent) => {
@@ -2162,145 +2171,132 @@ const OrderPage = () => {
       )}
       {loginOpen && (
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
           onClick={() => setLoginOpen(false)}
         >
-          <form
-            onSubmit={authMode === 'sign-up' ? signUp : authMode === 'reset' ? sendReset : signIn}
-            onClick={(event) => event.stopPropagation()}
-            className="order-panel w-full max-w-sm p-5"
-          >
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">
-                {authMode === 'sign-up' ? t('signUpTitle') : authMode === 'reset' ? t('forgotPasswordTitle') : t('signInTitle')}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setLoginOpen(false)}
-                aria-label={t('close')}
-                className="text-muted-foreground hover:text-primary"
+          <div className="w-full max-w-sm" onClick={(event) => event.stopPropagation()}>
+            <AuthPortalCard>
+              <form
+                method="post"
+                autoComplete="on"
+                onSubmit={authMode === 'sign-up' ? signUp : authMode === 'reset' ? sendReset : signIn}
+                className="p-6 pt-7"
               >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            {authMode === 'sign-up' && (
-              <div className="mb-3 grid grid-cols-2 gap-2">
-                <label className="block">
-                  <span className="mb-1.5 block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{t('signUpFirstName')}</span>
-                  <input
-                    type="text"
-                    value={loginFirstName}
-                    onChange={(event) => setLoginFirstName(event.target.value)}
-                    autoComplete="given-name"
-                    required
-                    autoFocus
-                    disabled={loginBusy}
-                    className="input-field w-full !px-3 !py-2 text-sm"
-                  />
-                </label>
-                <label className="block">
-                  <span className="mb-1.5 block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{t('signUpLastName')}</span>
-                  <input
-                    type="text"
-                    value={loginLastName}
-                    onChange={(event) => setLoginLastName(event.target.value)}
-                    autoComplete="family-name"
-                    required
-                    disabled={loginBusy}
-                    className="input-field w-full !px-3 !py-2 text-sm"
-                  />
-                </label>
-              </div>
-            )}
-            <label className="mb-3 block">
-              <span className="mb-1.5 block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{t('email')}</span>
-              <input
-                type="email"
-                value={loginEmail}
-                onChange={(event) => setLoginEmail(event.target.value)}
-                autoComplete="email"
-                required
-                autoFocus={authMode === 'sign-in'}
-                disabled={loginBusy}
-                className="input-field w-full !px-3 !py-2 text-sm"
-              />
-            </label>
-            {authMode !== 'reset' && (
-              <label className="mb-4 block">
-                <span className="mb-1.5 block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{t('signInPassword')}</span>
-                <span className="relative block">
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    value={loginPassword}
-                    onChange={(event) => setLoginPassword(event.target.value)}
-                    autoComplete={authMode === 'sign-up' ? 'new-password' : 'current-password'}
-                    required
-                    minLength={6}
-                    disabled={loginBusy}
-                    className="input-field w-full !py-2 !pl-3 !pr-10 text-sm"
-                  />
+                <div className="mb-5 flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#00f2ff]">{t('clientPortalLabel')}</p>
+                    <h2 className="mt-1 text-lg font-semibold text-foreground">
+                      {authMode === 'sign-up' ? t('signUpTitle') : authMode === 'reset' ? t('forgotPasswordTitle') : t('signInTitle')}
+                    </h2>
+                  </div>
                   <button
                     type="button"
-                    aria-label={showPassword ? t('hidePassword') : t('showPassword')}
-                    aria-pressed={showPassword}
-                    disabled={loginBusy}
-                    onClick={() => setShowPassword((current) => !current)}
-                    className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-primary/50 transition-colors hover:text-primary disabled:opacity-50"
+                    onClick={() => setLoginOpen(false)}
+                    aria-label={t('close')}
+                    className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-[#00f2ff]"
                   >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    <X className="h-4 w-4" />
                   </button>
-                </span>
-              </label>
-            )}
-            {authMode === 'sign-in' && (
-              <label className="relative mb-4 flex cursor-pointer items-center gap-2.5">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(event) => setRememberMe(event.target.checked)}
-                  disabled={loginBusy}
-                  className="peer sr-only"
-                />
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border border-primary/70 bg-[#070d16] shadow-[0_0_10px_rgba(0,242,255,0.28)] peer-checked:border-primary peer-checked:shadow-[0_0_12px_rgba(0,242,255,0.7)] peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary peer-disabled:opacity-60"
+                </div>
+                {authMode === 'sign-up' && (
+                  <div className="mb-3 grid grid-cols-2 gap-2">
+                    <label className="block" htmlFor="client-login-first-name">
+                      <span className="mb-1.5 block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{t('signUpFirstName')}</span>
+                      <input
+                        id="client-login-first-name"
+                        name="given-name"
+                        type="text"
+                        value={loginFirstName}
+                        onChange={(event) => setLoginFirstName(event.target.value)}
+                        autoComplete="given-name"
+                        required
+                        autoFocus
+                        disabled={loginBusy}
+                        className="auth-portal-input"
+                      />
+                    </label>
+                    <label className="block" htmlFor="client-login-last-name">
+                      <span className="mb-1.5 block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{t('signUpLastName')}</span>
+                      <input
+                        id="client-login-last-name"
+                        name="family-name"
+                        type="text"
+                        value={loginLastName}
+                        onChange={(event) => setLoginLastName(event.target.value)}
+                        autoComplete="family-name"
+                        required
+                        disabled={loginBusy}
+                        className="auth-portal-input"
+                      />
+                    </label>
+                  </div>
+                )}
+                <label className="mb-3 block" htmlFor="client-login-email">
+                  <span className="mb-1.5 block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{t('email')}</span>
+                  <input
+                    id="client-login-email"
+                    name="email"
+                    type="email"
+                    value={loginEmail}
+                    onChange={(event) => setLoginEmail(event.target.value)}
+                    autoComplete={authMode === 'sign-in' ? 'username' : 'email'}
+                    required
+                    autoFocus={authMode === 'sign-in'}
+                    disabled={loginBusy}
+                    className="auth-portal-input"
+                  />
+                </label>
+                {authMode !== 'reset' && (
+                  <AuthPasswordField
+                    id="client-login-password"
+                    label={t('signInPassword')}
+                    value={loginPassword}
+                    shown={showPassword}
+                    disabled={loginBusy}
+                    autoComplete={authMode === 'sign-up' ? 'new-password' : 'current-password'}
+                    showLabel={t('showPassword')}
+                    hideLabel={t('hidePassword')}
+                    onChange={setLoginPassword}
+                    onToggle={() => setShowPassword((current) => !current)}
+                  />
+                )}
+                {authMode === 'sign-in' && (
+                  <AuthRememberField
+                    checked={rememberMe}
+                    disabled={loginBusy}
+                    label={t('rememberMe')}
+                    onChange={setRememberMe}
+                  />
+                )}
+                {loginError && <p className="mb-3 text-xs text-red-400">{loginError}</p>}
+                <button type="submit" disabled={loginBusy} className="auth-portal-submit">
+                  {loginBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : authMode === 'sign-up' ? t('signUp') : authMode === 'reset' ? t('forgotPasswordSend') : t('signIn')}
+                </button>
+                {authMode === 'sign-in' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLoginError('');
+                      setAuthMode('reset');
+                    }}
+                    className="mt-3 w-full text-center text-xs font-semibold text-[#00f2ff]/80 transition-colors hover:text-[#00f2ff]"
+                  >
+                    {t('forgotPassword')}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginError('');
+                    setAuthMode(authMode === 'sign-in' ? 'sign-up' : 'sign-in');
+                  }}
+                  className="mt-3 w-full text-center text-xs text-muted-foreground transition-colors hover:text-[#00f2ff]"
                 >
-                  <span className={`h-2 w-2 rounded-[2px] ${rememberMe ? 'bg-primary shadow-[0_0_8px_rgba(0,242,255,0.95)]' : 'bg-transparent'}`} />
-                </span>
-                <span className="text-xs font-semibold tracking-wide text-primary">{t('rememberMe')}</span>
-              </label>
-            )}
-            {loginError && <p className="mb-3 text-xs text-red-400">{loginError}</p>}
-            <button
-              type="submit"
-              disabled={loginBusy}
-              className="btn-primary flex min-h-[44px] w-full items-center justify-center gap-2 rounded-none border border-primary/80 bg-primary/10 text-primary shadow-[0_0_14px_rgba(0,242,255,0.32)] hover:translate-y-0 hover:bg-primary/16 hover:shadow-[0_0_16px_rgba(0,242,255,0.42)] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {loginBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : authMode === 'sign-up' ? t('signUp') : authMode === 'reset' ? t('forgotPasswordSend') : t('signIn')}
-            </button>
-            {authMode === 'sign-in' && (
-              <button
-                type="button"
-                onClick={() => {
-                  setLoginError('');
-                  setAuthMode('reset');
-                }}
-                className="mt-3 w-full text-center text-xs font-semibold text-primary/80 transition-colors hover:text-primary"
-              >
-                {t('forgotPassword')}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                setLoginError('');
-                setAuthMode(authMode === 'sign-in' ? 'sign-up' : 'sign-in');
-              }}
-              className="mt-3 w-full text-center text-xs text-muted-foreground transition-colors hover:text-primary"
-            >
-              {authMode === 'sign-in' ? t('signUpSwitch') : authMode === 'reset' ? t('backToSignIn') : t('signInSwitch')}
-            </button>
-          </form>
+                  {authMode === 'sign-in' ? t('signUpSwitch') : authMode === 'reset' ? t('backToSignIn') : t('signInSwitch')}
+                </button>
+              </form>
+            </AuthPortalCard>
+          </div>
         </div>
       )}
     </div>
