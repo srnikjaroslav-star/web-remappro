@@ -614,11 +614,8 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
                     {order.order_number || order.id.slice(0, 8).toUpperCase()}
                   </td>
                   <td className={`${cell} overflow-hidden`}>
-                    <p className="truncate whitespace-nowrap leading-none" title={vehicleTitle || '—'}>
-                      {vehicleName ? <span className="text-base font-bold text-cyan-400">{vehicleName}</span> : null}
-                      {vehicleName && vehicleMeta ? ' ' : null}
-                      {vehicleMeta ? <span className="text-xs text-white/80">{vehicleMeta}</span> : null}
-                      {!vehicleName && !vehicleMeta ? <span className="text-base font-bold text-cyan-400">—</span> : null}
+                    <p className="truncate whitespace-nowrap text-base font-bold leading-none text-cyan-400" title={vehicleTitle || '—'}>
+                      {vehicleTitle || '—'}
                     </p>
                   </td>
                   <td className={`${cell} truncate whitespace-nowrap text-xs leading-snug text-primary/80`} title={services || undefined}>
