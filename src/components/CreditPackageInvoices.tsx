@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, Download, FileText, Trash2, X } from 'lucide-react';
 import { DayPicker } from 'react-day-picker';
-import { sk } from 'date-fns/locale';
+import { enGB, sk } from 'date-fns/locale';
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { toast } from 'sonner';
@@ -369,7 +369,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
   const downloadAccountingZip = async () => {
     if (scope !== 'client' || exportBusy) return;
     if (!exportFrom || !exportTo || exportFrom > exportTo) {
-      toast.error('Vyberte platný dátum od a do.');
+      toast.error(t('accountingExportInvalidRange'));
       return;
     }
     setExportBusy(true);
@@ -378,11 +378,18 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
       const userId = data.user?.id || '';
       if (error || !userId) throw new Error('NOT_AUTHENTICATED');
       const count = await exportOwnInvoiceArchive(userId, exportFrom, exportTo);
-      if (!count) toast.warning('V tomto období nie je žiadny PDF doklad.');
-      else toast.success(`Záloha obsahuje ${count} ${count === 1 ? 'doklad' : count < 5 ? 'doklady' : 'dokladov'}.`);
+      if (!count) toast.warning(t('accountingExportNone'));
+      else {
+        const documents = count === 1
+          ? t('accountingExportDocument')
+          : count < 5
+            ? t('accountingExportDocumentsFew')
+            : t('accountingExportDocumentsMany');
+        toast.success(t('accountingExportDone', { count, documents }));
+      }
     } catch (error) {
       console.error('Invoice archive error:', error);
-      toast.error(error instanceof Error ? error.message : 'Zálohu sa nepodarilo vytvoriť');
+      toast.error(error instanceof Error ? error.message : t('accountingExportFailed'));
     } finally {
       setExportBusy(false);
     }
@@ -456,7 +463,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                 onClick={openAccounting}
                 className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-md border border-[#06b6d4] bg-[rgba(6,182,212,0.14)] px-3 text-sm font-bold text-[#00eaff] shadow-[0_0_16px_rgba(6,182,212,0.38)] transition-[background-color,border-color,color] duration-200 hover:border-[#00eaff] hover:bg-[rgba(6,182,212,0.26)]"
               >
-                Účtovníctvo / Export
+                {t('accountingExport')}
               </button>
             ) : null}
           </div>
@@ -560,7 +567,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="flex items-center gap-2 text-xl font-bold text-foreground">
                 <FileText className="h-6 w-6 text-primary" />
-                Účtovníctvo / Export
+                {t('accountingExport')}
               </h2>
               <button
                 type="button"
@@ -572,24 +579,24 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {([
-                ['from', 'Dátum od', exportFrom, 'left-0'],
-                ['to', 'Dátum do', exportTo, 'right-0'],
+                ['from', 'accountingExportFrom', exportFrom, 'left-0'],
+                ['to', 'accountingExportTo', exportTo, 'right-0'],
               ] as const).map(([key, label, value, align]) => (
                 <div key={key} className="relative" data-accounting-date>
-                  <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</span>
+                  <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t(label)}</span>
                   <button
                     type="button"
                     onClick={() => setExportCalendar((current) => (current === key ? null : key))}
                     className="flex h-[42px] w-full items-center justify-between rounded-lg border border-primary/60 bg-transparent px-3 text-base text-foreground shadow-[0_0_14px_rgba(0,242,255,0.28)] focus:border-primary focus:outline-none"
                   >
-                    <span>{value ? `${value.slice(8, 10)}. ${value.slice(5, 7)}. ${value.slice(0, 4)}` : 'Vyberte dátum'}</span>
+                    <span>{value ? `${value.slice(8, 10)}. ${value.slice(5, 7)}. ${value.slice(0, 4)}` : t('accountingExportPickDate')}</span>
                     <CalendarDays className="h-4 w-4 text-[#00eaff]" />
                   </button>
                   {exportCalendar === key && (
                     <div className={`absolute top-[calc(100%+6px)] z-30 ${align}`}>
                       <DayPicker
                         mode="single"
-                        locale={sk}
+                        locale={language === 'en' ? enGB : sk}
                         weekStartsOn={1}
                         selected={value ? new Date(Number(value.slice(0, 4)), Number(value.slice(5, 7)) - 1, Number(value.slice(8, 10))) : undefined}
                         onSelect={(day) => {
@@ -634,9 +641,9 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               {([
-                ['month', 'Tento mesiac'],
-                ['last', 'Minulý mesiac'],
-                ['year', 'Celý rok'],
+                ['month', 'accountingExportThisMonth'],
+                ['last', 'accountingExportLastMonth'],
+                ['year', 'accountingExportFullYear'],
               ] as const).map(([preset, label]) => (
                 <button
                   key={preset}
@@ -648,14 +655,14 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                       : 'border-primary/40 bg-black text-foreground hover:border-primary hover:text-primary'
                   }`}
                 >
-                  {label}
+                  {t(label)}
                 </button>
               ))}
             </div>
             <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold tracking-wide text-muted-foreground">
-              <span>Faktúry: <span className="text-foreground">{exportCounts ? exportCounts.invoices : '…'}</span></span>
-              <span>Dobropisy: <span className="text-foreground">{exportCounts ? exportCounts.credits : '…'}</span></span>
-              <span>Spolu: <span className="text-primary">{exportCounts ? `${exportCounts.total} PDF` : '…'}</span></span>
+              <span>{t('accountingExportInvoices')}: <span className="text-foreground">{exportCounts ? exportCounts.invoices : '…'}</span></span>
+              <span>{t('accountingExportCredits')}: <span className="text-foreground">{exportCounts ? exportCounts.credits : '…'}</span></span>
+              <span>{t('accountingExportTotal')}: <span className="text-primary">{exportCounts ? t('accountingExportPdfCount', { count: exportCounts.total }) : '…'}</span></span>
             </p>
             <div className="mt-3 flex items-center gap-4">
               <button
@@ -663,7 +670,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                 onClick={closeAccounting}
                 className="inline-flex h-12 shrink-0 items-center justify-center rounded-lg border border-primary bg-primary/20 px-5 text-sm font-semibold text-primary shadow-[0_0_18px_rgba(0,242,255,0.45)] transition-all duration-200 hover:border-[#00f2ff] hover:bg-primary/30 hover:shadow-[0_0_26px_rgba(0,242,255,0.72)]"
               >
-                Zrušiť
+                {t('accountingExportCancel')}
               </button>
               <button
                 type="button"
@@ -672,7 +679,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                 className={`inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg border border-green-400 bg-green-500/20 text-base font-bold uppercase tracking-wide text-green-400 shadow-[0_0_18px_rgba(74,222,128,0.45)] transition-all duration-200 hover:border-green-300 hover:bg-green-500/30 hover:shadow-[0_0_26px_rgba(74,222,128,0.72)] disabled:opacity-60 ${exportBusy ? 'cursor-wait' : 'disabled:cursor-not-allowed'}`}
               >
                 <Download className="h-5 w-5" />
-                {exportBusy ? 'Pripravujem zálohu...' : 'Stiahnuť zálohu (ZIP)'}
+                {exportBusy ? t('accountingExportBusy') : t('accountingExportDownload')}
               </button>
             </div>
           </div>
