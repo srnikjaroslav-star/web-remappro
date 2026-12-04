@@ -11,14 +11,11 @@ type TelegramSupportDialogProps = {
 export const TelegramSupportDialog = ({ url, onClose }: TelegramSupportDialogProps) => {
   const { t } = useLanguage();
   const titleId = useId();
-  const helpId = useId();
   const [hideAgain, setHideAgain] = useState(false);
-  const [helpOpen, setHelpOpen] = useState(false);
 
   useEffect(() => {
     if (!url) return;
     setHideAgain(false);
-    setHelpOpen(false);
   }, [url]);
 
   useEffect(() => {
@@ -59,27 +56,14 @@ export const TelegramSupportDialog = ({ url, onClose }: TelegramSupportDialogPro
           <span className="inline-flex items-center rounded-full border border-[rgba(0,229,255,0.35)] bg-[rgba(0,229,255,0.1)] px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#00e5ff]">
             REMAPPRO • SUPPORT
           </span>
-          <div className="relative">
-            <button
-              type="button"
-              className="flex h-[34px] w-[34px] items-center justify-center rounded-[10px] border border-white/15 bg-[rgba(16,36,54,0.9)] text-[15px] font-semibold text-[#b7d2e6] transition-colors hover:border-[rgba(0,229,255,0.5)] hover:text-white"
-              aria-expanded={helpOpen}
-              aria-controls={helpId}
-              aria-label={t('telegramSupportHelpLabel')}
-              onClick={() => setHelpOpen((current) => !current)}
-            >
-              ?
-            </button>
-            {helpOpen ? (
-              <p
-                id={helpId}
-                role="status"
-                className="absolute right-0 top-[42px] z-10 w-64 rounded-xl border border-[rgba(0,229,255,0.3)] bg-[#071724] px-3 py-2 text-left text-[13px] leading-5 text-[#e4f2fc] shadow-[0_0_24px_rgba(0,229,255,0.18)]"
-              >
-                {t('telegramSupportHelp')}
-              </p>
-            ) : null}
-          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('telegramSupportCancel')}
+            className="flex h-[34px] w-[34px] items-center justify-center rounded-[10px] border border-red-500/60 bg-red-500/10 text-[15px] font-semibold leading-none text-red-300 shadow-[0_0_14px_rgba(239,68,68,0.32)] transition-[color,background-color,border-color,box-shadow] duration-200 hover:border-red-400 hover:bg-red-500/25 hover:text-red-50 hover:shadow-[0_0_20px_rgba(239,68,68,0.55)]"
+          >
+            ✕
+          </button>
         </div>
 
         <h2 id={titleId} className="mb-2.5 text-[22px] font-bold leading-tight text-white">
