@@ -139,11 +139,8 @@ serve(async (req) => {
     doc.text(`Order: ${orderNumber}`, rightEdge, 47, { align: "right" });
 
     // Date
-    const currentDate = new Date().toLocaleDateString('sk-SK', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric'
-    });
+    const issued = new Date();
+    const currentDate = `${String(issued.getDate()).padStart(2, "0")}.${String(issued.getMonth() + 1).padStart(2, "0")}.${issued.getFullYear()}`;
     doc.text(`Dátum vystavenia dobropisu: ${currentDate}`, rightEdge, 54, { align: "right" });
 
     // Customer info

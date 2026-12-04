@@ -109,7 +109,9 @@ const formatDate = (date: Date) => {
     year: "numeric",
   }).formatToParts(date);
   const pick = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
-  return `${pick("day")}. ${pick("month")}. ${pick("year")}`;
+  const day = pick("day").padStart(2, "0");
+  const month = pick("month").padStart(2, "0");
+  return `${day}.${month}.${pick("year")}`;
 };
 
 const filled = (value?: string) => value?.trim() || "";
