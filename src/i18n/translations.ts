@@ -114,7 +114,7 @@ const sk = {
   packageInvoiceDeleteFailed: 'Testovací doklad sa nepodarilo vymazať.',
   packageInvoiceDeleted: 'Testovací doklad {number} bol vymazaný.',
   packageInvoiceDeleteCancel: 'Zrušiť',
-  packageInvoiceSearch: 'Hľadať doklad, klienta alebo sumu',
+  packageInvoiceSearch: 'Hladat Doklad alebo Klienta',
   clientInvoiceSearch: 'Hladat Doklad...',
   accountingExport: 'Účtovníctvo / Export',
   accountingExportFrom: 'Dátum od',
