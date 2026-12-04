@@ -2011,7 +2011,7 @@ const OrderPage = () => {
                     onClick={requestCheckout}
                     disabled={isSubmitting && !needsTopUp}
                     aria-busy={isSubmitting && !needsTopUp}
-                    aria-label={needsTopUp ? t('topUpCreditsAria') : t('payCreditsAria')}
+                    aria-label={authReady && !authUser ? t('payGuest') : needsTopUp ? t('topUpCreditsAria') : t('payCreditsAria')}
                     className="btn-primary order-pay-btn flex min-h-[52px] w-full items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {isSubmitting && !needsTopUp ? (
@@ -2022,8 +2022,8 @@ const OrderPage = () => {
                     ) : (
                       <>
                         <Coins className="h-4 w-4" />
-                        <span className="text-sm font-bold uppercase tracking-wide">
-                          {needsTopUp ? t('topUpCredits') : t('pay')}
+                        <span className={`text-sm font-bold tracking-wide${authReady && !authUser ? '' : ' uppercase'}`}>
+                          {authReady && !authUser ? t('payGuest') : needsTopUp ? t('topUpCredits') : t('pay')}
                         </span>
                       </>
                     )}
