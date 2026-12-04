@@ -10,6 +10,8 @@ import { loadServiceCatalog, lookupServiceName } from '@/lib/serviceCatalog';
 import { fetchBlobWithProgress, lightFileRef, loadOrderFile, orderFileLocation, resultDownloadName } from '@/lib/ecuFile';
 import { readCreditNoteMark, readInvoiceMark } from '@/lib/orderInvoice';
 import { supabase } from '@/lib/supabase';
+import { TelegramSupportDialog } from '@/components/TelegramSupportDialog';
+import { isTelegramSupportModalHidden, openTelegramSupport } from '@/lib/telegramSupport';
 
 type ClientOrder = {
   id: string;
@@ -234,6 +236,7 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
     setStatusMenuOpen(true);
   };
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [supportUrl, setSupportUrl] = useState<string | null>(null);
   const [downloadProgress, setDownloadProgress] = useState<Record<string, number>>({});
   const busy = useRef(false);
   const focusedKey = useRef('');
@@ -639,14 +642,22 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
                       <span className={`inline-flex max-w-full min-w-0 shrink-0 items-center whitespace-nowrap rounded-md border px-2.5 py-1.5 text-sm font-bold uppercase tracking-wide ${STATUS_CLASS[order.status] || 'text-white'} ${STATUS_BOX[order.status] || 'border-white/40 bg-white/10 shadow-[0_0_16px_rgba(255,255,255,0.22)]'}`}>
                         {STATUS_KEY[order.status] ? t(STATUS_KEY[order.status]) : order.status}
                       </span>
-                      <a
-                        href={telegramSupportUrl(order)}
-                        onClick={(event) => event.stopPropagation()}
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          const url = telegramSupportUrl(order);
+                          if (isTelegramSupportModalHidden()) {
+                            openTelegramSupport(url);
+                            return;
+                          }
+                          setSupportUrl(url);
+                        }}
                         className={`${action} shrink-0 border border-primary/40 bg-primary/10 text-primary hover:border-primary/70 hover:bg-primary/20 hover:shadow-[0_0_12px_rgba(0,242,255,0.28)]`}
                       >
                         <Send className="h-4 w-4" />
                         {t('orderSupport')}
-                      </a>
+                      </button>
                     </div>
                   </td>
                   <td className={`${glow} text-center`}>
@@ -692,6 +703,7 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
           </tbody>
         </table>
       </div>
+      <TelegramSupportDialog url={supportUrl} onClose={() => setSupportUrl(null)} />
     </div>
   );
 };
