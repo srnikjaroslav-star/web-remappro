@@ -46,8 +46,8 @@ const AppShell = () => {
   }
 
   return (
-    <div className={`flex flex-col bg-background ${invoicesFit ? 'h-dvh overflow-hidden' : 'min-h-screen'}`}>
-      <main className={`flex w-full flex-col ${invoicesFit ? 'min-h-0 flex-1 overflow-hidden' : 'flex-grow'}`}>
+    <div className={`portal-shell flex min-w-0 flex-col bg-background ${invoicesFit ? 'h-dvh overflow-hidden' : 'min-h-screen'}`}>
+      <main className={`flex w-full min-w-0 flex-col ${invoicesFit ? 'min-h-0 flex-1 overflow-hidden' : 'flex-grow'}`}>
         <Routes>
           {/* Koreň aplikácie je objednávkový formulár. */}
           <Route path="/" element={<OrderPage />} />

@@ -1299,7 +1299,7 @@ const OrderPage = () => {
   const invoicesFit = portalView === 'invoices' && Boolean(authUser);
 
   return (
-    <div className={`relative flex w-full min-w-0 flex-col overflow-x-clip bg-background ${invoicesFit ? 'h-full min-h-0 flex-1 overflow-hidden' : 'flex-grow'} ${newOrderFit ? 'lg:h-[calc(100dvh-4.25rem)] lg:max-h-[calc(100dvh-4.25rem)] lg:overflow-hidden' : ''}`}>
+    <div className={`order-page relative flex w-full min-w-0 max-w-full flex-col overflow-x-clip bg-background ${invoicesFit ? 'h-full min-h-0 flex-1 overflow-hidden' : 'flex-grow'} ${newOrderFit ? 'lg:h-[calc(100dvh-4.25rem)] lg:max-h-[calc(100dvh-4.25rem)] lg:overflow-hidden' : ''}`}>
       <div className="order-hex-layer" aria-hidden="true">
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <pre className="w-1/2">{HEX_DUMP}</pre>
@@ -1308,14 +1308,14 @@ const OrderPage = () => {
       </div>
 
       <div className={`relative z-10 flex w-full min-h-0 flex-col ${invoicesFit ? 'h-full flex-1 overflow-hidden' : 'flex-grow'} ${newOrderFit ? 'lg:min-h-0 lg:overflow-hidden' : ''}`}>
-        <header className="sticky top-0 z-40 w-full border-b border-primary/25">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-background/80 backdrop-blur-sm" />
-          <div className="relative mx-auto flex w-full max-w-[1600px] flex-nowrap items-center gap-2 px-4 py-3 sm:gap-3 lg:px-8">
+        <header className="sticky top-0 z-40 w-full max-w-full border-b border-primary/25 max-sm:bg-background">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-background/80 backdrop-blur-sm max-sm:bg-background max-sm:backdrop-blur-none" />
+          <div className="order-header-bar relative mx-auto flex w-full min-w-0 max-w-[1600px] flex-nowrap items-center gap-2 px-4 py-3 sm:gap-3 lg:px-8">
             <div className="flex shrink-0 items-center gap-2 sm:gap-6 max-sm:[&_a>span:last-child]:hidden">
               <NavLogo />
               <SystemStatus />
             </div>
-            <div className="flex min-w-0 flex-1 items-center justify-center px-1">
+            <div className="order-header-spacer flex min-w-0 flex-1 items-center justify-center px-1">
               {operationReady && !operationOnline && isPortalAdmin(authUser) && (
                 <p
                   className="inline-flex h-8 max-w-full min-w-0 items-center rounded-full border border-orange-400/60 bg-black/50 px-4 text-[11px] font-medium leading-none text-orange-200"
@@ -1325,7 +1325,7 @@ const OrderPage = () => {
                 </p>
               )}
             </div>
-            <div className="flex shrink-0 flex-nowrap items-center justify-end gap-2">
+            <div className="order-header-actions flex shrink-0 flex-nowrap items-center justify-end gap-2">
               <div ref={languageMenuRef} className="relative shrink-0">
                 <button
                   type="button"
@@ -1333,7 +1333,7 @@ const OrderPage = () => {
                   aria-expanded={languageOpen}
                   aria-label={t('language')}
                   onClick={() => setLanguageOpen((open) => !open)}
-                  className={languageOpen ? headerControlActive : headerControl}
+                  className={`${languageOpen ? headerControlActive : headerControl} order-lang-btn`}
                 >
                   <span className="w-6 uppercase tracking-wide">{language}</span>
                   <span className="hidden whitespace-nowrap sm:inline">{language === 'en' ? 'English' : 'Slovenčina'}</span>
@@ -1415,7 +1415,7 @@ const OrderPage = () => {
                     setAuthMode('sign-in');
                     setLoginOpen(true);
                   }}
-                  className="inline-flex h-8 items-center gap-2 rounded-lg border border-primary/50 bg-secondary px-2.5 text-xs font-medium text-primary shadow-[0_0_16px_rgba(0,242,255,0.35)] transition-colors hover:border-primary hover:bg-primary/20"
+                  className="order-signin-btn inline-flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-primary/50 bg-secondary px-2.5 text-xs font-medium text-primary shadow-[0_0_16px_rgba(0,242,255,0.35)] transition-colors hover:border-primary hover:bg-primary/20"
                 >
                   <ConnectionDot online={false} label={t('connectionOffline')} />
                   {t('signIn')}
@@ -1527,7 +1527,7 @@ const OrderPage = () => {
             <p className="text-sm text-muted-foreground">{t('newOrderSubtitle')}</p>
           </div>
 
-          <div className="flex flex-col gap-5 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1.55fr)_minmax(18rem,1fr)] lg:gap-3 lg:overflow-hidden">
+          <div className="flex min-w-0 flex-col gap-5 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1.55fr)_minmax(18rem,1fr)] lg:gap-3 lg:overflow-hidden">
             <div className="min-w-0 space-y-4 lg:flex lg:min-h-0 lg:flex-col lg:gap-3 lg:space-y-0 lg:overflow-hidden">
               <section className="order-card-vehicle shrink-0 rounded-xl p-3 md:p-4">
                 <div className="mb-3 flex items-center gap-2">
@@ -1822,20 +1822,20 @@ const OrderPage = () => {
               </section>
             </div>
 
-            <aside className="sticky top-16 z-20 flex max-h-[calc(100dvh-8.25rem)] min-h-0 min-w-0 flex-col self-start lg:static lg:z-auto lg:h-full lg:max-h-none lg:overflow-hidden lg:self-stretch">
-              <div ref={checkoutRef} className="order-card-checkout flex min-h-0 w-full flex-1 flex-col rounded-xl">
+            <aside className="sticky top-16 z-20 flex max-h-[calc(100dvh-8.25rem)] min-h-0 min-w-0 flex-col self-start max-sm:static max-sm:z-auto max-sm:max-h-none max-sm:w-full max-sm:self-stretch lg:static lg:z-auto lg:h-full lg:max-h-none lg:overflow-hidden lg:self-stretch">
+              <div ref={checkoutRef} className="order-card-checkout flex min-h-0 w-full min-w-0 flex-1 flex-col rounded-xl">
                 <div className="flex shrink-0 items-center justify-between gap-3 border-b border-cyan-400/20 px-4 py-3">
-                  <h2 className="text-lg font-semibold uppercase leading-tight tracking-[0.12em] text-primary">{t('servicesCheckout')}</h2>
+                  <h2 className="order-checkout-title min-w-0 text-lg font-semibold uppercase leading-tight tracking-[0.12em] text-primary">{t('servicesCheckout')}</h2>
                 </div>
 
                 <div className="order-counters shrink-0 px-3 pt-3">
-                  <div className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-emerald-400 bg-[linear-gradient(145deg,rgba(16,185,129,0.34),rgba(4,32,24,0.9))] px-3.5 py-3 shadow-[0_0_24px_rgba(16,185,129,0.42),inset_0_0_18px_rgba(52,211,153,0.18)]">
-                    <p className="min-w-0 text-base font-semibold leading-tight text-emerald-100 [text-shadow:0_0_12px_rgba(16,185,129,0.65)]">{t('selected')}</p>
-                    <p className="shrink-0 text-4xl font-bold leading-none tabular-nums text-emerald-300 [text-shadow:0_0_14px_rgba(16,185,129,0.7)]">{selectedItems.length}</p>
+                  <div className="order-counter-card flex min-w-0 items-center justify-between gap-2 rounded-xl border border-emerald-400 bg-[linear-gradient(145deg,rgba(16,185,129,0.34),rgba(4,32,24,0.9))] px-3.5 py-3 shadow-[0_0_24px_rgba(16,185,129,0.42),inset_0_0_18px_rgba(52,211,153,0.18)]">
+                    <p className="order-counter-label min-w-0 text-base font-semibold leading-tight text-emerald-100 [text-shadow:0_0_12px_rgba(16,185,129,0.65)]">{t('selected')}</p>
+                    <p className="order-counter-value shrink-0 text-4xl font-bold leading-none tabular-nums text-emerald-300 [text-shadow:0_0_14px_rgba(16,185,129,0.7)]">{selectedItems.length}</p>
                   </div>
-                  <div className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-cyan-400 bg-[linear-gradient(145deg,rgba(34,211,238,0.3),rgba(6,24,44,0.9))] px-3.5 py-3 shadow-[0_0_24px_rgba(34,211,238,0.42),inset_0_0_18px_rgba(34,211,238,0.16)]">
-                    <p className="min-w-0 text-base font-semibold leading-tight text-cyan-100 [text-shadow:0_0_12px_rgba(34,211,238,0.65)]">{t('available')}</p>
-                    <p className="shrink-0 text-4xl font-bold leading-none tabular-nums text-cyan-300 [text-shadow:0_0_14px_rgba(34,211,238,0.7)]">
+                  <div className="order-counter-card flex min-w-0 items-center justify-between gap-2 rounded-xl border border-cyan-400 bg-[linear-gradient(145deg,rgba(34,211,238,0.3),rgba(6,24,44,0.9))] px-3.5 py-3 shadow-[0_0_24px_rgba(34,211,238,0.42),inset_0_0_18px_rgba(34,211,238,0.16)]">
+                    <p className="order-counter-label min-w-0 text-base font-semibold leading-tight text-cyan-100 [text-shadow:0_0_12px_rgba(34,211,238,0.65)]">{t('available')}</p>
+                    <p className="order-counter-value shrink-0 text-4xl font-bold leading-none tabular-nums text-cyan-300 [text-shadow:0_0_14px_rgba(34,211,238,0.7)]">
                       {catalogStatus === 'ready' ? catalog.filter((service) => !isLegacyStage1(service)).length : '—'}
                     </p>
                   </div>
@@ -1995,7 +1995,7 @@ const OrderPage = () => {
                   </label>
                   {errors.consent && <p className="-mt-1 text-xs text-red-400">{t(errors.consent)}</p>}
 
-                  <div className="flex items-end justify-between gap-3 rounded-[10px] border border-cyan-400/30 bg-[linear-gradient(90deg,rgba(14,165,233,0.12),rgba(16,185,129,0.12))] px-3 py-2.5">
+                  <div className="order-checkout-total flex items-end justify-between gap-3 rounded-[10px] border border-cyan-400/30 bg-[linear-gradient(90deg,rgba(14,165,233,0.12),rgba(16,185,129,0.12))] px-3 py-2.5">
                     <div>
                       <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{t('totalPrice')}</p>
                       <p className="whitespace-nowrap text-2xl font-bold tabular-nums leading-none neon-text">{formatCreditUnits(totalPrice, language)}</p>

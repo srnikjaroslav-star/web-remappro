@@ -15,13 +15,13 @@ const Footer = ({ className = '' }: { className?: string }) => {
   const supplierLine = invoiceSupplierFooterLine(useInvoiceSettings());
 
   return (
-    <footer className={`border-t border-border/50 bg-background ${className}`}>
-      <div className="flex w-full flex-row flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-4 text-sm text-muted-foreground sm:px-6 lg:px-8">
-        <div className="min-w-0">
+    <footer className={`portal-footer border-t border-border/50 bg-background ${className}`}>
+      <div className="portal-footer-inner flex w-full min-w-0 flex-row flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-4 text-sm text-muted-foreground sm:px-6 lg:px-8">
+        <div className="min-w-0 max-w-full">
           <p>{supplierLine}</p>
           <p>{t('footerCopyright')}</p>
         </div>
-        <nav className="flex flex-row items-center gap-2">
+        <nav className="portal-footer-nav flex min-w-0 flex-row flex-wrap items-center gap-2">
           {legalLinks.map((link, index) => (
             <span key={link.to} className="flex items-center gap-2">
               {index > 0 && <span aria-hidden="true">|</span>}
