@@ -84,11 +84,7 @@ export const TelegramSupportDialog = ({ url, onClose }: TelegramSupportDialogPro
           <input
             type="checkbox"
             checked={hideAgain}
-            onChange={(event) => {
-              const checked = event.target.checked;
-              setHideAgain(checked);
-              rememberTelegramSupportModal(checked);
-            }}
+            onChange={(event) => setHideAgain(event.target.checked)}
             className="h-[17px] w-[17px] cursor-pointer accent-[#00d4ff]"
           />
           <span>{t('telegramSupportHide')}</span>

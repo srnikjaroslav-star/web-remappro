@@ -197,7 +197,7 @@ const telegramSupportUrl = (order: ClientOrder | null | undefined, language: 'sk
     ? `Hello, I have a question about order ${label}.`
     : `Ahoj, mám otázku k objednávke ${label}.`;
   const text = details.length
-    ? `${intro} ${language === 'en' ? 'Vehicle/ECU' : 'Vozidlo/ECU'}: ${details.join(', ')}.`
+    ? `${intro} ${language === 'en' ? 'Vehicle/ECU' : 'Vozidlo/ECU'}: ${details.join('_')}.`
     : intro;
   return `${TELEGRAM_SUPPORT_WEB}?text=${encodeURIComponent(text)}`;
 };
