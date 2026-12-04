@@ -34,6 +34,19 @@ export const rememberTelegramSupportModal = (hidden: boolean) => {
   }
 };
 
+const telegramSupportText = (url: string | null | undefined) => {
+  if (!url) return '';
+  try {
+    return new URL(url).searchParams.get('text')?.trim() ?? '';
+  } catch {
+    return '';
+  }
+};
+
 export const openTelegramSupport = (url: string) => {
-  window.open(telegramSupportHref(url), '_blank', 'noopener,noreferrer');
+  const text = telegramSupportText(url);
+  const target = text
+    ? `tg://resolve?domain=RemapproSupport&text=${encodeURIComponent(text)}`
+    : 'tg://resolve?domain=RemapproSupport';
+  window.location.assign(target);
 };
