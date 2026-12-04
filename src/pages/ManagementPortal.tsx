@@ -1680,13 +1680,12 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
 
   const formatLocalDateTime = (utcDateString: string) => {
     const date = new Date(utcDateString);
-    return date.toLocaleString('sk-SK', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
+    if (Number.isNaN(date.getTime())) return '—';
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const hour = String(date.getHours()).padStart(2, '0');
+    const minute = String(date.getMinutes()).padStart(2, '0');
+    return `${day}.${month}.${date.getFullYear()} ${hour}:${minute}`;
   };
 
   // Fetch activity logs when detail order changes
@@ -2539,7 +2538,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                                   {actionLabels[log.action] || log.action}
                                 </span>
                                 <span className="shrink-0 text-xs text-muted-foreground">
-                                  {new Date(log.created_at).toLocaleString('sk-SK')}
+                                  {formatLocalDateTime(log.created_at)}
                                 </span>
                               </div>
                               {log.details && Object.keys(log.details).length > 0 && (

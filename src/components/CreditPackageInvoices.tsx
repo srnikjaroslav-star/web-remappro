@@ -38,17 +38,24 @@ const money = (value: number, language: string) =>
     maximumFractionDigits: 2,
   })} €`;
 
-const when = (value: string, language: string) => {
+const when = (value: string) => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleString(language === 'en' ? 'en-GB' : 'sk-SK', {
+  const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/Bratislava',
-    day: '2-digit',
-    month: '2-digit',
     year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
-  });
+    hourCycle: 'h23',
+  }).formatToParts(date);
+  const pick = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? '';
+  const day = pick('day').padStart(2, '0');
+  const month = pick('month').padStart(2, '0');
+  const hour = (pick('hour') === '24' ? '00' : pick('hour')).padStart(2, '0');
+  const minute = pick('minute').padStart(2, '0');
+  return `${day}.${month}.${pick('year')} ${hour}:${minute}`;
 };
 
 const creditsBadge = (value: number) => {
@@ -305,7 +312,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
     if (!needle) return rows;
     return rows.filter((row) => [
       row.invoiceNumber,
-      when(row.issuedAt, language),
+      when(row.issuedAt),
       row.company,
       row.accountName,
       row.accountEmail,
@@ -525,7 +532,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                   style={gridStyle}
                 >
                   <div className={`${bodyCell} font-mono font-bold text-cyan-200 ${lead}`} role="cell">{row.invoiceNumber}</div>
-                  <div className={`${bodyCell} whitespace-nowrap text-slate-300 ${tone}`} role="cell">{when(row.issuedAt, language)}</div>
+                  <div className={`${bodyCell} whitespace-nowrap text-slate-300 ${tone}`} role="cell">{when(row.issuedAt)}</div>
                   {scope === 'admin' ? (
                     <div className={`${bodyCell} truncate ${tone}`} role="cell" title={row.accountEmail}>
                       {(clientNames[row.userId] || '').trim() || row.company || row.accountName || row.accountEmail || '—'}

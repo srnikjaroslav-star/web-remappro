@@ -36,6 +36,16 @@ type ClientOrder = {
   customer_email: string | null;
 };
 
+const formatOrderDateTime = (value: string) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const hour = String(date.getHours()).padStart(2, '0');
+  const minute = String(date.getMinutes()).padStart(2, '0');
+  return `${day}.${month}.${date.getFullYear()} ${hour}:${minute}`;
+};
+
 const STATUS_KEY: Record<string, TranslationKey> = {
   pending: 'statusPending',
   processing: 'statusProcessing',
@@ -608,7 +618,7 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
                   className={`cursor-pointer border-b border-slate-800/60 align-middle ${selected ? 'border-primary/50' : ''}`}
                 >
                   <td className={`${cell} whitespace-nowrap text-sm text-white`}>
-                    {new Date(order.created_at).toLocaleString('sk-SK', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    {formatOrderDateTime(order.created_at)}
                   </td>
                   <td className={`${cell} whitespace-nowrap font-mono text-lg font-bold leading-none text-cyan-300`}>
                     {order.order_number || order.id.slice(0, 8).toUpperCase()}
