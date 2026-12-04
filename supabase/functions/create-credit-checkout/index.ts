@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { creditPackageByCredits, packageItemName, PACKAGE_ITEM_DESCRIPTION } from "../_shared/creditPackages.ts";
-import { isDatabaseAdmin, isFunctionAdmin, operatingOpen } from "../_shared/operatingStatus.ts";
+import { creditPurchasesOpen, isDatabaseAdmin, isFunctionAdmin } from "../_shared/operatingStatus.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -16,6 +16,31 @@ const json = (body: unknown, status = 200) =>
 
 const text = (value: unknown) => String(value ?? "").trim();
 const TEST_CODE = "TEST100";
+// stripe@17.7.0 otherwise sends Stripe-Version: 2025-02-24.acacia, which the live API rejects.
+const STRIPE_API_VERSION = "2026-11-18.endive";
+
+const openStripe = async (secretKey: string) => {
+  const { default: Stripe } = await import("npm:stripe@17.7.0");
+  return new Stripe(secretKey, { apiVersion: STRIPE_API_VERSION });
+};
+
+const stripeCustomerId = async (stripe: {
+  customers: {
+    list: (params: { email?: string; limit: number }) => Promise<{ data: Array<{ id: string; metadata?: Record<string, string> | null }> }>;
+    create: (params: { email?: string; metadata: { user_id: string } }) => Promise<{ id: string }>;
+  };
+}, userId: string, email: string) => {
+  if (email) {
+    const listed = await stripe.customers.list({ email, limit: 10 });
+    const found = listed.data.find((item) => item.metadata?.user_id === userId);
+    if (found) return found.id;
+  }
+  const created = await stripe.customers.create({
+    email: email || undefined,
+    metadata: { user_id: userId },
+  });
+  return created.id;
+};
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -35,16 +60,49 @@ Deno.serve(async (req) => {
     const { data: userData, error: userError } = await userClient.auth.getUser();
     const user = userData.user;
     if (userError || !user) return json({ ok: false, code: "NOT_AUTHENTICATED" }, 401);
-    if (!isFunctionAdmin(user) && !await operatingOpen()) {
+    if (!isFunctionAdmin(user) && !await creditPurchasesOpen()) {
       return json({ ok: false, code: "OFFLINE" }, 403);
     }
 
     const body = await req.json().catch(() => ({})) as {
+      action?: unknown;
       credits?: unknown;
       termsConsent?: unknown;
       declarationConsent?: unknown;
       testCode?: unknown;
+      saveCard?: unknown;
+      paymentMethodId?: unknown;
+      sessionId?: unknown;
     };
+    const action = text(body.action) || "checkout";
+    if (action === "cards" || action === "expire") {
+      const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
+      if (!stripeKey) return json({ ok: false, code: "NOT_CONFIGURED" }, 500);
+      const stripe = await openStripe(stripeKey);
+      const customerId = await stripeCustomerId(stripe, user.id, text(user.email));
+      if (action === "cards") {
+        const methods = await stripe.paymentMethods.list({ customer: customerId, type: "card", limit: 12 });
+        return json({
+          ok: true,
+          cards: methods.data.map((method) => ({
+            id: method.id,
+            brand: method.card?.brand || "card",
+            last4: method.card?.last4 || "",
+            expMonth: method.card?.exp_month || 0,
+            expYear: method.card?.exp_year || 0,
+          })),
+        });
+      }
+      const sessionId = text(body.sessionId);
+      if (!sessionId.startsWith("cs_")) return json({ ok: false, code: "INVALID" }, 400);
+      const current = await stripe.checkout.sessions.retrieve(sessionId);
+      if (current.metadata?.purpose !== "credit_topup" || current.metadata?.user_id !== user.id) {
+        return json({ ok: false, code: "FORBIDDEN" }, 403);
+      }
+      if (current.status === "open") await stripe.checkout.sessions.expire(sessionId);
+      return json({ ok: true });
+    }
+
     const pack = creditPackageByCredits(Number(body.credits));
     if (!pack) return json({ ok: false, code: "INVALID_PACKAGE" }, 400);
     if (body.termsConsent !== true || body.declarationConsent !== true) {
@@ -122,50 +180,76 @@ Deno.serve(async (req) => {
     }
 
     const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
-    const origin = req.headers.get("origin") || "";
-    if (!stripeKey || !origin) return json({ ok: false, code: "SERVER" }, 500);
+    const publishableKey = Deno.env.get("STRIPE_PUBLISHABLE_KEY") || "";
+    const origin = req.headers.get("origin") || Deno.env.get("SITE_URL") || "https://remappro.eu";
+    if (!stripeKey) return json({ ok: false, code: "NOT_CONFIGURED" }, 500);
 
     // npm: uses Deno's current Node compatibility. The esm.sh ?target=deno build
     // imports deno.land/std@0.177.1/node/process.ts, whose nextTick queue calls
     // Deno.core.runMicrotasks() and crashes the Edge isolate.
-    const { default: Stripe } = await import("npm:stripe@17.7.0");
-    const stripe = new Stripe(stripeKey);
-    const session = await stripe.checkout.sessions.create({
-      payment_method_types: ["card"],
-      mode: "payment",
-      customer_email: accountEmail || undefined,
+    const stripe = await openStripe(stripeKey);
+    const customerId = await stripeCustomerId(stripe, user.id, accountEmail);
+    const metadata = {
+      purpose: "credit_topup",
+      user_id: user.id,
+      credits: String(pack.credits),
+      amount: pack.price.toFixed(2),
+      terms_consent: "true",
+      declaration_consent: "true",
+      consented_at: new Date().toISOString(),
+      company: company.slice(0, 450),
+      account_name: accountName.slice(0, 450),
+      account_email: accountEmail.slice(0, 450),
+    };
+    const lineItem = {
+      quantity: 1,
+      price_data: {
+        currency: "eur",
+        unit_amount: Math.round(pack.price * 100),
+        product_data: {
+          name: packageItemName(pack.credits),
+          description: PACKAGE_ITEM_DESCRIPTION,
+        },
+      },
+    };
+    const base = {
+      mode: "payment" as const,
+      customer: customerId,
       client_reference_id: user.id,
+      line_items: [lineItem],
+      metadata,
+    };
+
+    if (action === "qr") {
+      const session = await stripe.checkout.sessions.create({
+        ...base,
+        success_url: `${origin}/#/?credit_session={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${origin}/#/`,
+      });
+      if (!session.url) return json({ ok: false, code: "SERVER" }, 500);
+      return json({ ok: true, sessionId: session.id, url: session.url });
+    }
+
+    if (!publishableKey) return json({ ok: false, code: "NOT_CONFIGURED" }, 500);
+    const session = await stripe.checkout.sessions.create({
+      ...base,
+      ui_mode: "hosted_page",
       success_url: `${origin}/#/?credit_session={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/#/`,
-      line_items: [{
-        quantity: 1,
-        price_data: {
-          currency: "eur",
-          unit_amount: Math.round(pack.price * 100),
-          product_data: {
-            name: packageItemName(pack.credits),
-            description: PACKAGE_ITEM_DESCRIPTION,
-          },
-        },
-      }],
-      metadata: {
-        purpose: "credit_topup",
-        user_id: user.id,
-        credits: String(pack.credits),
-        amount: pack.price.toFixed(2),
-        terms_consent: "true",
-        declaration_consent: "true",
-        consented_at: new Date().toISOString(),
-        company: company.slice(0, 450),
-        account_name: accountName.slice(0, 450),
-        account_email: accountEmail.slice(0, 450),
-      },
     });
-
+    if (session.client_secret) {
+      return json({
+        ok: true,
+        sessionId: session.id,
+        clientSecret: session.client_secret,
+        publishableKey,
+      });
+    }
     if (!session.url) return json({ ok: false, code: "SERVER" }, 500);
-    return json({ ok: true, url: session.url });
+    return json({ ok: true, sessionId: session.id, url: session.url, publishableKey });
   } catch (error) {
     console.error("[create-credit-checkout]", error);
-    return json({ ok: false, code: "SERVER" }, 500);
+    const detail = error instanceof Error ? error.message : String(error);
+    return json({ ok: false, code: "SERVER", message: detail, detail }, 500);
   }
 });

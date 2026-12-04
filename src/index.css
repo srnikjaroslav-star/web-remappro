@@ -1703,6 +1703,83 @@
     opacity: 0.6;
     transform: none;
   }
+
+  .credit-topup-methods {
+    margin-bottom: 12px;
+  }
+
+  .credit-topup-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .credit-topup-element {
+    margin-bottom: 12px;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(45, 212, 191, 0.45);
+    background: rgba(4, 12, 20, 0.92);
+  }
+
+  .credit-topup-qr {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(52, 211, 153, 0.34);
+    background: linear-gradient(135deg, rgba(8, 28, 42, 0.95), rgba(6, 20, 31, 0.98));
+  }
+
+  .credit-topup-qr img {
+    width: 220px;
+    height: 220px;
+    border-radius: 10px;
+    background: #e7fffb;
+  }
+
+  .credit-topup-qr p {
+    margin: 0;
+    color: #94a3b8;
+    font-size: 12.5px;
+    text-align: center;
+  }
+
+  .credit-topup-qr-actions {
+    display: flex;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .credit-topup-secondary {
+    display: flex;
+    min-height: 40px;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    background: linear-gradient(180deg, rgba(12, 34, 52, 0.9), rgba(7, 20, 32, 0.95));
+    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .credit-topup-secondary:hover:not(:disabled) {
+    border-color: #22d3ee;
+    color: #22d3ee;
+  }
+
+  .credit-topup-secondary:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
 }
 
 @layer utilities {

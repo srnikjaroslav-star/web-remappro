@@ -120,6 +120,11 @@ const minutes = (value: string) => {
   return hour * 60 + minute;
 };
 
+export const creditTopUpOpen = (
+  mode: SystemStatusMode,
+  schedule: OpeningSchedule = defaultSchedule(),
+) => mode === 'offline' || isSystemOnline(mode, schedule);
+
 export const isSystemOnline = (
   mode: SystemStatusMode,
   schedule: OpeningSchedule = defaultSchedule(),

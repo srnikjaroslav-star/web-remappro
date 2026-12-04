@@ -75,20 +75,29 @@ export const isDatabaseAdmin = (user: { email?: string | null; app_metadata?: Re
   return String(user.app_metadata?.role ?? "").trim().toLowerCase() === "admin";
 };
 
-export const operatingOpen = async (): Promise<boolean> => {
+const loadSystemStatus = async () => {
   const url = String(Deno.env.get("SUPABASE_URL") ?? "").replace(/\/$/, "");
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_ANON_KEY") || "";
-  if (!url || !key) return isOperatingOpen(null);
+  if (!url || !key) return null;
   try {
     const response = await fetch(`${url}/rest/v1/system_settings?select=value&key=eq.system_status`, {
       headers: { apikey: key, Authorization: `Bearer ${key}` },
       signal: AbortSignal.timeout(5000),
     });
-    if (!response.ok) return isOperatingOpen(null);
+    if (!response.ok) return null;
     const rows = await response.json();
-    const value = Array.isArray(rows) ? rows[0]?.value : null;
-    return isOperatingOpen(value);
+    return Array.isArray(rows) ? rows[0]?.value ?? null : null;
   } catch {
-    return isOperatingOpen(null);
+    return null;
   }
+};
+
+export const operatingOpen = async (): Promise<boolean> => isOperatingOpen(await loadSystemStatus());
+
+// Manual Force OFFLINE blocks service orders only. Credit purchases stay available.
+export const creditPurchasesOpen = async (): Promise<boolean> => {
+  const value = await loadSystemStatus();
+  const mode = value && typeof value === "object" ? (value as { mode?: unknown }).mode : null;
+  if (mode === "offline") return true;
+  return isOperatingOpen(value);
 };

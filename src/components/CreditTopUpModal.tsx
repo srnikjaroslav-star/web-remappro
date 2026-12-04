@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { CreditCard, Loader2, X } from 'lucide-react';
+import { CreditCard, Loader2, QrCode, X } from 'lucide-react';
+import { loadStripe, type StripeCheckout } from '@stripe/stripe-js';
+import QRCode from 'qrcode';
 import { toast } from 'sonner';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { CREDIT_PACKAGES, suggestedCreditPackage } from '@/lib/creditPackages';
 import { formatCreditUnits } from '@/lib/creditUnits';
-import { fetchSystemSettings, isSystemOnline } from '@/components/SystemStatus';
+import { creditTopUpOpen, fetchSystemSettings } from '@/components/SystemStatus';
 import { isDatabaseAdmin, isPortalAdmin } from '@/lib/portalAdmin';
 import { supabase } from '@/lib/supabase';
 
@@ -17,8 +19,63 @@ type CreditTopUpModalProps = {
   creditBalance?: number | null;
 };
 
+type SavedCard = {
+  id: string;
+  brand: string;
+  last4: string;
+  expMonth: number;
+  expYear: number;
+};
+
+type FunctionBody = {
+  ok?: boolean;
+  url?: string;
+  code?: string;
+  test?: boolean;
+  balance?: number;
+  sessionId?: string;
+  clientSecret?: string;
+  publishableKey?: string;
+  cards?: SavedCard[];
+};
+
+type PayChannel = 'card' | 'qr';
+
 const formatEuros = (value: number, language: 'sk' | 'en') =>
   `${value.toLocaleString(language === 'en' ? 'en-GB' : 'sk-SK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+
+const readFunction = async (invoked: { data: unknown; error: { context?: Response } | null }) => {
+  let data = invoked.data as FunctionBody | null;
+  if (invoked.error && !data) {
+    try {
+      data = await invoked.error.context?.json();
+    } catch {
+      data = null;
+    }
+  }
+  return data;
+};
+
+const checkoutCall = (body: Record<string, unknown>) =>
+  supabase.functions.invoke('create-credit-checkout', { body }).then(readFunction);
+
+const confirmTopUp = (sessionId: string) =>
+  supabase.functions.invoke('confirm-credit-topup', { body: { sessionId } }).then(readFunction);
+
+const returnUrl = (sessionId: string) =>
+  `${window.location.origin}${window.location.pathname}#/?credit_session=${sessionId}`;
+
+const cardAppearance = {
+  theme: 'night' as const,
+  variables: {
+    colorPrimary: '#22d3ee',
+    colorBackground: '#040c14',
+    colorText: '#f8fafc',
+    colorDanger: '#f87171',
+    borderRadius: '10px',
+    fontSizeBase: '14px',
+  },
+};
 
 const CreditTopUpModal = ({ onClose, onCredited, onOffline, onAuthRequired, orderTotal, creditBalance }: CreditTopUpModalProps) => {
   const { language, t } = useLanguage();
@@ -31,14 +88,88 @@ const CreditTopUpModal = ({ onClose, onCredited, onOffline, onAuthRequired, orde
   const [paying, setPaying] = useState(false);
   const [adminTest, setAdminTest] = useState(false);
   const [testCode, setTestCode] = useState('');
+  const [channel, setChannel] = useState<PayChannel>('card');
+  const [cards, setCards] = useState<SavedCard[]>([]);
+  const [cardChoice, setCardChoice] = useState('new');
+  const [saveCard, setSaveCard] = useState(false);
+  const [cardSession, setCardSession] = useState<{ sessionId: string; clientSecret: string; publishableKey: string } | null>(null);
+  const [qr, setQr] = useState<{ sessionId: string; image: string } | null>(null);
   const selected = CREDIT_PACKAGES.find((item) => item.credits === credits) ?? CREDIT_PACKAGES[0];
   const testActive = adminTest && testCode.trim() === 'TEST100';
   const payable = testActive ? 0 : selected.price;
   const euros = formatEuros(payable, language);
   const onOfflineRef = useRef(onOffline);
   const onAuthRequiredRef = useRef(onAuthRequired);
+  const cardMountRef = useRef<HTMLDivElement>(null);
+  const checkoutRef = useRef<StripeCheckout | null>(null);
+  const qrSessionRef = useRef<string | null>(null);
   onOfflineRef.current = onOffline;
   onAuthRequiredRef.current = onAuthRequired;
+
+  const purchasesClosed = async () => {
+    const settings = await fetchSystemSettings();
+    return Boolean(settings && !creditTopUpOpen(settings.mode, settings.schedule));
+  };
+
+  const explain = (data: FunctionBody | null) => {
+    if (data?.code === 'OFFLINE') {
+      onOffline?.();
+      return true;
+    }
+    if (data?.code === 'NOT_AUTHENTICATED') {
+      onAuthRequired?.();
+      return true;
+    }
+    if (data?.code === 'CONSENT_REQUIRED') {
+      toast.error(t('topUpConsentRequired'));
+      return true;
+    }
+    if (data?.code === 'INVALID_PACKAGE' || data?.code === 'INVALID_AMOUNT') {
+      toast.error(t('topUpInvalid'));
+      return true;
+    }
+    if (data?.code === 'TEST_FORBIDDEN') {
+      toast.error(t('topUpTestForbidden'));
+      return true;
+    }
+    if (data?.code === 'NOT_CONFIGURED') {
+      toast.error(t('topUpNotConfigured'));
+      return true;
+    }
+    return false;
+  };
+
+  const finishPaid = (data: FunctionBody | null) => {
+    if (!data?.ok || !Number.isFinite(Number(data.balance))) return false;
+    onCredited?.(Number(data.balance));
+    toast.success(t('topUpSuccess'));
+    onClose();
+    return true;
+  };
+
+  const waitUntilPaid = async (sessionId: string, attempts = 8) => {
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
+      const data = await confirmTopUp(sessionId);
+      if (data?.ok) return data;
+      if (data?.code && data.code !== 'UNPAID') return data;
+      await new Promise((resolve) => window.setTimeout(resolve, 2000));
+    }
+    return { code: 'UNPAID' } satisfies FunctionBody;
+  };
+
+  const expireSession = (sessionId: string | null) => {
+    if (!sessionId) return;
+    void checkoutCall({ action: 'expire', sessionId });
+  };
+
+  const clearSessions = () => {
+    expireSession(cardSession?.sessionId);
+    expireSession(qr?.sessionId);
+    qrSessionRef.current = null;
+    checkoutRef.current = null;
+    setCardSession(null);
+    setQr(null);
+  };
 
   useEffect(() => {
     let active = true;
@@ -46,10 +177,15 @@ const CreditTopUpModal = ({ onClose, onCredited, onOffline, onAuthRequired, orde
       if (!active) return;
       const user = data.user ?? null;
       setAdminTest(isDatabaseAdmin(user));
-      if (user) return;
+      if (user) {
+        const listed = await checkoutCall({ action: 'cards' });
+        if (!active) return;
+        if (Array.isArray(listed?.cards)) setCards(listed.cards);
+        return;
+      }
       const settings = await fetchSystemSettings();
       if (!active) return;
-      if (settings && !isSystemOnline(settings.mode, settings.schedule)) onOfflineRef.current?.();
+      if (settings && !creditTopUpOpen(settings.mode, settings.schedule)) onOfflineRef.current?.();
       else onAuthRequiredRef.current?.();
     });
     return () => {
@@ -65,94 +201,209 @@ const CreditTopUpModal = ({ onClose, onCredited, onOffline, onAuthRequired, orde
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const payByCard = async () => {
-    if (paying) return;
-    const { data: auth } = await supabase.auth.getUser();
-    if (!isPortalAdmin(auth.user)) {
-      const settings = await fetchSystemSettings();
-      if (settings && !isSystemOnline(settings.mode, settings.schedule)) {
-        onOffline?.();
-        return;
-      }
-    }
-    if (!auth.user) {
-      onAuthRequired?.();
-      return;
-    }
-    if (!termsConsent || !declarationConsent) {
-      toast.error(t('topUpConsentRequired'));
-      return;
-    }
-    setPaying(true);
-    try {
-      const invoked = await supabase.functions.invoke('create-credit-checkout', {
-        body: {
-          credits: selected.credits,
-          termsConsent: true,
-          declarationConsent: true,
-          ...(testActive ? { testCode: 'TEST100' } : {}),
+  useEffect(() => {
+    if (!cardSession || cardChoice !== 'new' || !cardMountRef.current) return;
+    const node = cardMountRef.current;
+    let dead = false;
+    let mounted: { unmount?: () => void } | null = null;
+    void (async () => {
+      const stripe = await loadStripe(cardSession.publishableKey);
+      if (!stripe || dead) return;
+      const checkout = stripe.initCheckout({
+        clientSecret: cardSession.clientSecret,
+        elementsOptions: {
+          appearance: cardAppearance,
+          savedPaymentMethod: { enableSave: 'never', enableRedisplay: 'never' },
         },
       });
-      let data = invoked.data as { ok?: boolean; url?: string; code?: string; test?: boolean; balance?: number } | null;
-      if (invoked.error && !data) {
-        try {
-          data = await (invoked.error as { context?: Response }).context?.json();
-        } catch {
-          data = null;
-        }
-      }
-      if (data?.code === 'OFFLINE') {
-        onOffline?.();
-        setPaying(false);
-        return;
-      }
-      if (data?.code === 'NOT_AUTHENTICATED') {
-        onAuthRequired?.();
-        setPaying(false);
-        return;
-      }
-      if (data?.code === 'CONSENT_REQUIRED') {
-        toast.error(t('topUpConsentRequired'));
-        setPaying(false);
-        return;
-      }
-      if (data?.code === 'INVALID_PACKAGE' || data?.code === 'INVALID_AMOUNT') {
-        toast.error(t('topUpInvalid'));
-        setPaying(false);
-        return;
-      }
-      if (data?.code === 'TEST_FORBIDDEN') {
-        toast.error(t('topUpTestForbidden'));
-        setPaying(false);
-        return;
-      }
-      if (data?.code === 'INVOICE_FAILED') {
-        if (Number.isFinite(Number(data.balance))) onCredited?.(Number(data.balance));
-        toast.error(t('topUpFailed'));
-        setPaying(false);
-        return;
-      }
-      if (data?.test && data.ok) {
-        if (Number.isFinite(Number(data.balance))) onCredited?.(Number(data.balance));
+      checkoutRef.current = checkout;
+      const payment = checkout.createPaymentElement();
+      payment.mount(node);
+      mounted = payment;
+    })();
+    return () => {
+      dead = true;
+      checkoutRef.current = null;
+      mounted?.unmount?.();
+    };
+  }, [cardSession, cardChoice]);
+
+  useEffect(() => {
+    if (!qr) return;
+    let active = true;
+    let timer = 0;
+    const tick = async () => {
+      if (!active || qrSessionRef.current !== qr.sessionId) return;
+      const data = await confirmTopUp(qr.sessionId);
+      if (!active || qrSessionRef.current !== qr.sessionId) return;
+      if (data?.ok && Number.isFinite(Number(data.balance))) {
+        onCredited?.(Number(data.balance));
         toast.success(t('topUpSuccess'));
         onClose();
         return;
       }
+      if (data?.code && data.code !== 'UNPAID') {
+        toast.error(t('topUpFailed'));
+        return;
+      }
+      timer = window.setTimeout(() => void tick(), 3000);
+    };
+    timer = window.setTimeout(() => void tick(), 3000);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [qr, onClose, onCredited, t]);
+
+  const requireReady = async () => {
+    const { data: auth } = await supabase.auth.getUser();
+    if (!isPortalAdmin(auth.user) && await purchasesClosed()) {
+      onOffline?.();
+      return null;
+    }
+    if (!auth.user) {
+      onAuthRequired?.();
+      return null;
+    }
+    if (!termsConsent || !declarationConsent) {
+      toast.error(t('topUpConsentRequired'));
+      return null;
+    }
+    return auth.user;
+  };
+
+  const payByCard = async () => {
+    if (paying) return;
+    if (!await requireReady()) return;
+    setPaying(true);
+    try {
       if (testActive) {
+        const data = await checkoutCall({
+          credits: selected.credits,
+          termsConsent: true,
+          declarationConsent: true,
+          testCode: 'TEST100',
+        });
+        if (explain(data)) return;
+        if (data?.code === 'INVOICE_FAILED') {
+          if (Number.isFinite(Number(data.balance))) onCredited?.(Number(data.balance));
+          toast.error(t('topUpFailed'));
+          return;
+        }
+        if (data?.test && data.ok) {
+          finishPaid(data);
+          return;
+        }
         toast.error(t('topUpFailed'));
-        setPaying(false);
         return;
       }
-      if (!data?.url) {
+
+      let session = cardSession;
+      if (!session) {
+        const data = await checkoutCall({
+          action: 'card',
+          credits: selected.credits,
+          termsConsent: true,
+          declarationConsent: true,
+        });
+        if (explain(data)) return;
+        if (!data?.sessionId || !data.clientSecret || !data.publishableKey) {
+          toast.error(t('topUpFailed'));
+          return;
+        }
+        session = { sessionId: data.sessionId, clientSecret: data.clientSecret, publishableKey: data.publishableKey };
+        if (cardChoice === 'new') {
+          setCardSession(session);
+          return;
+        }
+      }
+
+      const stripe = await loadStripe(session.publishableKey);
+      const checkout = cardChoice === 'new'
+        ? checkoutRef.current
+        : stripe?.initCheckout({
+          clientSecret: session.clientSecret,
+          elementsOptions: {
+            appearance: cardAppearance,
+            savedPaymentMethod: { enableSave: 'never', enableRedisplay: 'never' },
+          },
+        });
+      if (!checkout) {
         toast.error(t('topUpFailed'));
-        setPaying(false);
         return;
       }
-      window.location.href = data.url;
+      const loaded = await checkout.loadActions();
+      if (loaded.type !== 'success') {
+        toast.error(t('topUpFailed'));
+        return;
+      }
+      const confirmed = await loaded.actions.confirm({
+        redirect: 'if_required',
+        returnUrl: returnUrl(session.sessionId),
+        ...(cardChoice !== 'new' ? { paymentMethod: cardChoice } : {}),
+        ...(cardChoice === 'new' && saveCard ? { savePaymentMethod: true } : {}),
+      });
+      if (confirmed.type !== 'success') {
+        toast.error(t('topUpFailed'));
+        return;
+      }
+      const paid = await waitUntilPaid(session.sessionId);
+      if (finishPaid(paid)) return;
+      toast.error(paid?.code === 'UNPAID' ? t('topUpPending') : t('topUpFailed'));
     } catch {
       toast.error(t('topUpFailed'));
+    } finally {
       setPaying(false);
     }
+  };
+
+  const startQr = async () => {
+    if (paying) return;
+    if (!await requireReady()) return;
+    setPaying(true);
+    try {
+      expireSession(qr?.sessionId);
+      const data = await checkoutCall({
+        action: 'qr',
+        credits: selected.credits,
+        termsConsent: true,
+        declarationConsent: true,
+      });
+      if (explain(data)) return;
+      if (!data?.sessionId || !data.url) {
+        toast.error(t('topUpQrFailed'));
+        return;
+      }
+      const image = await QRCode.toDataURL(data.url, {
+        margin: 1,
+        width: 220,
+        color: { dark: '#04121c', light: '#e7fffb' },
+      });
+      qrSessionRef.current = data.sessionId;
+      setQr({ sessionId: data.sessionId, image });
+    } catch {
+      toast.error(t('topUpQrFailed'));
+    } finally {
+      setPaying(false);
+    }
+  };
+
+  const cancelQr = () => {
+    expireSession(qr?.sessionId);
+    qrSessionRef.current = null;
+    setQr(null);
+  };
+
+  const choosePackage = (next: number) => {
+    if (next === credits) return;
+    clearSessions();
+    setCredits(next);
+  };
+
+  const chooseChannel = (next: PayChannel) => {
+    if (next === channel) return;
+    clearSessions();
+    setChannel(next);
   };
 
   return (
@@ -196,7 +447,7 @@ const CreditTopUpModal = ({ onClose, onCredited, onOffline, onAuthRequired, orde
                 key={preset.credits}
                 type="button"
                 aria-pressed={active}
-                onClick={() => setCredits(preset.credits)}
+                onClick={() => choosePackage(preset.credits)}
                 className={`credit-topup-preset${active ? ' is-selected' : ''}`}
               >
                 <strong>{preset.credits.toLocaleString(language === 'en' ? 'en-GB' : 'sk-SK')}</strong>
@@ -236,6 +487,74 @@ const CreditTopUpModal = ({ onClose, onCredited, onOffline, onAuthRequired, orde
           </div>
         </div>
 
+        {!testActive && (
+          <>
+            <span className="credit-topup-label">{t('topUpMethod')}</span>
+            <div className="credit-topup-presets credit-topup-methods">
+              <button type="button" aria-pressed={channel === 'card'} onClick={() => chooseChannel('card')} className={`credit-topup-preset${channel === 'card' ? ' is-selected' : ''}`}>
+                <strong>{t('topUpCard')}</strong>
+              </button>
+              <button type="button" aria-pressed={channel === 'qr'} onClick={() => chooseChannel('qr')} className={`credit-topup-preset${channel === 'qr' ? ' is-selected' : ''}`}>
+                <strong>{t('topUpQr')}</strong>
+              </button>
+            </div>
+          </>
+        )}
+
+        {!testActive && channel === 'card' && (
+          <div className="credit-topup-cards">
+            <span className="credit-topup-label">{t('topUpSavedCards')}</span>
+            {cards.map((card) => (
+              <label key={card.id} className="credit-topup-check">
+                <input
+                  type="radio"
+                  name="credit-topup-card"
+                  checked={cardChoice === card.id}
+                  onChange={() => {
+                    setCardChoice(card.id);
+                    clearSessions();
+                  }}
+                />
+                <span>{`${card.brand.toUpperCase()} •••• ${card.last4}  ${String(card.expMonth).padStart(2, '0')}/${card.expYear}`}</span>
+              </label>
+            ))}
+            <label className="credit-topup-check">
+              <input
+                type="radio"
+                name="credit-topup-card"
+                checked={cardChoice === 'new'}
+                onChange={() => {
+                  setCardChoice('new');
+                  clearSessions();
+                }}
+              />
+              <span>{t('topUpNewCard')}</span>
+            </label>
+            {cardChoice === 'new' && (
+              <label className="credit-topup-check">
+                <input type="checkbox" checked={saveCard} onChange={(event) => setSaveCard(event.target.checked)} />
+                <span>{t('topUpSaveCard')}</span>
+              </label>
+            )}
+            {cardSession && cardChoice === 'new' && <div ref={cardMountRef} className="credit-topup-element" />}
+          </div>
+        )}
+
+        {!testActive && channel === 'qr' && qr && (
+          <div className="credit-topup-qr">
+            <img src={qr.image} alt={t('topUpQr')} />
+            <p>{t('topUpQrWaiting')}</p>
+            <div className="credit-topup-qr-actions">
+              <button type="button" className="credit-topup-secondary" onClick={() => void startQr()} disabled={paying}>
+                {t('topUpQrNew')}
+              </button>
+              <button type="button" className="credit-topup-secondary" onClick={cancelQr} disabled={paying}>
+                {t('topUpQrCancel')}
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="credit-topup-consent">
           <label className="credit-topup-check">
             <input
@@ -262,15 +581,27 @@ const CreditTopUpModal = ({ onClose, onCredited, onOffline, onAuthRequired, orde
           </label>
         </div>
 
-        <button
-          type="button"
-          onClick={payByCard}
-          disabled={paying || !termsConsent || !declarationConsent}
-          className="credit-topup-pay"
-        >
-          {paying ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
-          <span>{paying ? t('payCreditsLoading') : testActive ? `${t('topUpTestPay')} (${euros})` : `${t('payCard')} (${euros})`}</span>
-        </button>
+        {(testActive || channel === 'card' || !qr) && (
+          <button
+            type="button"
+            onClick={() => void (channel === 'qr' && !testActive ? startQr() : payByCard())}
+            disabled={paying || !termsConsent || !declarationConsent}
+            className="credit-topup-pay"
+          >
+            {paying ? <Loader2 className="h-4 w-4 animate-spin" /> : channel === 'qr' && !testActive ? <QrCode className="h-4 w-4" /> : <CreditCard className="h-4 w-4" />}
+            <span>
+              {paying
+                ? t('payCreditsLoading')
+                : testActive
+                  ? `${t('topUpTestPay')} (${euros})`
+                  : channel === 'qr'
+                    ? `${t('topUpShowQr')} (${euros})`
+                    : cardSession
+                      ? `${t('topUpConfirmPay')} (${euros})`
+                      : `${t('payCard')} (${euros})`}
+            </span>
+          </button>
+        )}
       </div>
     </div>
   );
