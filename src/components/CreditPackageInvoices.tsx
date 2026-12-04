@@ -478,8 +478,8 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={t('packageInvoiceSearch')}
-              className="h-8 w-full shrink-0 rounded-md border border-primary/40 bg-black/70 px-2.5 text-sm text-white shadow-[0_0_12px_rgba(0,242,255,0.12)] placeholder:text-slate-500 focus:border-cyan-300/70 focus:outline-none sm:w-80 sm:max-w-xs"
+              placeholder={t('clientInvoiceSearch')}
+              className="h-8 w-full min-w-0 max-w-[10.25rem] rounded-md border border-primary/40 bg-black/70 px-2.5 text-sm text-white shadow-[0_0_12px_rgba(0,242,255,0.12)] placeholder:text-slate-500 focus:border-cyan-300/70 focus:outline-none sm:w-[10.25rem] sm:max-w-[10.25rem] sm:basis-[10.25rem] sm:shrink-0"
             />
             {scope === 'client' ? (
               <button
