@@ -11,7 +11,7 @@ import { fetchBlobWithProgress, lightFileRef, loadOrderFile, orderFileLocation, 
 import { readCreditNoteMark, readInvoiceMark } from '@/lib/orderInvoice';
 import { supabase } from '@/lib/supabase';
 import { TelegramSupportDialog } from '@/components/TelegramSupportDialog';
-import { isTelegramSupportModalHidden, openTelegramSupport } from '@/lib/telegramSupport';
+import { TELEGRAM_SUPPORT_WEB, isTelegramSupportModalHidden, openTelegramSupport } from '@/lib/telegramSupport';
 
 type ClientOrder = {
   id: string;
@@ -170,9 +170,6 @@ const engineLine = (note: string | null) => {
   return line.startsWith('Motor:') ? line : '';
 };
 
-// Administrátor: prepíš TVOJE_TELEGRAM_USERNAME na svoje reálne Telegram meno, bez znaku @.
-const TELEGRAM_SUPPORT_USERNAME = 'RemapproSupport';
-
 const telegramSegment = (value: unknown) => {
   const text = String(value ?? '').trim();
   return text && !/^_+$/.test(text) ? text : '';
@@ -191,12 +188,18 @@ const telegramEngine = (order: ClientOrder) => {
   return telegramSegment(line.replace(/^Motor:\s*/i, ''));
 };
 
-const telegramSupportUrl = (order: ClientOrder) => {
+const telegramSupportUrl = (order: ClientOrder | null | undefined, language: 'sk' | 'en') => {
+  if (!order) return TELEGRAM_SUPPORT_WEB;
   const vehicle = [order.car_brand, order.spec_model].map(telegramSegment).filter(Boolean).join(' ');
-  const description = [telegramEngine(order), order.ecu_type, telegramYear(order.year)].map(telegramSegment).filter(Boolean);
-  const parts = [orderLabel(order), vehicle, ...description, telegramSegment(order.spec_crc)].filter(Boolean);
-  const text = ['Ahoj, mám otázku k objednávke', ...parts].join('_');
-  return `tg://resolve?domain=${TELEGRAM_SUPPORT_USERNAME}&text=${encodeURIComponent(text)}`;
+  const details = [vehicle, telegramEngine(order), telegramSegment(order.ecu_type), telegramYear(order.year), telegramSegment(order.spec_crc)].filter(Boolean);
+  const label = orderLabel(order);
+  const intro = language === 'en'
+    ? `Hello, I have a question about order ${label}.`
+    : `Ahoj, mám otázku k objednávke ${label}.`;
+  const text = details.length
+    ? `${intro} ${language === 'en' ? 'Vehicle/ECU' : 'Vozidlo/ECU'}: ${details.join(', ')}.`
+    : intro;
+  return `${TELEGRAM_SUPPORT_WEB}?text=${encodeURIComponent(text)}`;
 };
 
 const matchesFocus = (order: ClientOrder, focus: string) => {
@@ -646,7 +649,7 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
                         type="button"
                         onClick={(event) => {
                           event.stopPropagation();
-                          const url = telegramSupportUrl(order);
+                          const url = telegramSupportUrl(order, language);
                           if (isTelegramSupportModalHidden()) {
                             openTelegramSupport(url);
                             return;

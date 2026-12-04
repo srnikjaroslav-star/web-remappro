@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLanguage } from '@/i18n/LanguageContext';
-import { rememberTelegramSupportModal } from '@/lib/telegramSupport';
+import { rememberTelegramSupportModal, telegramSupportHref } from '@/lib/telegramSupport';
 
 type TelegramSupportDialogProps = {
   url: string | null;
@@ -103,7 +103,7 @@ export const TelegramSupportDialog = ({ url, onClose }: TelegramSupportDialogPro
             {t('telegramSupportCancel')}
           </button>
           <a
-            href="https://t.me/RemapproSupport"
+            href={telegramSupportHref(url)}
             target="_blank"
             rel="noopener noreferrer"
             onClick={confirm}
