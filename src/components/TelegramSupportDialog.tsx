@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLanguage } from '@/i18n/LanguageContext';
-import { openTelegramSupport, rememberTelegramSupportModal } from '@/lib/telegramSupport';
+import { rememberTelegramSupportModal } from '@/lib/telegramSupport';
 
 type TelegramSupportDialogProps = {
   url: string | null;
@@ -34,9 +34,7 @@ export const TelegramSupportDialog = ({ url, onClose }: TelegramSupportDialogPro
 
   const confirm = () => {
     rememberTelegramSupportModal(hideAgain);
-    const target = url;
     onClose();
-    openTelegramSupport(target);
   };
 
   return createPortal(
@@ -104,13 +102,15 @@ export const TelegramSupportDialog = ({ url, onClose }: TelegramSupportDialogPro
           >
             {t('telegramSupportCancel')}
           </button>
-          <button
-            type="button"
+          <a
+            href="https://t.me/RemapproSupport"
+            target="_blank"
+            rel="noopener noreferrer"
             onClick={confirm}
-            className="inline-flex items-center justify-center rounded-xl border-0 bg-[linear-gradient(135deg,#00e1ff_0%,#00b8ff_100%)] px-[18px] py-[11px] text-sm font-bold text-[#04121c] shadow-[0_0_24px_rgba(0,212,255,0.35)] transition-[filter] hover:brightness-110"
+            className="inline-flex items-center justify-center rounded-xl border-0 bg-[linear-gradient(135deg,#00e1ff_0%,#00b8ff_100%)] px-[18px] py-[11px] text-sm font-bold text-[#04121c] no-underline shadow-[0_0_24px_rgba(0,212,255,0.35)] transition-[filter] hover:brightness-110"
           >
             {t('telegramSupportOpen')}
-          </button>
+          </a>
         </div>
       </div>
     </div>,
