@@ -422,9 +422,9 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
   return (
     <div className="flex max-h-[calc(100vh-12.5625rem)] min-h-0 flex-col overflow-hidden rounded-xl border border-primary/25 bg-black/45 shadow-[0_0_30px_hsl(185_100%_50%/0.08)] backdrop-blur-xl">
       <div className="flex shrink-0 flex-col gap-3 border-b border-primary/30 bg-[#0a192f] px-4 py-3 sm:flex-row sm:items-center sm:justify-end">
-        <label className="relative block w-full min-w-0 max-w-[19.5rem] sm:w-[19.5rem] sm:max-w-[19.5rem] sm:basis-[19.5rem] sm:shrink-0">
+        <label className="group relative block w-full min-w-0 max-w-[19.5rem] sm:w-[19.5rem] sm:max-w-[19.5rem] sm:basis-[19.5rem] sm:shrink-0">
           <span className="sr-only">{t('myOrdersSearch')}</span>
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary/70" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8fdfff]/65 transition-[color,filter] duration-200 group-focus-within:text-[#e7fbff] group-focus-within:drop-shadow-[0_0_6px_rgba(0,242,255,0.75)] group-[&:has(input:not(:placeholder-shown))]:text-[#e7fbff] group-[&:has(input:not(:placeholder-shown))]:drop-shadow-[0_0_6px_rgba(0,242,255,0.75)]" />
           <input
             type="search"
             value={query}
