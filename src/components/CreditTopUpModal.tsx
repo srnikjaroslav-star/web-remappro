@@ -299,6 +299,11 @@ const CreditTopUpModal = ({ onClose, onCredited, onOffline, onAuthRequired, orde
           declarationConsent: true,
         });
         if (explain(data)) return;
+        const checkoutUrl = typeof data?.url === 'string' ? data.url.trim() : '';
+        if (data?.ok && checkoutUrl.startsWith('https://checkout.stripe.com/')) {
+          window.location.assign(checkoutUrl);
+          return;
+        }
         if (!data?.sessionId || !data.clientSecret || !data.publishableKey) {
           toast.error(t('topUpFailed'));
           return;
