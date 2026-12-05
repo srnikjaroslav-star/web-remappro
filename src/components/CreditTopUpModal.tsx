@@ -194,14 +194,6 @@ const CreditTopUpModal = ({ onClose, onCredited, onOffline, onAuthRequired, orde
   }, []);
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
-  useEffect(() => {
     if (!cardSession || cardChoice !== 'new' || !cardMountRef.current) return;
     const node = cardMountRef.current;
     let dead = false;
@@ -407,16 +399,13 @@ const CreditTopUpModal = ({ onClose, onCredited, onOffline, onAuthRequired, orde
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/70 p-4"
-      onClick={onClose}
-    >
+    <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/70 p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="credit-top-up-title"
         onClick={(event) => event.stopPropagation()}
-        className="credit-topup-card"
+        className="credit-topup-card max-h-[90vh] overflow-y-auto"
       >
         <div className="credit-topup-bar" />
         <div className="credit-topup-head">
@@ -426,7 +415,12 @@ const CreditTopUpModal = ({ onClose, onCredited, onOffline, onAuthRequired, orde
               {t('topUpTitle')}
             </h2>
           </div>
-          <button type="button" onClick={onClose} aria-label={t('close')} className="credit-topup-close">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('close')}
+            className="credit-topup-close border-red-500/70 bg-red-500/15 text-red-400 shadow-[0_0_12px_rgba(239,68,68,0.45)] transition-all duration-200 hover:border-red-400 hover:bg-red-500/25 hover:text-red-200 hover:shadow-[0_0_20px_rgba(239,68,68,0.85)] focus-visible:border-red-400 focus-visible:bg-red-500/25 focus-visible:text-red-200 focus-visible:shadow-[0_0_20px_rgba(239,68,68,0.85)] focus-visible:outline-none"
+          >
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -543,14 +537,16 @@ const CreditTopUpModal = ({ onClose, onCredited, onOffline, onAuthRequired, orde
         {!testActive && channel === 'qr' && qr && (
           <div className="credit-topup-qr">
             <img src={qr.image} alt={t('topUpQr')} />
-            <p>{t('topUpQrWaiting')}</p>
-            <div className="credit-topup-qr-actions">
-              <button type="button" className="credit-topup-secondary" onClick={() => void startQr()} disabled={paying}>
-                {t('topUpQrNew')}
-              </button>
-              <button type="button" className="credit-topup-secondary" onClick={cancelQr} disabled={paying}>
-                {t('topUpQrCancel')}
-              </button>
+            <div className="credit-topup-qr-meta">
+              <p>{t('topUpQrWaiting')}</p>
+              <div className="credit-topup-qr-actions">
+                <button type="button" className="credit-topup-secondary" onClick={() => void startQr()} disabled={paying}>
+                  {t('topUpQrNew')}
+                </button>
+                <button type="button" className="credit-topup-secondary" onClick={cancelQr} disabled={paying}>
+                  {t('topUpQrCancel')}
+                </button>
+              </div>
             </div>
           </div>
         )}
