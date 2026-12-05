@@ -9,6 +9,7 @@ import MyOrders from '@/components/MyOrders';
 import CreditPackageInvoices from '@/components/CreditPackageInvoices';
 import ConnectionDot from '@/components/ConnectionDot';
 import SystemStatus, { fetchSystemSettings, isSystemOnline, useSystemOnline } from '@/components/SystemStatus';
+import TodayOpeningHours from '@/components/TodayOpeningHours';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { saveProfileLanguage, syncAccountLanguage } from '@/lib/clientLanguage';
 import type { TranslationKey } from '@/i18n/translations';
@@ -1533,6 +1534,7 @@ const OrderPage = () => {
           <div className="mb-2 flex shrink-0 flex-row flex-wrap items-baseline gap-x-4">
             <h1 className="text-2xl font-bold tracking-tight md:text-3xl">{t('newOrder')}</h1>
             <p className="text-sm text-muted-foreground">{t('newOrderSubtitle')}</p>
+            <TodayOpeningHours />
           </div>
 
           <div className="flex min-w-0 flex-col gap-5 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1.55fr)_minmax(18rem,1fr)] lg:gap-3 lg:overflow-hidden">

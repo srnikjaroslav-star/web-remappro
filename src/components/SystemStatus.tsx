@@ -114,6 +114,16 @@ export const setSystemStatusInDB = async (mode: SystemStatusMode): Promise<boole
   return saveSystemSettings({ mode, schedule: current.schedule });
 };
 
+export const currentDayKey = (): DayKey => {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Bratislava',
+    weekday: 'short',
+    hourCycle: 'h23',
+  }).formatToParts(new Date());
+  const weekday = parts.find((part) => part.type === 'weekday')?.value ?? 'Mon';
+  return WEEKDAYS[weekday] ?? 'mon';
+};
+
 const minutes = (value: string) => {
   const [hour, minute] = value.split(':').map(Number);
   if (!Number.isInteger(hour) || !Number.isInteger(minute)) return null;
@@ -230,7 +240,7 @@ export const useSystemOnline = () => {
 
   const online = isSystemOnline(settings.mode, settings.schedule);
   void clock;
-  return { online, ready, mode: settings.mode };
+  return { online, ready, mode: settings.mode, schedule: settings.schedule };
 };
 
 const SystemStatus = ({ showModeLabel = false }: { showModeLabel?: boolean }) => {
