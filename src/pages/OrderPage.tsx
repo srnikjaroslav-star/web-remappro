@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { User } from '@supabase/supabase-js';
 import { toast } from 'sonner';
@@ -48,7 +48,6 @@ import {
   ChevronDown,
   Coins,
   Cpu,
-  File,
   FileText,
   Fuel,
   Gauge,
@@ -336,8 +335,6 @@ const OrderPage = () => {
   const [catalog, setCatalog] = useState<CatalogService[]>(knownCatalog ?? []);
   const [catalogStatus, setCatalogStatus] = useState<'loading' | 'ready' | 'error'>(knownCatalog ? 'ready' : 'loading');
   const [openCategory, setOpenCategory] = useState<string | null>(null);
-  const [panelMax, setPanelMax] = useState<number | null>(null);
-  const checkoutRef = useRef<HTMLDivElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [pendingFile, setPendingFile] = useState<OrderDraftFile | null>(() => readOrderDraft()?.file ?? null);
   const [customerNote, setCustomerNote] = useState(() => readOrderDraft()?.customerNote ?? '');
@@ -914,23 +911,6 @@ const OrderPage = () => {
     });
   }, [stageGroups]);
 
-  useLayoutEffect(() => {
-    if (!openCategory) {
-      setPanelMax(null);
-      return;
-    }
-    const measure = () => {
-      const card = checkoutRef.current;
-      const head = card?.querySelector<HTMLElement>('.order-roletka.is-open .order-roletka-head');
-      if (!card || !head) return;
-      const next = Math.max(0, Math.floor(card.getBoundingClientRect().bottom - head.getBoundingClientRect().bottom));
-      setPanelMax((current) => (current === next ? current : next));
-    };
-    measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, [openCategory]);
-
   const selectedItems = useMemo(
     () =>
       services
@@ -1308,7 +1288,7 @@ const OrderPage = () => {
   const invoicesFit = portalView === 'invoices' && Boolean(authUser);
 
   return (
-    <div className={`order-page relative flex w-full min-w-0 max-w-full flex-col overflow-x-clip bg-background ${invoicesFit ? 'h-full min-h-0 flex-1 overflow-hidden' : 'flex-grow'} ${newOrderFit ? 'lg:h-[calc(100dvh-4.25rem)] lg:max-h-[calc(100dvh-4.25rem)] lg:overflow-hidden' : ''}`}>
+    <div className={`order-page relative flex w-full min-w-0 max-w-full flex-col overflow-x-clip bg-background ${invoicesFit ? 'h-full min-h-0 flex-1 overflow-hidden' : 'flex-grow'} ${newOrderFit ? 'lg:h-[calc(100dvh-4.25rem-env(safe-area-inset-bottom,0px))] lg:max-h-[calc(100dvh-4.25rem-env(safe-area-inset-bottom,0px))] lg:overflow-hidden' : ''}`}>
       <div className="order-hex-layer" aria-hidden="true">
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <pre className="w-1/2">{HEX_DUMP}</pre>
@@ -1532,22 +1512,21 @@ const OrderPage = () => {
           ) : (
           <>
           <div className="mb-2 flex shrink-0 flex-row flex-wrap items-baseline gap-x-4">
-            <h1 className="text-2xl font-bold tracking-tight md:text-3xl">{t('newOrder')}</h1>
-            <p className="text-sm text-muted-foreground">{t('newOrderSubtitle')}</p>
+            <h1 className="text-2xl font-bold tracking-tight text-cyan-400 md:text-3xl">{t('newOrder')}</h1>
             <TodayOpeningHours />
           </div>
 
           <div className="flex min-w-0 flex-col gap-5 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1.55fr)_minmax(18rem,1fr)] lg:gap-3 lg:overflow-hidden">
-            <div className="min-w-0 space-y-4 lg:flex lg:min-h-0 lg:flex-col lg:gap-3 lg:space-y-0 lg:overflow-hidden">
-              <section className="order-card-vehicle shrink-0 rounded-xl p-3 md:p-4">
-                <div className="mb-3 flex items-center gap-2">
+            <div className="min-w-0 max-w-full space-y-4 overflow-x-clip lg:flex lg:min-h-0 lg:flex-col lg:gap-3 lg:space-y-0 lg:overflow-y-auto">
+              <section className="order-card-vehicle shrink-0 rounded-xl px-3 py-2 md:px-4">
+                <div className="mb-1.5 flex items-center gap-2">
                   <Car className="h-4 w-4 text-primary" />
                   <h2 className="text-base font-semibold uppercase leading-5 tracking-[0.16em] text-primary">{t('vehicleSpec')}</h2>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-x-3 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
                   <label className="block">
-                    <span className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                    <span className="mb-1 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
                       <Car className="h-3.5 w-3.5" /> {t('brand')}
                     </span>
                     <input
@@ -1561,7 +1540,7 @@ const OrderPage = () => {
                   </label>
 
                   <label className="block">
-                    <span className="mb-1.5 block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{t('model')}</span>
+                    <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{t('model')}</span>
                     <input
                       type="text"
                       value={vehicle.model}
@@ -1573,7 +1552,7 @@ const OrderPage = () => {
                   </label>
 
                   <label className="block">
-                    <span className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                    <span className="mb-1 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
                       <Gauge className="h-3.5 w-3.5" /> {t('engine')}
                     </span>
                     <input
@@ -1587,7 +1566,7 @@ const OrderPage = () => {
                   </label>
 
                   <label className="block">
-                    <span className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                    <span className="mb-1 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
                       <Cpu className="h-3.5 w-3.5" /> {t('ecu')}
                     </span>
                     <input
@@ -1601,7 +1580,7 @@ const OrderPage = () => {
                   </label>
 
                   <label className="block">
-                    <span className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                    <span className="mb-1 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
                       <Calendar className="h-3.5 w-3.5" /> {t('year')}
                     </span>
                     <input
@@ -1626,7 +1605,7 @@ const OrderPage = () => {
                   </label>
 
                   <div>
-                    <span className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                    <span className="mb-1 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
                       <Fuel className="h-3.5 w-3.5" /> {t('fuel')}
                     </span>
                     <div className="grid grid-cols-2 gap-1.5">
@@ -1660,8 +1639,8 @@ const OrderPage = () => {
                 </div>
               </section>
 
-              <section className="order-card-file flex min-h-0 flex-col rounded-xl p-3 md:p-4 lg:flex-1 lg:overflow-hidden">
-                <div className="mb-3 flex shrink-0 items-center justify-between gap-3">
+              <section className="order-card-file flex min-w-0 max-w-full shrink-0 flex-col overflow-x-clip rounded-xl px-3 py-2 md:px-4 md:py-2.5 lg:grow">
+                <div className="mb-2 flex shrink-0 items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <Upload className="h-4 w-4 text-emerald-300" />
                     <h2 className="text-base font-semibold uppercase leading-5 tracking-[0.16em] text-emerald-300">{t('ecuFile')}</h2>
@@ -1705,7 +1684,7 @@ const OrderPage = () => {
                     setIsDragging(false);
                     acceptFile(event.dataTransfer.files?.[0]);
                   }}
-                  className={`order-file-drop group flex min-h-[240px] cursor-pointer flex-col items-center justify-center rounded-lg border px-6 py-10 text-center transition-all lg:min-h-0 lg:flex-1 lg:py-4 ${
+                  className={`order-file-drop group flex h-[240px] min-h-40 w-full min-w-0 max-w-full shrink-0 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-lg border px-4 py-4 text-center transition-all sm:px-6 lg:h-auto lg:min-h-32 lg:shrink-0 lg:grow lg:py-3 ${
                     selectedFile || isDragging
                       ? 'border-solid border-[rgba(16,185,129,0.65)] bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.18),rgba(5,36,28,0.76))] shadow-[0_0_20px_rgba(16,185,129,0.2),inset_0_0_24px_rgba(16,185,129,0.15)] hover:border-[#10b981] hover:bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.28),rgba(5,46,36,0.82))] hover:shadow-[0_0_28px_rgba(16,185,129,0.36),inset_0_0_30px_rgba(16,185,129,0.22)]'
                       : errors.file
@@ -1725,19 +1704,23 @@ const OrderPage = () => {
                   />
 
                   {selectedFile ? (
-                    <>
-                      <CheckCircle2 className="mb-3 h-12 w-12 text-emerald-400" />
-                      <p className="text-base font-semibold text-emerald-300">{t('fileReady')}</p>
-                      <div className="mt-3 flex max-w-full items-center gap-2 rounded-full border border-emerald-400/30 bg-black/40 px-3 py-1.5 text-sm text-foreground">
-                        <File className="h-4 w-4 shrink-0 text-emerald-300" />
-                        <span className="truncate">{selectedFile.name}</span>
-                        <span className="shrink-0 text-muted-foreground">{formatSize(selectedFile.size)}</span>
+                    <div className="flex w-full min-w-0 max-w-full shrink-0 flex-col items-center overflow-hidden">
+                      <div className="order-file-mark mb-3 flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[rgba(16,185,129,0.55)] bg-[rgba(16,185,129,0.18)] shadow-[0_0_14px_rgba(16,185,129,0.25)] transition-all group-hover:border-[#10b981] group-hover:bg-[rgba(16,185,129,0.28)] group-hover:shadow-[0_0_22px_rgba(16,185,129,0.48)]">
+                        <CheckCircle2 className="h-8 w-8 text-[#a7f3d0] group-hover:text-[#d1fae5]" />
                       </div>
-                      <p className="mt-3 text-xs text-muted-foreground">{t('fileReplace')}</p>
-                    </>
+                      <p className="order-file-name text-sm font-semibold leading-5 text-emerald-100" title={selectedFile.name}>{selectedFile.name}</p>
+                      <p className="max-w-full truncate text-xs leading-4 text-emerald-200/80">{formatSize(selectedFile.size)}</p>
+                    </div>
+                  ) : errors.file === 'errorFileType' ? (
+                    <div className="flex w-full min-w-0 max-w-full shrink-0 flex-col items-center overflow-hidden">
+                      <div className="order-file-mark flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[rgba(239,68,68,0.55)] bg-[rgba(239,68,68,0.18)] shadow-[0_0_14px_rgba(239,68,68,0.25)] transition-all group-hover:border-[#ef4444] group-hover:bg-[rgba(239,68,68,0.28)] group-hover:shadow-[0_0_22px_rgba(239,68,68,0.48)]">
+                        <Upload className="h-8 w-8 text-[#fecaca] group-hover:text-[#fee2e2]" />
+                      </div>
+                      <p className="line-clamp-2 w-full min-w-0 max-w-full shrink-0 px-1 text-sm font-semibold leading-5 text-[#fee2e2] [overflow-wrap:anywhere]">{t('errorFileType')}</p>
+                    </div>
                   ) : (
                     <>
-                      <div className={`order-file-mark mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border transition-all ${
+                      <div className={`order-file-mark mb-4 flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border transition-all ${
                         isDragging
                           ? 'border-[rgba(16,185,129,0.55)] bg-[rgba(16,185,129,0.18)] shadow-[0_0_14px_rgba(16,185,129,0.25)] group-hover:border-[#10b981] group-hover:bg-[rgba(16,185,129,0.28)] group-hover:shadow-[0_0_22px_rgba(16,185,129,0.48)]'
                           : errors.file
@@ -1752,32 +1735,12 @@ const OrderPage = () => {
                               : 'text-[#67e8f9] group-hover:text-[#e0f2fe]'
                         }`} />
                       </div>
-                      <p className={`text-lg font-semibold ${
+                      <p className={`w-full min-w-0 max-w-full shrink-0 text-lg font-semibold leading-tight ${
                         isDragging ? 'text-[#d1fae5]' : errors.file ? 'text-[#fee2e2]' : ''
                       }`}>{t('fileDrop')}</p>
                     </>
                   )}
                 </div>
-                {!selectedFile && pendingFile && (
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {t('draftFileAgain', { name: pendingFile.name, size: formatSize(pendingFile.size) })}
-                  </p>
-                )}
-                {errors.file === 'errorFileType' && <p className="mt-2 text-xs text-red-400">{t('errorFileType')}</p>}
-                {selectedFile && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedFile(null);
-                      setPendingFile(null);
-                      clearFileError();
-                      if (fileInputRef.current) fileInputRef.current.value = '';
-                    }}
-                    className="mt-3 inline-flex w-fit items-center gap-1.5 self-start rounded-md border border-[rgba(239,68,68,0.35)] bg-[rgba(239,68,68,0.12)] px-3 py-1.5 text-xs font-medium normal-case text-[#f87171] shadow-[0_0_10px_rgba(239,68,68,0.18)] hover:border-[rgba(239,68,68,0.65)] hover:bg-[rgba(239,68,68,0.22)] hover:shadow-[0_0_14px_rgba(239,68,68,0.35)]"
-                  >
-                    {t('fileRemove')}
-                  </button>
-                )}
               </section>
 
               <section className="order-card-note shrink-0 rounded-xl p-3 md:p-4">
@@ -1832,8 +1795,8 @@ const OrderPage = () => {
               </section>
             </div>
 
-            <aside className="sticky top-16 z-20 flex max-h-[calc(100dvh-8.25rem)] min-h-0 min-w-0 flex-col self-start max-sm:static max-sm:z-auto max-sm:max-h-none max-sm:w-full max-sm:self-stretch lg:static lg:z-auto lg:h-full lg:max-h-none lg:overflow-hidden lg:self-stretch">
-              <div ref={checkoutRef} className="order-card-checkout flex min-h-0 w-full min-w-0 flex-1 flex-col rounded-xl">
+            <aside className="order-checkout-aside sticky top-16 z-20 flex max-h-[calc(100dvh-8.25rem-env(safe-area-inset-bottom,0px))] min-h-0 min-w-0 max-w-full flex-col self-start max-sm:static max-sm:z-auto max-sm:max-h-none max-sm:w-full max-sm:self-stretch lg:static lg:z-auto lg:h-full lg:max-h-none lg:self-stretch">
+              <div className="order-card-checkout flex w-full min-w-0 max-w-full shrink-0 flex-col overflow-x-clip rounded-xl lg:min-h-0 lg:shrink lg:flex-1">
                 <div className="flex shrink-0 items-center justify-between gap-3 border-b border-cyan-400/20 px-4 py-3">
                   <h2 className="order-checkout-title min-w-0 text-lg font-semibold uppercase leading-tight tracking-[0.12em] text-primary">{t('servicesCheckout')}</h2>
                 </div>
@@ -1851,14 +1814,14 @@ const OrderPage = () => {
                   </div>
                 </div>
 
-                <div className="order-services-scroll flex min-h-0 max-h-[50vh] flex-1 flex-col px-3 py-3 lg:max-h-none">
+                <div className="order-services-scroll flex min-w-0 w-full flex-col gap-2 overflow-x-clip px-3 py-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
                   {catalogStatus === 'loading' && (
                     <p className="shrink-0 px-1 text-sm text-muted-foreground">{t('catalogLoading')}</p>
                   )}
                   {catalogStatus === 'error' && (
                     <p className="shrink-0 px-1 text-sm text-red-400">{t('catalogError')}</p>
                   )}
-                  <div className="order-roletky-list">
+                  <div className="order-roletky-list flex min-w-0 flex-col gap-2 lg:min-h-full">
                   {checkoutRolls.map((roll) => {
                       const stageGroup = roll.stageId ? stageGroups.find((group) => group.id === roll.stageId) : undefined;
                       const open = openCategory === roll.id;
@@ -1890,7 +1853,7 @@ const OrderPage = () => {
                           </svg>
                         </button>
                         {open && (
-                        <div className="order-roletka-panel" style={panelMax !== null ? { maxHeight: panelMax } : undefined}>
+                        <div className="order-roletka-panel">
                         <div className="order-roletka-body">
                           <div className="order-roletka-items">
                           {stageGroup && (
@@ -2003,12 +1966,12 @@ const OrderPage = () => {
                       {t('consentTail')}
                     </span>
                   </label>
-                  {errors.consent && <p className="-mt-1 text-xs text-red-400">{t(errors.consent)}</p>}
+                  {errors.consent && <p className="text-xs text-red-400">{t(errors.consent)}</p>}
 
-                  <div className="order-checkout-total flex items-end justify-between gap-3 rounded-[10px] border border-cyan-400/30 bg-[linear-gradient(90deg,rgba(14,165,233,0.12),rgba(16,185,129,0.12))] px-3 py-2.5">
-                    <div>
+                  <div className="order-checkout-total flex min-w-0 flex-wrap items-end justify-between gap-x-3 gap-y-2 rounded-[10px] border border-cyan-400/30 bg-[linear-gradient(90deg,rgba(14,165,233,0.12),rgba(16,185,129,0.12))] px-3 py-2.5">
+                    <div className="min-w-0">
                       <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground">{t('totalPrice')}</p>
-                      <p className="whitespace-nowrap text-2xl font-bold tabular-nums leading-none neon-text">{formatCreditUnits(totalPrice, language)}</p>
+                      <p className="text-2xl font-bold tabular-nums leading-none neon-text">{formatCreditUnits(totalPrice, language)}</p>
                     </div>
                     <p className="mb-1 flex items-center gap-1 text-[11px] text-amber-200/90">
                       <AlertTriangle className="h-3.5 w-3.5" />
@@ -2022,17 +1985,17 @@ const OrderPage = () => {
                     disabled={isSubmitting && !needsTopUp}
                     aria-busy={isSubmitting && !needsTopUp}
                     aria-label={authReady && !authUser ? t('payGuest') : needsTopUp ? t('topUpCreditsAria') : t('payCreditsAria')}
-                    className="btn-primary order-pay-btn flex min-h-[52px] w-full items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="btn-primary order-pay-btn flex min-h-[52px] w-full min-w-0 flex-wrap items-center justify-center gap-2 text-center disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {isSubmitting && !needsTopUp ? (
                       <>
                         <Loader2 className="h-5 w-5 animate-spin" />
-                        <span className="text-sm font-bold uppercase tracking-wide">{t('payCreditsLoading')}</span>
+                        <span className="min-w-0 text-balance text-sm font-bold uppercase leading-tight tracking-wide">{t('payCreditsLoading')}</span>
                       </>
                     ) : (
                       <>
                         <Coins className="h-4 w-4" />
-                        <span className={`text-sm font-bold tracking-wide${authReady && !authUser ? '' : ' uppercase'}`}>
+                        <span className={`min-w-0 text-balance text-sm font-bold leading-tight tracking-wide${authReady && !authUser ? '' : ' uppercase'}`}>
                           {authReady && !authUser ? t('payGuest') : needsTopUp ? t('topUpCredits') : t('pay')}
                         </span>
                       </>

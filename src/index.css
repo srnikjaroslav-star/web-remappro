@@ -792,18 +792,21 @@
 
   .order-services-scroll {
     position: relative;
-    z-index: 3;
-    overflow: visible;
+    min-width: 0;
+    overflow-x: clip;
+    overscroll-behavior: contain;
   }
 
   .order-roletky-list {
     display: flex;
-    min-height: 0;
-    flex: 1 1 auto;
+    min-width: 0;
     flex-direction: column;
     justify-content: space-between;
     gap: 8px;
-    overflow: visible;
+  }
+
+  .order-roletky-list:has(.order-roletka.is-open) {
+    justify-content: flex-start;
   }
 
   .order-roletka.cat-emission {
@@ -864,32 +867,32 @@
     flex: 0 0 auto;
     flex-direction: column;
     overflow: visible;
-    border: 1px solid var(--c-bar-border);
-    border-radius: 9px;
-    background: rgba(4, 13, 21, 0.9);
-    box-shadow: var(--c-glow);
+    border: 0;
+    background: transparent;
     --c-runner: color-mix(in srgb, var(--c-main) 34%, transparent);
     --c-thumb: var(--c-main);
   }
 
   .order-roletka.is-open {
-    z-index: 6;
-    border-bottom-left-radius: 0;
-    border-bottom-right-radius: 0;
+    z-index: 1;
   }
 
   .order-roletka-head {
     display: flex;
     width: 100%;
-    height: 46px;
-    flex: 0 0 46px;
+    min-width: 0;
+    height: auto;
+    min-height: 46px;
+    flex: 0 0 auto;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 0 14px;
-    border: 0;
+    padding: 6px 14px;
+    border: 1px solid var(--c-bar-border);
+    border-radius: 9px;
     background: var(--c-bar-bg);
     color: var(--c-main);
+    box-shadow: var(--c-glow);
     font-size: 16px;
     font-weight: 800;
     letter-spacing: 0.15px;
@@ -897,6 +900,11 @@
     text-align: left;
     cursor: pointer;
     transition: filter 0.14s ease;
+  }
+
+  .order-roletka.is-open .order-roletka-head {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
   }
 
   .order-roletka-head:hover {
@@ -926,13 +934,15 @@
 
   .order-roletka-pill {
     display: inline-flex;
-    width: 158px;
-    height: 32px;
-    flex: 0 0 158px;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    min-height: 32px;
+    flex: 0 1 158px;
     align-items: center;
     justify-content: space-between;
     gap: 6px;
-    padding: 0 8px 0 10px;
+    padding: 4px 8px 4px 10px;
     border: 1px solid var(--c-bar-border);
     border-radius: 8px;
     background: rgba(2, 6, 10, 0.92);
@@ -1000,25 +1010,21 @@
   }
 
   .order-roletka-panel {
-    position: absolute;
-    top: calc(100% - 1px);
-    right: calc(-1px - 0.75rem);
-    left: calc(-1px - 0.75rem);
-    z-index: 5;
-    max-height: calc(100dvh - 12rem);
-    overflow: hidden;
-    border-radius: 0 0 12px 12px;
-    background-color: #040b12;
-    box-shadow: var(--c-glow);
+    position: relative;
+    z-index: auto;
+    max-height: none;
+    overflow: visible;
+    border-radius: 0 0 9px 9px;
+    background: transparent;
   }
 
   .order-roletka-body {
     position: relative;
     z-index: 1;
     overflow-x: hidden;
-    overflow-y: auto;
-    max-height: inherit;
-    margin: 0 0.75rem;
+    overflow-y: visible;
+    max-height: none;
+    margin: 0;
     padding: 5px 7px 8px;
     border: 1px solid var(--c-bar-border);
     border-top: 0;
@@ -1157,7 +1163,7 @@
   }
 
   .order-card-checkout {
-    overflow: hidden;
+    overflow-x: clip;
     border: 1px solid rgba(34, 211, 238, 0.42);
     border-top: 2px solid rgba(34, 211, 238, 0.72);
     background: linear-gradient(170deg, #091a28, #050d16);
@@ -1166,7 +1172,8 @@
 
   .order-checkout-foot {
     position: relative;
-    z-index: 1;
+    z-index: 2;
+    flex-shrink: 0;
     background-color: #030910;
   }
 
@@ -1177,6 +1184,8 @@
   }
 
   .btn-primary.order-pay-btn {
+    height: auto;
+    white-space: normal;
     border: 1px solid rgba(52, 211, 153, 0.55);
     background: linear-gradient(90deg, #0284c7, #0d9488, #10b981);
     color: #ffffff;
@@ -1954,6 +1963,30 @@
   background: rgba(217, 164, 65, 0.2);
 }
 
+/* Keeps the page from sliding sideways. clip does not turn the shell into a scroll box, so sticky headers stay attached to the viewport. */
+.portal-shell {
+  max-width: 100%;
+  overflow-x: clip;
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.order-checkout-foot {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+}
+
+.order-checkout-aside {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+@media (min-width: 1024px) {
+  .order-checkout-aside {
+    overflow: hidden;
+  }
+}
+
 /* Narrow phones only. Tablet (640px and up) and desktop keep the existing layout. */
 @media (max-width: 639px) {
   .portal-shell {
@@ -1964,6 +1997,11 @@
   .order-page {
     max-width: 100%;
     overflow-x: clip;
+  }
+
+  .order-checkout-aside {
+    overflow-x: hidden;
+    overflow-y: visible;
   }
 
   .order-hex-layer {
@@ -2075,7 +2113,8 @@
   .order-roletka-pill {
     width: auto;
     max-width: 100%;
-    height: 28px;
+    height: auto;
+    min-height: 28px;
     flex: 0 1 auto;
   }
 
@@ -2142,21 +2181,40 @@
   }
 }
 
+.order-card-file .order-file-drop {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.order-file-name {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+
 @media (min-width: 1024px) {
-  .order-file-drop {
-    padding-top: 0.75rem;
-    padding-bottom: 0.75rem;
+  .order-card-file .order-file-drop {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
   }
 
   .order-file-mark {
-    width: 2.75rem;
-    height: 2.75rem;
-    margin-bottom: 0.5rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin-bottom: 0.25rem;
   }
 
   .order-file-mark svg {
-    width: 1.35rem;
-    height: 1.35rem;
+    width: 1.15rem;
+    height: 1.15rem;
   }
 }
 
