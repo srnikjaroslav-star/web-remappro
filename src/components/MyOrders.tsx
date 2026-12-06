@@ -605,8 +605,7 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
               </tr>
             ) : visibleOrders.map((order) => {
               const vehicleYear = Number(order.year);
-              const vehiclePower = vehiclePowerLine([order.car_brand, order.car_model, order.ecu_type, vehicleYear > 0 ? String(vehicleYear) : '']);
-              const vehicleTitle = vehiclePower.text;
+              const vehicleTitle = vehiclePowerLine([order.car_brand, order.car_model, order.ecu_type, vehicleYear > 0 ? String(vehicleYear) : '']);
               const services = serviceNames(order.service_type);
               const selected = selectedId === order.id;
               const picked = selected ? 'border-primary/45 bg-[#0b2430] shadow-[inset_0_0_18px_rgba(0,242,255,0.16)]' : '';
@@ -630,14 +629,9 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
                     {order.order_number || order.id.slice(0, 8).toUpperCase()}
                   </td>
                   <td className={`${cell} overflow-hidden`}>
-                    <div className="flex min-w-0 flex-nowrap items-baseline gap-x-1.5 overflow-hidden">
-                      <p className="min-w-0 truncate whitespace-nowrap text-base font-bold leading-none text-cyan-400" title={vehicleTitle || '—'}>
-                        {vehicleTitle || '—'}
-                      </p>
-                      {vehiclePower.missingKw ? (
-                        <span className="shrink-0 whitespace-nowrap text-base font-normal leading-none text-amber-400/75">bez kW</span>
-                      ) : null}
-                    </div>
+                    <p className="truncate whitespace-nowrap text-base font-bold leading-none text-cyan-400" title={vehicleTitle || '—'}>
+                      {vehicleTitle || '—'}
+                    </p>
                   </td>
                   <td className={`${cell} truncate whitespace-nowrap text-xs leading-snug text-primary/80`} title={services || undefined}>
                     {services || <span className="text-slate-500">—</span>}

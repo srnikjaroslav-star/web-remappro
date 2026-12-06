@@ -1,9 +1,7 @@
-const kwToken = /(\d+(?:[.,]\d+)?)(\s*)kw\b/gi;
+const kwToken = /(\d+(?:[.,]\d+)?)\s*kw\b/gi;
 
 export const compactKwText = (value: string) =>
   value.replace(kwToken, (_, amount: string) => `${amount}kW`).replace(/[ \t]{2,}/g, ' ').trim();
-
-export const textHasKw = (value: string) => /(\d+(?:[.,]\d+)?)\s*kw\b/i.test(value);
 
 const dedupeKwText = (value: string) => {
   const seen = new Set<string>();
@@ -18,7 +16,22 @@ const dedupeKwText = (value: string) => {
     .trim();
 };
 
-export const vehiclePowerLine = (parts: Array<string | number | null | undefined>) => {
-  const text = dedupeKwText(compactKwText(parts.map((part) => String(part ?? '').trim()).filter(Boolean).join(' ')));
-  return { text, missingKw: text.length > 0 && !textHasKw(text) };
+export const vehiclePowerLine = (parts: Array<string | number | null | undefined>) =>
+  dedupeKwText(compactKwText(parts.map((part) => String(part ?? '').trim()).filter(Boolean).join(' ')));
+
+export const powerAmount = (value: string) =>
+  value.replace(/kw\b/gi, '').replace(/\s+/g, '').trim();
+
+export const splitEnginePower = (value: string) => {
+  const trimmed = value.trim();
+  const match = trimmed.match(/^(.*?)(?:\s+)?(\d+(?:[.,]\d+)?)\s*kw\s*$/i);
+  if (!match) return { engine: trimmed, powerKw: '' };
+  return { engine: match[1].trim(), powerKw: match[2] };
+};
+
+export const joinEnginePower = (engine: string, powerKw: string) => {
+  const content = engine.replace(kwToken, '').replace(/[ \t]{2,}/g, ' ').trim();
+  const amount = powerAmount(powerKw);
+  if (!amount) return content;
+  return [content, `${amount}kW`].filter(Boolean).join(' ');
 };
