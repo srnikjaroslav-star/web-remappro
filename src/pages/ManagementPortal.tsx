@@ -1961,8 +1961,8 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                 <col style={{ width: '8.4%' }} />
                 <col style={{ width: '17.6%' }} />
                 <col style={{ width: '4.8%' }} />
-                <col style={{ width: '11%' }} />
-                <col style={{ width: '26.7%' }} />
+                <col style={{ width: '9.8%' }} />
+                <col style={{ width: '27.9%' }} />
                 <col style={{ width: '11.8%' }} />
                 <col style={{ width: '8.7%' }} />
                 <col style={{ width: '11%' }} />
@@ -2432,12 +2432,12 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                       <h3 className="mb-1 border-b border-primary/30 pb-1 text-sm font-semibold text-primary">
                         Zákazník
                       </h3>
-                      <div className="grid grid-cols-2 gap-x-3 gap-y-1">
-                        <div>
+                      <div className="grid min-w-0 grid-cols-1 gap-y-1">
+                        <div className="min-w-0">
                           <p className="text-sm text-muted-foreground">Meno</p>
                           <p className="break-words font-medium text-foreground">{detailOrder.customer_name}</p>
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <p className="text-sm text-muted-foreground">E-mail</p>
                           <p className="break-all text-foreground">{detailOrder.customer_email}</p>
                         </div>
