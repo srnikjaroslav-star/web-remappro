@@ -1959,10 +1959,10 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
             <table className="w-full min-w-[95.25rem] table-fixed border-separate border-spacing-0 text-base">
               <colgroup>
                 <col style={{ width: '8.4%' }} />
-                <col style={{ width: '24.6%' }} />
+                <col style={{ width: '17.6%' }} />
                 <col style={{ width: '4.8%' }} />
                 <col style={{ width: '11%' }} />
-                <col style={{ width: '19.7%' }} />
+                <col style={{ width: '26.7%' }} />
                 <col style={{ width: '11.8%' }} />
                 <col style={{ width: '8.7%' }} />
                 <col style={{ width: '11%' }} />
@@ -2076,7 +2076,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                         </p>
                       </td>
                       <td className={flexCell}>
-                        <div className="flex min-w-0 items-baseline gap-x-2">
+                        <div className="flex min-w-0 flex-nowrap items-baseline gap-x-2 overflow-hidden">
                           <p className="min-w-0 truncate whitespace-nowrap text-lg font-bold leading-none text-cyan-400" title={order.customer_name}>{order.customer_name}</p>
                           <p className="min-w-0 truncate whitespace-nowrap text-xs leading-none text-white" title={order.customer_email}>{order.customer_email}</p>
                         </div>
@@ -2211,7 +2211,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                           >
                             <RotateCcw className="h-5 w-5" />
                           </button>
-                          {isAdminTestOrder(order) && (
+                          {isAdminTestOrder(order) ? (
                             <button
                               type="button"
                               onClick={(event) => {
@@ -2224,6 +2224,8 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                             >
                               <Trash2 className="h-5 w-5" />
                             </button>
+                          ) : (
+                            <span aria-hidden="true" className="inline-flex h-full min-h-8 flex-1 basis-0 border border-transparent" />
                           )}
                         </div>
                       </td>
