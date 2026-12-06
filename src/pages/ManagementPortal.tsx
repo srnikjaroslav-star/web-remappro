@@ -362,7 +362,6 @@ const downloadOrderPart = async (
   throw lastError || new Error('Súbor sa nepodarilo stiahnuť');
 };
 
-const STATUS_NOTIFY_EMAIL = 'srnik.jaroslav@gmail.com';
 const ADMIN_TEST_ACCOUNT = 'Admin Test';
 const ADMIN_SECTION_KEY = 'remappro-admin-section';
 
@@ -837,7 +836,7 @@ const ManagementPortal = () => {
     const payload = {
       orderId: order.id,
       orderNumber: orderId,
-      customerEmail: STATUS_NOTIFY_EMAIL,
+      customerEmail: (order.customer_email || '').trim(),
       customerName: order.customer_name || '',
       carBrand: order.car_brand || '',
       carModel: order.car_model || '',

@@ -145,6 +145,82 @@ const readOrderColumn = async (
   return { row: (result.data ?? null) as Record<string, unknown> | null, missing: false };
 };
 
+const STAFF_MAILBOXES = ["srnik.jaroslav@gmail.com", "info@remappro.eu"];
+
+const isStaffMailbox = (email: string) => {
+  const value = email.trim().toLowerCase();
+  if (!value) return false;
+  if (STAFF_MAILBOXES.includes(value)) return true;
+  const configured = String(Deno.env.get("ADMIN_EMAIL") ?? "").trim().toLowerCase();
+  return configured.length > 0 && value === configured;
+};
+
+const packedAddressEmail = (address: unknown) => {
+  const raw = String(address ?? "");
+  if (!raw.startsWith("rp1:")) return "";
+  try {
+    const parsed = JSON.parse(raw.slice(4)) as { email?: unknown };
+    return String(parsed?.email ?? "").trim();
+  } catch {
+    return "";
+  }
+};
+
+const readAuthEmail = async (
+  supabase: ReturnType<typeof createClient>,
+  userId: string,
+) => {
+  const id = userId.trim();
+  if (!id) return "";
+  try {
+    const { data, error } = await supabase.auth.admin.getUserById(id);
+    if (error) return "";
+    return String(data?.user?.email ?? "").trim();
+  } catch (error) {
+    console.warn("[status-email] account email lookup failed:", error);
+    return "";
+  }
+};
+
+const readProfileEmail = async (
+  supabase: ReturnType<typeof createClient>,
+  userId: string,
+) => {
+  const id = userId.trim();
+  if (!id) return "";
+  for (const column of ["id", "user_id"] as const) {
+    for (const fields of ["email, address", "address"]) {
+      const result = await supabase.from("client_profiles").select(fields).eq(column, id).maybeSingle();
+      if (result.error) {
+        if (!missingColumn(result.error)) {
+          console.warn("[status-email] profile email lookup failed:", result.error.message);
+        }
+        continue;
+      }
+      const row = result.data as { email?: unknown; address?: unknown } | null;
+      if (!row) continue;
+      const email = String(row.email ?? "").trim() || packedAddressEmail(row.address);
+      if (email) return email;
+    }
+  }
+  return "";
+};
+
+const rememberEmail = (emails: string[], email: string) => {
+  const value = email.trim();
+  if (!value || emails.some((item) => item.toLowerCase() === value.toLowerCase())) return;
+  emails.push(value);
+};
+
+const chooseCustomerRecipient = (owned: string[], requested: string) => {
+  const emails: string[] = [];
+  owned.forEach((email) => rememberEmail(emails, email));
+  const customer = emails.find((email) => !isStaffMailbox(email)) || emails[0] || "";
+  if (customer) return customer;
+  const payload = requested.trim();
+  return payload && !isStaffMailbox(payload) ? payload : "";
+};
+
 const readOrderCustomer = async (
   supabase: ReturnType<typeof createClient>,
   orderId: string,
@@ -153,13 +229,14 @@ const readOrderCustomer = async (
   if (!orderId) return empty;
 
   const owner = await readOrderColumn(supabase, orderId, "user_id");
-  const contact = await readOrderColumn(supabase, orderId, "customer_email, customer_name");
+  const emailColumn = await readOrderColumn(supabase, orderId, "customer_email");
+  const nameColumn = await readOrderColumn(supabase, orderId, "customer_name");
   const storedLanguage = await readOrderColumn(supabase, orderId, "language");
-  if (!owner.row && !contact.row && !storedLanguage.row) return empty;
+  if (!owner.row && !emailColumn.row && !nameColumn.row && !storedLanguage.row) return empty;
 
   return {
-    email: String(contact.row?.customer_email || "").trim(),
-    name: String(contact.row?.customer_name || "").trim(),
+    email: String(emailColumn.row?.customer_email || "").trim(),
+    name: String(nameColumn.row?.customer_name || "").trim(),
     language: String(storedLanguage.row?.language || "").trim(),
     userId: String(owner.row?.user_id || "").trim(),
   };
@@ -190,9 +267,10 @@ export const loadOrderMailContext = async (
   clientUserId?: string,
 ) => {
   const explicit = normalizeMailLanguage(explicitLanguage);
+  const requested = payloadEmail.trim();
   const fallback = {
     lang: (explicit === "EN" ? "EN" : "SK") as MailLanguage,
-    recipient: payloadEmail.trim(),
+    recipient: chooseCustomerRecipient([], requested),
     copyTo: "",
     customerName: payloadName.trim(),
   };
@@ -204,19 +282,38 @@ export const loadOrderMailContext = async (
   try {
     const supabase = createClient(supabaseUrl, serviceKey);
     const orderCustomer = await readOrderCustomer(supabase, orderId);
-    const requested = fallback.recipient;
-    const recipient = orderCustomer.email || requested;
-    const copyTo = orderCustomer.email && requested && orderCustomer.email.toLowerCase() !== requested.toLowerCase()
+    const lookupEmail = isStaffMailbox(requested) ? orderCustomer.email : (orderCustomer.email || requested);
+    const userIds = await collectUserIds(supabase, orderId, lookupEmail, [
+      clientUserId || "",
+      orderCustomer.userId,
+    ]);
+    let accountEmail = "";
+    let profileEmail = "";
+    for (const userId of userIds) {
+      if (!accountEmail || isStaffMailbox(accountEmail)) {
+        const authEmail = await readAuthEmail(supabase, userId);
+        if (authEmail && (!accountEmail || !isStaffMailbox(authEmail))) accountEmail = authEmail;
+      }
+      if (!profileEmail || isStaffMailbox(profileEmail)) {
+        const storedEmail = await readProfileEmail(supabase, userId);
+        if (storedEmail && (!profileEmail || !isStaffMailbox(storedEmail))) profileEmail = storedEmail;
+      }
+      if (accountEmail && !isStaffMailbox(accountEmail) && profileEmail && !isStaffMailbox(profileEmail)) break;
+    }
+    const recipient = chooseCustomerRecipient(
+      [accountEmail, profileEmail, orderCustomer.email],
+      requested,
+    );
+    const copyTo = requested
+      && recipient
+      && !isStaffMailbox(requested)
+      && requested.toLowerCase() !== recipient.toLowerCase()
       ? requested
       : "";
     const customerName = orderCustomer.name || fallback.customerName;
     const orderLanguage = normalizeMailLanguage(orderCustomer.language);
     let clientLanguage: MailLanguage | null = null;
     try {
-      const userIds = await collectUserIds(supabase, orderId, orderCustomer.email, [
-        clientUserId || "",
-        orderCustomer.userId,
-      ]);
       for (const userId of userIds) {
         const stored = await readLanguage(supabase, userId);
         if (stored === "EN") {
@@ -226,7 +323,7 @@ export const loadOrderMailContext = async (
         if (stored === "SK") clientLanguage = clientLanguage || "SK";
       }
       if (clientLanguage !== "EN") {
-        const byEmail = await readLanguageByEmail(supabase, orderCustomer.email);
+        const byEmail = await readLanguageByEmail(supabase, orderCustomer.email || recipient);
         if (byEmail === "EN") clientLanguage = "EN";
         else if (byEmail) clientLanguage = clientLanguage || byEmail;
       }
