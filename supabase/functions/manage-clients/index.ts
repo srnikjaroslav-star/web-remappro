@@ -31,6 +31,17 @@ const realLabel = (value: unknown) => {
   return text;
 };
 
+const packedProfile = (address: unknown) => {
+  const raw = String(address ?? "");
+  if (!raw.startsWith("rp1:")) return {} as Record<string, unknown>;
+  try {
+    const parsed = JSON.parse(raw.slice(4));
+    return parsed && typeof parsed === "object" ? parsed as Record<string, unknown> : {};
+  } catch {
+    return {};
+  }
+};
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 200, headers: corsHeaders });
@@ -61,7 +72,7 @@ Deno.serve(async (req) => {
       const users: { id: string; email?: string; created_at?: string; user_metadata?: Record<string, unknown> }[] = [];
       for (let page = 1; page <= 10; page += 1) {
         const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
-        if (error) return json({ ok: false, code: "SERVER" }, 500);
+        if (error) break;
         users.push(...data.users);
         if (data.users.length < 200) break;
       }
@@ -71,44 +82,37 @@ Deno.serve(async (req) => {
         .select("user_id, balance");
       if (accountError) return json({ ok: false, code: "SERVER" }, 500);
 
+      const { data: profiles, error: profileError } = await admin
+        .from("client_profiles")
+        .select("id, company_name, address");
+      if (profileError) return json({ ok: false, code: "SERVER" }, 500);
+
       const balances = new Map(
         (accounts ?? []).map((account) => [account.user_id as string, Number(account.balance)]),
       );
+      const usersById = new Map(users.map((user) => [user.id, user]));
 
-      const withCompany = await admin
-        .from("client_profiles")
-        .select("user_id, first_name, last_name, company_name");
-      const profileResult = withCompany.error
-        ? await admin.from("client_profiles").select("user_id, first_name, last_name")
-        : withCompany;
-      if (profileResult.error) return json({ ok: false, code: "SERVER" }, 500);
-      const profileNames = new Map(
-        (profileResult.data ?? []).map((profile) => {
-          const row = profile as { user_id?: string; first_name?: string; last_name?: string; company_name?: string };
-          const person = [row.first_name, row.last_name].map((part) => realLabel(part)).filter(Boolean).join(" ");
-          const company = realLabel(row.company_name);
-          return [String(row.user_id ?? ""), { person, company }] as const;
-        }),
-      );
-
-      const clients = users
-        .map((user) => {
-          const meta = user.user_metadata ?? {};
-          const storedProfile = profileNames.get(user.id);
+      const clients = (profiles ?? [])
+        .map((profile) => {
+          const row = profile as { id?: string; company_name?: string; address?: string };
+          const id = String(row.id ?? "");
+          const user = usersById.get(id);
+          const meta = user?.user_metadata ?? {};
+          const packed = packedProfile(row.address);
+          const packedPerson = [packed.firstName, packed.lastName].map((part) => realLabel(part)).filter(Boolean).join(" ");
           const metaPerson = [meta.first_name, meta.last_name].map((part) => realLabel(part)).filter(Boolean).join(" ")
             || realLabel(meta.full_name || meta.name);
-          const metaCompany = realLabel(meta.company || meta.company_name || meta.firma);
-          const person = storedProfile?.person || metaPerson;
-          const company = storedProfile?.company || metaCompany;
+          const company = realLabel(row.company_name) || realLabel(meta.company || meta.company_name || meta.firma);
           return {
-            id: user.id,
-            email: user.email ?? "",
-            name: person,
+            id,
+            email: String(user?.email ?? packed.email ?? "").trim(),
+            name: packedPerson || metaPerson,
             company,
-            balance: balances.get(user.id) ?? 0,
-            createdAt: user.created_at ?? null,
+            balance: balances.get(id) ?? 0,
+            createdAt: user?.created_at ?? null,
           };
         })
+        .filter((client) => /^[0-9a-f-]{36}$/i.test(client.id))
         .sort((a, b) => a.email.localeCompare(b.email, "sk"));
 
       return json({ ok: true, clients });
