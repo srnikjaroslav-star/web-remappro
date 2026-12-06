@@ -1960,10 +1960,10 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
             <table className="w-full min-w-[95.25rem] table-fixed border-separate border-spacing-0 text-base">
               <colgroup>
                 <col style={{ width: '8.4%' }} />
-                <col style={{ width: '18.7%' }} />
+                <col style={{ width: '21%' }} />
                 <col style={{ width: '4.8%' }} />
                 <col style={{ width: '9.8%' }} />
-                <col style={{ width: '26.8%' }} />
+                <col style={{ width: '24.5%' }} />
                 <col style={{ width: '11.8%' }} />
                 <col style={{ width: '8.7%' }} />
                 <col style={{ width: '11%' }} />
@@ -2077,10 +2077,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                         </p>
                       </td>
                       <td className={flexCell}>
-                        <div className="flex min-w-0 flex-nowrap items-baseline gap-x-2 overflow-hidden">
-                          <p className="min-w-0 truncate whitespace-nowrap text-lg font-bold leading-none text-cyan-400" title={order.customer_name}>{order.customer_name}</p>
-                          <p className="min-w-0 truncate whitespace-nowrap text-xs leading-none text-white" title={order.customer_email}>{order.customer_email}</p>
-                        </div>
+                        <p className="truncate whitespace-nowrap text-lg font-bold leading-none text-cyan-400" title={order.customer_name}>{order.customer_name}</p>
                       </td>
                       <td className={`overflow-hidden whitespace-nowrap border-r border-slate-800/60 px-1 py-1 text-center align-middle ${pinBg}`}>
                         <p className={`whitespace-nowrap text-xl font-bold leading-none tabular-nums ${
