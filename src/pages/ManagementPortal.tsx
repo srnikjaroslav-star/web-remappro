@@ -29,7 +29,7 @@ import { statusAfterResultDelivery } from '@/lib/orderStatus';
 import { Order, ActivityLog } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { SERVICES } from '@/data/services';
-import { loadBillingByUserId, loadClientBilling, orderDisplayName, refundOrderCredits, restoreClientCredits, settleClientCredits } from '@/lib/clientProfile';
+import { loadBillingByUserId, loadClientBilling, loadClientLabels, orderDisplayName, refundOrderCredits, restoreClientCredits, settleClientCredits } from '@/lib/clientProfile';
 import { downloadOrderCreditNote } from '@/lib/accountingDocument';
 import { generateCreditNotePdf } from '@/utils/invoiceGenerator';
 import { loadServiceCatalog, lookupServiceName } from '@/lib/serviceCatalog';
@@ -577,7 +577,6 @@ const ManagementPortal = () => {
   const [deletingOrder, setDeletingOrder] = useState(false);
   const [issuingCreditId, setIssuingCreditId] = useState<string | null>(null);
   const pendingCreditNotes = useRef(new Map<string, { credit_note_number: string; credit_note_pdf: string }>());
-  const orderOwnerRef = useRef<{ id: string; name: string; email: string }>({ id: '', name: '', email: '' });
   const ordersBusy = useRef(false);
   const ordersSeen = useRef(adminSnapshot !== null);
 
@@ -695,23 +694,26 @@ const ManagementPortal = () => {
       const listBase = 'id, user_id, created_at, vehicle_brand, vehicle_model, vehicle_year, engine, ecu, fuel, services, total_price, status, note';
       const listWithConsent = `${listBase}, legal_consent, legal_consent_at, emission_offroad_consent, emission_offroad_consent_at, consent_summary`;
       const listWithLanguage = `${listWithConsent}, language`;
-      const loadOrderList = (columns: string) => {
-        let query = supabase.from('orders').select(columns).order('created_at', { ascending: false });
-        if (user.id) query = query.eq('user_id', user.id);
-        return query;
-      };
+      const loadOrderList = (columns: string) => (
+        supabase.from('orders').select(columns).order('created_at', { ascending: false })
+      );
       const listedWithLanguage = await loadOrderList(listWithLanguage);
       const listedWithConsent = listedWithLanguage.error ? await loadOrderList(listWithConsent) : listedWithLanguage;
       const listed = listedWithConsent.error ? await loadOrderList(listBase) : listedWithConsent;
       const billing = await loadClientBilling(user);
       if (listed.error) throw listed.error;
-      const owner = {
-        id: user.id || '',
-        name: billing ? orderDisplayName(billing) : '',
-        email: billing?.email?.trim() || user.email || '',
-      };
-      orderOwnerRef.current = owner;
+      const labels = await loadClientLabels();
+      const selfName = billing ? orderDisplayName(billing) : '';
+      const selfEmail = billing?.email?.trim() || user.email || '';
       const next = ((listed.data || []) as StoredOrderRow[]).map((row) => {
+        const clientId = String(row.user_id || '').trim();
+        const label = labels.get(clientId);
+        const owner = clientId
+          ? {
+              name: label?.name || (clientId === user.id ? selfName : ''),
+              email: label?.email || (clientId === user.id ? selfEmail : ''),
+            }
+          : { name: '', email: '' };
         const order = normalizeOrder({
           ...row,
           file_url: 'stored',
@@ -765,7 +767,7 @@ const ManagementPortal = () => {
         },
         (payload) => {
           const row = payload.new as StoredOrderRow | undefined;
-          if (payload.eventType === 'INSERT' && (!row?.user_id || row.user_id === orderOwnerRef.current.id)) {
+          if (payload.eventType === 'INSERT' && row?.id) {
             toast.info('New order received!');
           }
           refresh();
@@ -922,9 +924,7 @@ const ManagementPortal = () => {
       const { data: { session } } = await supabase.auth.getSession();
       const user = session?.user;
       if (!user) return;
-      let request = supabase.from('orders').select('total_price, status, created_at');
-      if (user?.id) request = request.eq('user_id', user.id);
-      const result = await request;
+      const result = await supabase.from('orders').select('total_price, status, created_at');
       const ordersData = result.data || [];
       const error = result.error;
 
