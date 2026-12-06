@@ -2655,6 +2655,15 @@
     min-height: 44px;
   }
 
+  .admin-invoices .admin-invoice-frame .invoice-action-row {
+    min-height: 50px;
+  }
+
+  .admin-invoices .admin-invoice-frame .invoice-action-reserve {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
   .admin-portal .admin-hours h2 {
     height: auto;
     font-size: 1.15rem;
