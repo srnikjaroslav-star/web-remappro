@@ -340,7 +340,7 @@ const AdminServices = () => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="new-service-title"
-            className="w-full max-w-md rounded-xl border border-primary/40 bg-[#070d16] p-4 shadow-[0_0_30px_rgba(0,242,255,0.22)]"
+            className="admin-sheet-dialog w-full max-w-md rounded-xl border border-primary/40 bg-[#070d16] p-4 shadow-[0_0_30px_rgba(0,242,255,0.22)]"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-3 flex items-center justify-between gap-3">
@@ -384,7 +384,7 @@ const AdminServices = () => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="edit-service-title"
-            className="w-full max-w-md rounded-xl border border-primary/40 bg-[#070d16] p-4 shadow-[0_0_30px_rgba(0,242,255,0.22)]"
+            className="admin-sheet-dialog w-full max-w-md rounded-xl border border-primary/40 bg-[#070d16] p-4 shadow-[0_0_30px_rgba(0,242,255,0.22)]"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-3 flex items-center justify-between gap-3">
@@ -423,7 +423,7 @@ const AdminServices = () => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-service-title"
-            className="w-full max-w-md rounded-xl border border-primary/40 bg-[#070d16] p-4 shadow-[0_0_30px_rgba(0,242,255,0.22)]"
+            className="admin-sheet-dialog w-full max-w-md rounded-xl border border-primary/40 bg-[#070d16] p-4 shadow-[0_0_30px_rgba(0,242,255,0.22)]"
             onClick={(event) => event.stopPropagation()}
           >
             <h2 id="delete-service-title" className="text-sm font-bold uppercase tracking-[0.14em] text-primary">Zmazať službu</h2>
@@ -445,7 +445,7 @@ const AdminServices = () => {
       )}
 
       <div className="h-fit w-full shrink-0 rounded-xl border border-primary/20 bg-background/40 shadow-[0_0_30px_rgba(59,130,246,0.15)] backdrop-blur-xl">
-        <div className="flex items-center justify-end gap-3 border-b border-primary/30 bg-[#0a192f] py-2.5 pl-4 pr-4">
+        <div className="admin-services-toolbar flex items-center justify-end gap-3 border-b border-primary/30 bg-[#0a192f] py-2.5 pl-4 pr-4">
           <button type="button" onClick={() => setCreating(true)} className="inline-flex h-[42px] shrink-0 items-center gap-2 rounded-md border border-primary/70 bg-primary/15 px-4 text-sm font-bold uppercase tracking-wide text-primary shadow-[0_0_16px_rgba(0,242,255,0.28)] transition-colors hover:bg-primary/25">
             <Plus className="h-4 w-4" />
             Pridať službu
@@ -556,7 +556,7 @@ const AdminServices = () => {
             ) : null}
           </div>
         </div>
-        <div className="max-h-[calc(100vh-18.5rem)] overflow-auto">
+        <div className="admin-services-scroll max-h-[calc(100vh-18.5rem)] overflow-auto">
           <table className="w-full border-collapse text-base">
             <thead>
               <tr className="border-b border-primary/30 bg-[#0a192f] shadow-md">

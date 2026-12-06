@@ -1719,16 +1719,16 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
         accept=".bin,.ori,.mod,.ecu"
       />
 
-      <div className="max-w-[1600px] mx-auto w-full min-w-0 px-4 flex flex-col min-h-screen">
+      <div className="admin-portal mx-auto flex min-h-screen w-full min-w-0 max-w-[1600px] flex-col px-4">
       {/* Header */}
       <header className="sticky top-0 z-50 w-full border-b border-primary/25">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-background/80 backdrop-blur-sm" />
-        <div className="relative py-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-6 shrink-0">
+        <div className="admin-header relative flex items-center justify-between gap-3 py-3">
+          <div className="admin-header-brand flex shrink-0 items-center gap-6">
             <NavLogo />
             <SystemStatus showModeLabel />
           </div>
-          <div className="flex flex-nowrap items-center justify-end gap-3">
+          <div className="admin-header-actions flex flex-nowrap items-center justify-end gap-3">
             <button
               onClick={cycleStatusMode}
               disabled={statusLoading}
@@ -1755,7 +1755,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
       </header>
 
       <div className="w-full flex-grow pt-3">
-        <div className="mb-3 inline-flex flex-wrap items-end rounded-lg border border-transparent bg-transparent p-0.5 text-base font-semibold">
+        <div className="admin-nav mb-3 inline-flex flex-wrap items-end rounded-lg border border-transparent bg-transparent p-0.5 text-base font-semibold">
           <button
             type="button"
             onClick={() => setSection('orders')}
@@ -1824,7 +1824,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
         </div>
         <div hidden={section !== 'orders'}>
         <>
-        <div className="mb-3 grid w-full grid-cols-6 gap-2">
+        <div className="admin-stats mb-3 grid w-full grid-cols-6 gap-2">
           <div className="min-w-0 rounded-none border-t-4 border-t-white bg-[#0f172a] px-2.5 py-2 shadow-[inset_0_0_28px_rgba(255,255,255,0.2)]">
             <p className="truncate text-xs font-extrabold uppercase tracking-wide text-white">Celkové tržby</p>
             <p className="mt-1 whitespace-nowrap text-lg font-black leading-none tabular-nums text-cyan-400">
@@ -1865,8 +1865,8 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
 
         {/* Orders Table */}
         <div className="h-fit w-full min-w-0 shrink-0 rounded-xl bg-background/40 backdrop-blur-xl border border-primary/20 shadow-[0_0_30px_rgba(59,130,246,0.15)]">
-          <div className="flex items-center justify-end gap-3 border-b border-primary/30 bg-[#0a192f] py-2.5 pl-4 pr-4">
-            <div className="relative w-72 shrink-0">
+          <div className="admin-orders-toolbar flex items-center justify-end gap-3 border-b border-primary/30 bg-[#0a192f] py-2.5 pl-4 pr-4">
+            <div className="admin-orders-search relative w-72 shrink-0">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" />
               <input
                 type="text"
@@ -1878,7 +1878,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
             </div>
             <div
               ref={statusMenuRef}
-              className={`relative w-40 shrink-0 ${statusMenuOpen ? 'z-30' : ''}`}
+              className={`admin-orders-status relative w-40 shrink-0 ${statusMenuOpen ? 'z-30' : ''}`}
               onFocusOut={(event) => {
                 const next = event.relatedTarget;
                 if (next instanceof Node && statusMenuRef.current?.contains(next)) return;
@@ -1956,7 +1956,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
               ) : null}
             </div>
           </div>
-          <div className="max-h-[calc(100vh-23.25rem)] overflow-auto">
+          <div className="admin-orders-scroll max-h-[calc(100vh-23.25rem)] overflow-auto">
             <table className="w-full min-w-[95.25rem] table-fixed border-separate border-spacing-0 text-base">
               <colgroup>
                 <col style={{ width: '8.4%' }} />

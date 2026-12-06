@@ -319,7 +319,7 @@ const OpeningHours = () => {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="admin-hours space-y-3">
       <div className={`${panelClass} p-4`}>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="h-11">

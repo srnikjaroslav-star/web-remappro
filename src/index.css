@@ -2434,3 +2434,272 @@
   background: linear-gradient(180deg, #22d3ee, #0284c7);
   border-radius: 999px;
 }
+
+/* Phones only. From 640px upward the admin portal keeps its desktop layout. */
+@media (max-width: 639px) {
+  .admin-portal {
+    max-width: 100%;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  .admin-portal > header,
+  .admin-portal > div,
+  .admin-portal > div > div,
+  .admin-portal .admin-clients,
+  .admin-portal .admin-hours,
+  .admin-portal .admin-invoices {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .admin-portal .admin-header {
+    flex-wrap: wrap;
+    align-items: stretch;
+    row-gap: 0.625rem;
+  }
+
+  .admin-portal .admin-header-brand {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+  }
+
+  .admin-portal .admin-header-brand a > span:last-child {
+    font-size: 1.15rem;
+  }
+
+  .admin-portal .admin-header-actions {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .admin-portal .admin-header-actions > button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    height: auto;
+    justify-content: center;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+    font-size: 0.8125rem;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .admin-portal .admin-nav {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.375rem;
+  }
+
+  .admin-portal .admin-nav > button:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .admin-portal .admin-nav > button {
+    width: 100%;
+    min-height: 44px;
+    height: auto;
+    justify-content: center;
+    padding: 0.4rem 0.5rem;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .admin-portal .admin-nav > button::after {
+    display: none;
+  }
+
+  .admin-portal .admin-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-portal .admin-stats p {
+    overflow: visible;
+    text-overflow: unset;
+    white-space: normal;
+  }
+
+  .admin-portal .admin-orders-toolbar,
+  .admin-portal .admin-clients-toolbar,
+  .admin-portal .admin-services-toolbar {
+    flex-wrap: wrap;
+    align-items: stretch;
+    justify-content: stretch;
+    row-gap: 0.5rem;
+  }
+
+  .admin-portal .admin-orders-search,
+  .admin-portal .admin-orders-status,
+  .admin-portal .admin-clients-toolbar > .relative,
+  .admin-portal .admin-services-toolbar > button,
+  .admin-portal .admin-services-toolbar > .relative,
+  .admin-portal .admin-services-toolbar > span,
+  .admin-portal .admin-services-toolbar > div {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .admin-portal .admin-orders-toolbar input,
+  .admin-portal .admin-orders-toolbar button,
+  .admin-portal .admin-clients-toolbar input,
+  .admin-portal .admin-services-toolbar input {
+    min-height: 44px;
+  }
+
+  .admin-portal .admin-clients-toolbar > div:first-child {
+    display: grid;
+    width: 100%;
+    height: auto;
+    margin-right: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .admin-portal .admin-clients-toolbar > div:first-child > div {
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    min-height: 44px;
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 0.15rem;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+    white-space: normal;
+  }
+
+  .admin-portal .admin-services-toolbar button,
+  .admin-portal .admin-services-toolbar > span {
+    height: auto;
+    min-height: 44px;
+    white-space: normal;
+  }
+
+  .admin-portal .admin-services-toolbar span.invisible {
+    display: none;
+  }
+
+  .admin-portal .services-category-menu {
+    left: 0;
+    right: 0;
+    max-width: 100%;
+  }
+
+  .admin-portal .services-category-menu button {
+    white-space: normal;
+  }
+
+  .admin-portal .admin-orders-scroll,
+  .admin-portal .admin-clients-scroll,
+  .admin-portal .admin-services-scroll,
+  .admin-invoices .admin-invoice-frame {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .admin-portal .admin-clients-scroll table {
+    width: max-content;
+    min-width: max-content;
+    grid-template-columns: minmax(220px, max-content) max-content max-content 11.5rem max-content 20.25rem;
+  }
+
+  .admin-portal .admin-clients-scroll button,
+  .admin-portal .admin-services-scroll button,
+  .admin-portal .admin-orders-scroll td:last-child,
+  .admin-portal .admin-orders-scroll td:last-child > div {
+    height: auto;
+    min-height: 44px;
+  }
+
+  .admin-portal .admin-services-scroll table {
+    min-width: 46rem;
+  }
+
+  .admin-portal .admin-services-scroll th,
+  .admin-portal .admin-services-scroll td {
+    position: static;
+  }
+
+  .admin-portal .admin-services-scroll td:last-child > div {
+    height: auto;
+  }
+
+  .admin-invoices .admin-invoice-frame > .shrink-0,
+  .admin-invoices .admin-invoice-frame .invoice-doc-scroll {
+    width: 52rem;
+    min-width: 52rem;
+  }
+
+  .admin-invoices .admin-invoice-frame .grid {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .admin-invoices .admin-invoice-frame .invoice-doc-scroll {
+    overflow-x: hidden;
+  }
+
+  .admin-invoices .admin-invoice-frame button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .admin-portal .admin-hours h2 {
+    height: auto;
+    font-size: 1.15rem;
+    line-height: 1.2;
+    letter-spacing: 0.04em;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-portal .admin-hours .h-11 {
+    height: auto;
+  }
+
+  .admin-portal .admin-hours .overflow-x-auto {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .admin-portal .admin-hours table {
+    min-width: 36rem;
+  }
+
+  .admin-portal .admin-hours button {
+    min-height: 44px;
+  }
+
+  .admin-credit-dialog,
+  .admin-sheet-dialog {
+    max-width: calc(100vw - 2rem);
+  }
+
+  .admin-credit-dialog h2,
+  .admin-sheet-dialog h2 {
+    font-size: 1.25rem;
+    line-height: 1.2;
+    letter-spacing: 0.06em;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-credit-dialog .mt-3,
+  .admin-sheet-dialog .mt-3 {
+    flex-wrap: wrap;
+  }
+
+  .admin-credit-dialog button,
+  .admin-sheet-dialog button {
+    min-height: 44px;
+  }
+}

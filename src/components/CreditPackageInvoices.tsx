@@ -460,7 +460,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
   }, [loading, visible.length, scope]);
 
   return (
-    <section className={`rounded-xl border border-primary/45 bg-[#050910] p-3 shadow-[0_0_28px_rgba(0,242,255,0.14)] ${scope === 'client' ? 'flex min-h-0 flex-1 flex-col' : ''}`}>
+    <section className={`rounded-xl border border-primary/45 bg-[#050910] p-3 shadow-[0_0_28px_rgba(0,242,255,0.14)] ${scope === 'admin' ? 'admin-invoices' : ''} ${scope === 'client' ? 'flex min-h-0 flex-1 flex-col' : ''}`}>
       <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <h2 className={`text-sm font-bold uppercase tracking-[0.12em] ${scope === 'client' ? 'border-b border-[#22d3ee] pb-1 text-[#22d3ee]' : 'text-[#5eead4]'}`}>{t('packageInvoicesTitle')}</h2>
         {headerAction ? (
@@ -504,7 +504,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
       ) : visible.length === 0 ? (
         <p className="mt-3 text-sm text-slate-400">{t('packageInvoicesEmpty')}</p>
       ) : (
-        <div className={`mt-3 flex min-h-0 flex-col ${scope === 'client' ? 'flex-1' : ''}`} role="table">
+        <div className={`admin-invoice-frame mt-3 flex min-h-0 flex-col ${scope === 'client' ? 'flex-1' : ''}`} role="table">
           <div className="shrink-0" style={{ paddingRight: scrollbarWidth }}>
             <div className="grid" style={gridStyle} role="row">
               <div className={headCell} role="columnheader">{t('packageInvoiceNumber')}</div>
