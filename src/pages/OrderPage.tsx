@@ -1559,7 +1559,7 @@ const OrderPage = () => {
                       type="text"
                       value={vehicle.engine}
                       onChange={(event) => setVehicleField('engine', event.target.value)}
-                      placeholder="2.0 TDI 110 kW"
+                      placeholder="1.0i 88 kW"
                       className={fieldClass(isFilled(vehicle.engine), Boolean(errors.engine))}
                     />
                     <p className="mt-1 min-h-4 text-xs text-red-400">{errors.engine ? t(errors.engine) : '\u00a0'}</p>
