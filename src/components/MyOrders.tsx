@@ -4,6 +4,7 @@ import { Download, FileText, Search, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { formatCreditUnits } from '@/lib/creditUnits';
+import { vehiclePowerLine } from '@/lib/vehiclePower';
 import type { TranslationKey } from '@/i18n/translations';
 import { SERVICES } from '@/data/services';
 import { loadServiceCatalog, lookupServiceName } from '@/lib/serviceCatalog';
@@ -603,10 +604,9 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
                 <td colSpan={7} className="py-12 text-center text-muted-foreground">{t('myOrdersNoMatch')}</td>
               </tr>
             ) : visibleOrders.map((order) => {
-              const vehicleName = [order.car_brand, order.car_model].map((part) => String(part ?? '').trim()).filter(Boolean).join(' ');
               const vehicleYear = Number(order.year);
-              const vehicleMeta = [order.ecu_type, vehicleYear > 0 ? String(vehicleYear) : ''].map((part) => String(part ?? '').trim()).filter(Boolean).join(' ');
-              const vehicleTitle = [vehicleName, vehicleMeta].filter(Boolean).join(' ');
+              const vehiclePower = vehiclePowerLine([order.car_brand, order.car_model, order.ecu_type, vehicleYear > 0 ? String(vehicleYear) : '']);
+              const vehicleTitle = vehiclePower.text;
               const services = serviceNames(order.service_type);
               const selected = selectedId === order.id;
               const picked = selected ? 'border-primary/45 bg-[#0b2430] shadow-[inset_0_0_18px_rgba(0,242,255,0.16)]' : '';
@@ -630,9 +630,14 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
                     {order.order_number || order.id.slice(0, 8).toUpperCase()}
                   </td>
                   <td className={`${cell} overflow-hidden`}>
-                    <p className="truncate whitespace-nowrap text-base font-bold leading-none text-cyan-400" title={vehicleTitle || '—'}>
-                      {vehicleTitle || '—'}
-                    </p>
+                    <div className="flex min-w-0 flex-nowrap items-baseline gap-x-1.5 overflow-hidden">
+                      <p className="min-w-0 truncate whitespace-nowrap text-base font-bold leading-none text-cyan-400" title={vehicleTitle || '—'}>
+                        {vehicleTitle || '—'}
+                      </p>
+                      {vehiclePower.missingKw ? (
+                        <span className="shrink-0 whitespace-nowrap text-base font-normal leading-none text-amber-400/75">bez kW</span>
+                      ) : null}
+                    </div>
                   </td>
                   <td className={`${cell} truncate whitespace-nowrap text-xs leading-snug text-primary/80`} title={services || undefined}>
                     {services || <span className="text-slate-500">—</span>}
