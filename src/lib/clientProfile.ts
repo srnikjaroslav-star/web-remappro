@@ -1,5 +1,5 @@
 import type { User } from '@supabase/supabase-js';
-import { companyFromMetadata, joinProfileName, metadataProfileName, realProfileLabel, splitProfileName } from '@/lib/profileName';
+import { clientRecordName, companyFromMetadata, joinProfileName, metadataProfileName, realProfileLabel, splitProfileName } from '@/lib/profileName';
 import { supabase } from '@/lib/supabase';
 
 export type ClientBilling = {
@@ -470,6 +470,25 @@ export const loadPortalActivityByClient = async (clients: Array<{ id: string; em
     result.set(client.id, (email && byEmail.get(email)) || byId.get(client.id) || { visits: 0, lastVisit: null });
   }
   return result;
+};
+
+export const loadClientLabels = async () => {
+  const labels = new Map<string, { name: string; email: string }>();
+  const profiles = await supabase.from('client_profiles').select(COMPACT_COLUMNS);
+  if (profiles.error || !Array.isArray(profiles.data)) return labels;
+  for (const row of profiles.data as Record<string, unknown>[]) {
+    const id = text(row.id);
+    if (!id) continue;
+    const billing = compactToBilling(row, '');
+    labels.set(id, {
+      name: clientRecordName({
+        name: joinProfileName(billing.firstName, billing.lastName),
+        company: billing.company,
+      }),
+      email: billing.email,
+    });
+  }
+  return labels;
 };
 
 export const loadBillingByUserId = async (userId: string, fallbackEmail = '') => {
