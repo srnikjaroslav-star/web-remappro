@@ -2003,8 +2003,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                     const fileReady = Boolean(preparedClientFiles[order.id]);
                     const sendLocked = returnedCredit(order) || !fileReady || (order.status !== 'pending' && order.status !== 'processing');
                     const vehicleYear = Number(order.year);
-                    const vehiclePower = vehiclePowerLine([order.car_brand, order.car_model, order.ecu_type, vehicleYear > 0 ? String(vehicleYear) : '']);
-                    const vehicle = vehiclePower.text;
+                    const vehicle = vehiclePowerLine([order.car_brand, order.car_model, order.ecu_type, vehicleYear > 0 ? String(vehicleYear) : '']);
                     const documents: { number: string; href: string; title: string }[] = [];
                     if (order.invoice_number) {
                       documents.push({ number: order.invoice_number, href: order.invoice_url || '', title: order.invoice_url ? 'Stiahnuť uloženú faktúru' : 'Faktúra nie je uložená' });
@@ -2056,12 +2055,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                         </div>
                       </td>
                       <td className={flexCell}>
-                        <div className="flex min-w-0 flex-nowrap items-baseline gap-x-1.5 overflow-hidden">
-                          <p className="min-w-0 truncate text-base font-bold leading-none text-cyan-400" title={vehicle || '—'}>{vehicle || '—'}</p>
-                          {vehiclePower.missingKw ? (
-                            <span className="shrink-0 whitespace-nowrap text-base font-normal leading-none text-amber-400/75">bez kW</span>
-                          ) : null}
-                        </div>
+                        <p className="truncate text-base font-bold leading-none text-cyan-400" title={vehicle || '—'}>{vehicle || '—'}</p>
                       </td>
                       <td className={`overflow-hidden border-r border-slate-800/60 px-1 py-1 text-center align-middle ${picked}`}>
                         {order.checksum_crc?.trim() ? (

@@ -23,6 +23,7 @@ import {
 } from '@/lib/serviceCatalog';
 import { emptyBilling, loadClientBilling, orderDisplayName, readCreditBalance, releasePortalVisit, saveClientBilling, trackPortalAuth, type ClientBilling } from '@/lib/clientProfile';
 import { uploadOrderFile } from '@/lib/ecuFile';
+import { joinEnginePower, powerAmount, splitEnginePower } from '@/lib/vehiclePower';
 import {
   isLegacyStage1,
   isStageDropdownService,
@@ -80,6 +81,7 @@ interface VehicleData {
   brand: string;
   model: string;
   engine: string;
+  powerKw: string;
   fuelType: string;
   year: number;
   ecuType: string;
@@ -89,6 +91,7 @@ interface FieldErrors {
   brand?: TranslationKey;
   model?: TranslationKey;
   engine?: TranslationKey;
+  powerKw?: TranslationKey;
   ecuType?: TranslationKey;
   year?: TranslationKey;
   fuelType?: TranslationKey;
@@ -165,6 +168,7 @@ const EMPTY_VEHICLE: VehicleData = {
   brand: '',
   model: '',
   engine: '',
+  powerKw: '',
   fuelType: '',
   year: 0,
   ecuType: '',
@@ -188,10 +192,13 @@ const vehicleFromDraft = (value: unknown): VehicleData => {
   if (!value || typeof value !== 'object') return { ...EMPTY_VEHICLE };
   const source = value as Record<string, unknown>;
   const year = typeof source.year === 'number' && Number.isFinite(source.year) ? source.year : 0;
+  const storedEngine = typeof source.engine === 'string' ? source.engine : '';
+  const legacy = typeof source.powerKw === 'string' ? null : splitEnginePower(storedEngine);
   return {
     brand: typeof source.brand === 'string' ? source.brand : '',
     model: typeof source.model === 'string' ? source.model : '',
-    engine: typeof source.engine === 'string' ? source.engine : '',
+    engine: legacy ? legacy.engine : storedEngine,
+    powerKw: typeof source.powerKw === 'string' ? source.powerKw : legacy?.powerKw ?? '',
     fuelType: typeof source.fuelType === 'string' ? source.fuelType : '',
     year,
     ecuType: typeof source.ecuType === 'string' ? source.ecuType : '',
@@ -249,6 +256,7 @@ const isBlankDraft = (draft: OrderDraft) => {
     !vehicle.brand.trim() &&
     !vehicle.model.trim() &&
     !vehicle.engine.trim() &&
+    !vehicle.powerKw.trim() &&
     !vehicle.ecuType.trim() &&
     !vehicle.fuelType.trim() &&
     !(vehicle.year > 0) &&
@@ -1017,6 +1025,7 @@ const OrderPage = () => {
     if (!vehicle.brand.trim()) next.brand = 'errorBrand';
     if (!vehicle.model.trim()) next.model = 'errorModel';
     if (!vehicle.engine.trim()) next.engine = 'errorEngine';
+    if (!/^\d+(?:[.,]\d+)?$/.test(powerAmount(vehicle.powerKw))) next.powerKw = 'errorEnginePower';
     if (!vehicle.ecuType.trim()) next.ecuType = 'errorEcu';
     if (!vehicle.year || vehicle.year < 1900 || vehicle.year > 2100) next.year = 'errorYear';
     if (vehicle.fuelType !== 'Diesel' && vehicle.fuelType !== 'Petrol') next.fuelType = 'errorFuel';
@@ -1033,7 +1042,8 @@ const OrderPage = () => {
     return next;
   };
 
-  const composedNote = [vehicle.engine.trim() ? `Motor: ${vehicle.engine.trim()}` : '', customerNote.trim()]
+  const storedEngine = joinEnginePower(vehicle.engine, vehicle.powerKw);
+  const composedNote = [storedEngine ? `Motor: ${storedEngine}` : '', customerNote.trim()]
     .filter(Boolean)
     .join('\n');
 
@@ -1551,19 +1561,33 @@ const OrderPage = () => {
                     <p className="mt-1 min-h-4 text-xs text-red-400">{errors.model ? t(errors.model) : '\u00a0'}</p>
                   </label>
 
-                  <label className="block">
-                    <span className="mb-1 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                      <Gauge className="h-3.5 w-3.5" /> {t('engine')}
-                    </span>
-                    <input
-                      type="text"
-                      value={vehicle.engine}
-                      onChange={(event) => setVehicleField('engine', event.target.value)}
-                      placeholder="1.0i 88 kW"
-                      className={fieldClass(isFilled(vehicle.engine), Boolean(errors.engine))}
-                    />
-                    <p className="mt-1 min-h-4 text-xs text-red-400">{errors.engine ? t(errors.engine) : '\u00a0'}</p>
-                  </label>
+                  <div className="grid min-w-0 grid-cols-2 gap-x-3">
+                    <label className="block min-w-0">
+                      <span className="mb-1 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                        <Gauge className="h-3.5 w-3.5 shrink-0" /> {t('engine')}
+                      </span>
+                      <input
+                        type="text"
+                        value={vehicle.engine}
+                        onChange={(event) => setVehicleField('engine', event.target.value)}
+                        placeholder="1.0i"
+                        className={fieldClass(isFilled(vehicle.engine), Boolean(errors.engine))}
+                      />
+                      <p className="mt-1 min-h-4 text-xs text-red-400">{errors.engine ? t(errors.engine) : '\u00a0'}</p>
+                    </label>
+                    <label className="block min-w-0">
+                      <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{t('enginePower')}</span>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={vehicle.powerKw}
+                        onChange={(event) => setVehicleField('powerKw', event.target.value)}
+                        placeholder="88"
+                        className={fieldClass(isFilled(vehicle.powerKw), Boolean(errors.powerKw))}
+                      />
+                      <p className="mt-1 min-h-4 text-xs text-red-400">{errors.powerKw ? t(errors.powerKw) : '\u00a0'}</p>
+                    </label>
+                  </div>
 
                   <label className="block">
                     <span className="mb-1 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
