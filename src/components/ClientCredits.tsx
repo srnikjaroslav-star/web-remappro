@@ -349,7 +349,7 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
     : 'inline-flex h-[42px] items-center gap-2 rounded-none border border-emerald-400/80 bg-emerald-500/15 px-4 text-sm font-bold uppercase tracking-wide text-emerald-300 shadow-[0_0_14px_rgba(52,211,153,0.35)] transition-colors hover:border-emerald-300 hover:bg-emerald-500/25 hover:text-emerald-200 hover:shadow-[0_0_16px_rgba(52,211,153,0.5)] disabled:opacity-60';
 
   return (
-    <div className="h-fit w-full shrink-0 rounded-xl border border-primary/20 bg-background/40 shadow-[0_0_30px_rgba(59,130,246,0.15)] backdrop-blur-xl">
+    <div className="admin-clients h-fit w-full shrink-0 rounded-xl border border-primary/20 bg-background/40 shadow-[0_0_30px_rgba(59,130,246,0.15)] backdrop-blur-xl">
       {pendingClient && pending && createPortal(
         <div
           className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"
@@ -359,7 +359,7 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
             role="dialog"
             aria-modal="true"
             aria-labelledby="credit-edit-title"
-            className="w-full max-w-md rounded-xl border border-primary/40 bg-[#070d16] p-4 shadow-[0_0_30px_rgba(0,242,255,0.22)]"
+            className="admin-credit-dialog w-full max-w-md rounded-xl border border-primary/40 bg-[#070d16] p-4 shadow-[0_0_30px_rgba(0,242,255,0.22)]"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-3 flex items-center justify-between gap-3">
@@ -400,7 +400,7 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
         </div>,
         document.body,
       )}
-      <div className="flex items-center gap-3 border-b border-primary/30 bg-[#0a192f] px-4 py-2.5">
+      <div className="admin-clients-toolbar flex items-center gap-3 border-b border-primary/30 bg-[#0a192f] px-4 py-2.5">
         <div className="mr-auto inline-flex h-[42px] shrink-0 items-center gap-3" aria-live="polite" aria-label="Stav prihlásenia klientov">
           <div className="inline-flex h-[42px] shrink-0 items-center gap-2 rounded-md border border-primary/70 bg-primary/15 px-4 text-sm font-bold uppercase tracking-wide text-primary shadow-[0_0_16px_rgba(0,242,255,0.28)]">
             <ConnectionDot online decorative label="Prihlásení" />
@@ -424,7 +424,7 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
           />
         </div>
       </div>
-      <div className="max-h-[calc(100vh-18.5rem)] overflow-auto">
+      <div className="admin-clients-scroll max-h-[calc(100vh-18.5rem)] overflow-auto">
         <table className={sheetGrid}>
           <thead className="contents">
             <tr className="contents">
