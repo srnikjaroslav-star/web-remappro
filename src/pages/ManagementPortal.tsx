@@ -1793,7 +1793,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
           </button>
         </div>
         <div hidden={section !== 'clients'}>
-          {visited.includes('clients') || section === 'clients' ? <ClientCredits onlineIds={onlineIds} reloadKey={clientsReload} /> : null}
+          {visited.includes('clients') || section === 'clients' ? <ClientCredits onlineIds={onlineIds} reloadKey={clientsReload} active={section === 'clients'} /> : null}
         </div>
         <div hidden={section !== 'services'}>
           {visited.includes('services') || section === 'services' ? <AdminServices /> : null}

@@ -337,6 +337,22 @@ const activityFromPacked = (packed: PackedProfile | null): PortalActivity => ({
   lastVisit: packed?.lastPortalVisit || null,
 });
 
+export const portalActivityFromAddress = (address: unknown): PortalActivity | null => {
+  const raw = text(address);
+  if (!raw) return null;
+  const packed = unpackAddress(raw);
+  if (!packed) return null;
+  return activityFromPacked(packed);
+};
+
+export const readPortalActivity = async (userId: string): Promise<PortalActivity | null> => {
+  const id = userId.trim();
+  if (!USER_ID.test(id)) return null;
+  const row = await supabase.from('client_profiles').select('id, address').eq('id', id).maybeSingle();
+  if (row.error || !row.data) return null;
+  return portalActivityFromAddress((row.data as { address?: string }).address);
+};
+
 let portalVisitChain: Promise<void> = Promise.resolve();
 const countedPortalUsers = new Set<string>();
 const visitStorageKey = (userId: string) => `rp-portal-visit:${userId}`;

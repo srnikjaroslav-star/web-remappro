@@ -4,7 +4,7 @@ import { Search } from 'lucide-react';
 import { toast } from 'sonner';
 import ConnectionDot from '@/components/ConnectionDot';
 import { fetchSystemStatusFromDB } from '@/components/SystemStatus';
-import { adjustClientCredits, loadClientBilling, loadCreditClients, loadPortalActivityByClient, readCreditBalance, type PortalActivity } from '@/lib/clientProfile';
+import { adjustClientCredits, loadClientBilling, loadCreditClients, loadPortalActivityByClient, portalActivityFromAddress, readPortalActivity, readCreditBalance, type PortalActivity } from '@/lib/clientProfile';
 import { formatCreditUnits } from '@/lib/creditUnits';
 import { clientRecordName, companyFromMetadata, joinProfileName } from '@/lib/profileName';
 import { supabase } from '@/lib/supabase';
@@ -38,10 +38,18 @@ const visitsCell = 'flex shrink-0 items-center justify-center whitespace-nowrap 
 const activityCell = 'flex shrink-0 items-center whitespace-nowrap border-r border-slate-500 px-3 py-2';
 const creditCell = 'flex shrink-0 items-center whitespace-nowrap';
 const headChrome = 'sticky top-0 z-50 border-b border-primary/30 bg-[#0a192f] text-sm font-bold uppercase tracking-wide text-white';
+const visitChecks = [0, 1500, 4000, 7000];
+
+const newerActivity = (current: PortalActivity | undefined, next: PortalActivity) => {
+  if (!current) return next;
+  if (next.visits !== current.visits) return next.visits > current.visits ? next : current;
+  return (next.lastVisit ?? '') > (current.lastVisit ?? '') ? next : current;
+};
 
 type ClientCreditsProps = {
   onlineIds: ReadonlySet<string>;
   reloadKey?: number;
+  active?: boolean;
 };
 
 type CreditDirection = 'add' | 'subtract';
@@ -87,7 +95,7 @@ const withSignedInClient = (rows: ClientAccount[], self: ClientAccount | null) =
   return [self, ...rows];
 };
 
-const ClientCredits = ({ onlineIds, reloadKey = 0 }: ClientCreditsProps) => {
+const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCreditsProps) => {
   const language = 'sk' as const;
   const [clients, setClients] = useState<ClientAccount[]>(clientsCache?.clients ?? []);
   const [loading, setLoading] = useState(!clientsCache);
@@ -98,6 +106,13 @@ const ClientCredits = ({ onlineIds, reloadKey = 0 }: ClientCreditsProps) => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [activity, setActivity] = useState<Record<string, PortalActivity>>(clientsCache?.activity ?? {});
   const shown = useRef(false);
+  const seenOnline = useRef<Set<string> | null>(null);
+  const visitGeneration = useRef(new Map<string, number>());
+  const visitTimers = useRef(new Map<string, number[]>());
+  const onlineIdsRef = useRef(onlineIds);
+  const activeRef = useRef(active);
+  onlineIdsRef.current = onlineIds;
+  activeRef.current = active;
 
   const loadClients = async (silent = false) => {
     if (!silent && !clientsCache) setLoading(true);
@@ -126,9 +141,15 @@ const ClientCredits = ({ onlineIds, reloadKey = 0 }: ClientCreditsProps) => {
         email: client.email,
       })));
       const nextActivity = Object.fromEntries(stats);
-      clientsCache = { clients: rows, activity: nextActivity };
       setClients(rows);
-      setActivity(nextActivity);
+      setActivity((current) => {
+        const merged = { ...nextActivity };
+        for (const [id, live] of Object.entries(current)) {
+          merged[id] = newerActivity(merged[id], live);
+        }
+        clientsCache = { clients: rows, activity: merged };
+        return merged;
+      });
     } catch {
       const self = await loadSignedInClient().catch(() => null);
       const rows = withSignedInClient(clientsCache?.clients ?? [], self);
@@ -152,13 +173,92 @@ const ClientCredits = ({ onlineIds, reloadKey = 0 }: ClientCreditsProps) => {
     void loadClients(silent);
   }, [reloadKey]);
 
+  const patchActivity = (id: string, next: PortalActivity) => {
+    setActivity((current) => {
+      const chosen = newerActivity(current[id], next);
+      if (chosen === current[id]) return current;
+      const activity = { ...current, [id]: chosen };
+      if (clientsCache) clientsCache = { ...clientsCache, activity };
+      return activity;
+    });
+  };
+  const patchActivityRef = useRef(patchActivity);
+  patchActivityRef.current = patchActivity;
+
+  const refreshClientActivity = (id: string) => {
+    void readPortalActivity(id).then((next) => {
+      if (next) patchActivityRef.current(id, next);
+    });
+  };
+  const refreshClientActivityRef = useRef(refreshClientActivity);
+  refreshClientActivityRef.current = refreshClientActivity;
+
   useEffect(() => {
     const refresh = () => {
       if (document.visibilityState !== 'visible' || !shown.current) return;
+      if (activeRef.current) {
+        for (const id of onlineIdsRef.current) refreshClientActivityRef.current(id);
+      }
       void loadClients(true);
     };
     document.addEventListener('visibilitychange', refresh);
     return () => document.removeEventListener('visibilitychange', refresh);
+  }, []);
+
+  useEffect(() => {
+    const channel = supabase
+      .channel(`admin-client-visits-${crypto.randomUUID()}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'client_profiles' },
+        (payload) => {
+          const row = payload.new as { id?: string; address?: string } | null;
+          const id = String(row?.id ?? '');
+          if (!/^[0-9a-f-]{36}$/i.test(id)) return;
+          const next = portalActivityFromAddress(row?.address);
+          if (next) patchActivityRef.current(id, next);
+          refreshClientActivityRef.current(id);
+        },
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, []);
+
+  useEffect(() => {
+    const previous = seenOnline.current;
+    seenOnline.current = new Set(onlineIds);
+    if (!previous) return;
+
+    const clearWatch = (id: string) => {
+      const timers = visitTimers.current.get(id);
+      if (!timers) return;
+      timers.forEach((timer) => window.clearTimeout(timer));
+      visitTimers.current.delete(id);
+    };
+    const watchVisits = (id: string) => {
+      const generation = (visitGeneration.current.get(id) ?? 0) + 1;
+      visitGeneration.current.set(id, generation);
+      clearWatch(id);
+      const timers = visitChecks.map((delay) => window.setTimeout(() => {
+        if (visitGeneration.current.get(id) !== generation) return;
+        refreshClientActivityRef.current(id);
+      }, delay));
+      visitTimers.current.set(id, timers);
+    };
+
+    for (const id of onlineIds) {
+      if (!previous.has(id)) watchVisits(id);
+    }
+  }, [onlineIds]);
+
+  useEffect(() => () => {
+    for (const [id, timers] of visitTimers.current) {
+      timers.forEach((timer) => window.clearTimeout(timer));
+      visitGeneration.current.set(id, (visitGeneration.current.get(id) ?? 0) + 1);
+    }
+    visitTimers.current.clear();
   }, []);
 
   const visible = useMemo(() => {
