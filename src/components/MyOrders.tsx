@@ -608,7 +608,7 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
               const services = serviceNames(order.service_type);
               const creditAmount = Number(order.total_price ?? 0);
               const creditValue = Number.isFinite(creditAmount) ? creditAmount : 0;
-              const creditLabel = `${Number.isInteger(creditValue) ? String(creditValue) : creditValue.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')}Kr`;
+              const creditLabel = `${Number.isInteger(creditValue) ? String(creditValue) : creditValue.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')}${language === 'en' ? 'Cr' : 'Kr'}`;
               const selected = selectedId === order.id;
               const picked = selected ? 'border-primary/45 bg-[#0b2430] shadow-[inset_0_0_18px_rgba(0,242,255,0.16)]' : '';
               const glow = `px-1.5 py-1.5 align-middle transition-[background-color,box-shadow,border-color] duration-200 ${picked}`;

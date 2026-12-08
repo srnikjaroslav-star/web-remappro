@@ -164,6 +164,14 @@ const formatSize = (bytes: number) => {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
+const formatHeaderCreditLabel = (value: number, language: 'sk' | 'en') => {
+  const amount = Number.isFinite(value) ? value : 0;
+  const number = Number.isInteger(amount)
+    ? String(amount)
+    : amount.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+  return `${number}${language === 'en' ? 'Cr' : 'Kr'}`;
+};
+
 const EMPTY_VEHICLE: VehicleData = {
   brand: '',
   model: '',
@@ -1395,7 +1403,7 @@ const OrderPage = () => {
                     className="shrink-0 whitespace-nowrap text-sm font-black leading-none tabular-nums neon-text sm:text-base"
                     aria-label={t('creditBalance')}
                   >
-                    {creditBalance === null ? '—' : formatCreditUnits(creditBalance, language)}
+                    {creditBalance === null ? '—' : formatHeaderCreditLabel(creditBalance, language)}
                   </button>
                   <button
                     type="button"
@@ -1461,7 +1469,7 @@ const OrderPage = () => {
           {showOrders ? (
             <div className="space-y-3">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <h1 className="text-2xl font-bold tracking-tight md:text-3xl">{t('myOrders')}</h1>
+                <h1 className="text-2xl font-bold tracking-tight text-cyan-300 md:text-3xl">{t('myOrders')}</h1>
                 {authUser ? (
                   <button
                     type="button"
@@ -1495,7 +1503,7 @@ const OrderPage = () => {
           ) : portalView === 'invoices' && authUser ? (
             <div className="flex min-h-0 w-full flex-1 flex-col">
               <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <h1 className="text-2xl font-bold tracking-tight md:text-3xl">{t('myInvoices')}</h1>
+                <h1 className="text-2xl font-bold tracking-tight text-cyan-300 md:text-3xl">{t('myInvoices')}</h1>
                 <button
                   type="button"
                   onClick={() => setPortalView('new')}
