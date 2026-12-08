@@ -1726,7 +1726,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
         accept=".bin,.ori,.mod,.ecu"
       />
 
-      <div className="admin-portal mx-auto flex min-h-screen w-full min-w-0 max-w-[1600px] flex-col px-4">
+      <div className={`admin-portal mx-auto flex min-h-screen w-full min-w-0 max-w-[1600px] flex-col px-4 ${section === 'services' ? 'lg:h-dvh lg:max-h-dvh lg:overflow-hidden' : ''}`}>
       {/* Header */}
       <header className="sticky top-0 z-50 w-full border-b border-primary/25">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-background/80 backdrop-blur-sm" />
@@ -1761,7 +1761,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
         </div>
       </header>
 
-      <div className="w-full flex-grow pt-3">
+      <div className={`w-full flex-grow pt-3 ${section === 'services' ? 'lg:flex lg:min-h-0 lg:flex-1 lg:flex-col' : ''}`}>
         <div className="admin-nav mb-3 inline-flex flex-wrap items-end rounded-lg border border-transparent bg-transparent p-0.5 text-base font-semibold">
           <button
             type="button"
@@ -1802,7 +1802,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
         <div hidden={section !== 'clients'}>
           {visited.includes('clients') || section === 'clients' ? <ClientCredits onlineIds={onlineIds} reloadKey={clientsReload} active={section === 'clients'} /> : null}
         </div>
-        <div hidden={section !== 'services'}>
+        <div hidden={section !== 'services'} className={section === 'services' ? 'lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-hidden' : undefined}>
           {visited.includes('services') || section === 'services' ? <AdminServices /> : null}
         </div>
         <div hidden={section !== 'hours'}>
@@ -2626,9 +2626,8 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
         />
       </div>
 
-      <footer className={`${section === 'invoices' ? 'mt-1 py-1' : 'mt-8 py-4'} w-full text-center text-xs text-gray-500`}>
+      <footer className="mt-8 w-full shrink-0 py-4 text-center text-xs text-gray-500">
         <p>{supplierFooterLine}</p>
-        <p className="mt-1">Copyright © 2026 REMAPPRO Digital Solutions. All rights reserved.</p>
       </footer>
       </div>
 

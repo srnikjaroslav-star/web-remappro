@@ -333,7 +333,7 @@ const AdminServices = () => {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-hidden">
       {creating && createPortal(
         <div
           className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"
@@ -448,7 +448,7 @@ const AdminServices = () => {
         document.body,
       )}
 
-      <div className="h-fit w-full shrink-0 rounded-xl border border-primary/20 bg-background/40 shadow-[0_0_30px_rgba(59,130,246,0.15)] backdrop-blur-xl">
+      <div className="h-fit w-full shrink-0 rounded-xl border border-primary/20 bg-background/40 shadow-[0_0_30px_rgba(59,130,246,0.15)] backdrop-blur-xl lg:flex lg:h-auto lg:min-h-0 lg:flex-1 lg:shrink lg:flex-col lg:overflow-hidden">
         <div className="admin-services-toolbar flex items-center justify-end gap-3 border-b border-primary/30 bg-[#0a192f] py-2.5 pl-4 pr-4">
           <button type="button" onClick={() => setCreating(true)} className="inline-flex h-[42px] shrink-0 items-center gap-2 rounded-md border border-primary/70 bg-primary/15 px-4 text-sm font-bold uppercase tracking-wide text-primary shadow-[0_0_16px_rgba(0,242,255,0.28)] transition-colors hover:bg-primary/25">
             <Plus className="h-4 w-4" />
@@ -560,7 +560,7 @@ const AdminServices = () => {
             ) : null}
           </div>
         </div>
-        <div className="admin-services-scroll max-h-[calc(100vh-18.5rem)] overflow-auto">
+        <div className="admin-services-scroll max-h-[calc(100vh-18.5rem)] overflow-auto lg:max-h-none lg:min-h-0 lg:flex-1">
           <table className="w-full border-collapse text-base">
             <thead>
               <tr className="border-b border-primary/30 bg-[#0a192f] shadow-md">
