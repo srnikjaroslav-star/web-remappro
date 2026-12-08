@@ -19,7 +19,6 @@ const Footer = ({ className = '' }: { className?: string }) => {
       <div className="portal-footer-inner flex w-full min-w-0 flex-row flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-4 text-sm text-muted-foreground sm:px-6 lg:px-8">
         <div className="min-w-0 max-w-full">
           <p>{supplierLine}</p>
-          <p>{t('footerCopyright')}</p>
         </div>
         <nav className="portal-footer-nav flex min-w-0 flex-row flex-wrap items-center gap-2">
           {legalLinks.map((link, index) => (

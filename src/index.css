@@ -1972,6 +1972,20 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+@media (min-width: 1024px) {
+  .portal-shell:has(.order-fit) {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+
+  .portal-shell:has(.order-fit) > main {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+}
+
 .order-checkout-foot {
   padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
 }

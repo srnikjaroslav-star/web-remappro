@@ -175,8 +175,8 @@ const formatHeaderCreditLabel = (value: number, language: 'sk' | 'en') => {
 const EMPTY_VEHICLE: VehicleData = {
   brand: '',
   model: '',
-  engine: '',
-  powerKw: '',
+  engine: '3.0TDi',
+  powerKw: '210kW',
   fuelType: '',
   year: 0,
   ecuType: '',
@@ -1306,7 +1306,7 @@ const OrderPage = () => {
   const invoicesFit = portalView === 'invoices' && Boolean(authUser);
 
   return (
-    <div className={`order-page relative flex w-full min-w-0 max-w-full flex-col overflow-x-clip bg-background ${invoicesFit ? 'h-full min-h-0 flex-1 overflow-hidden' : 'flex-grow'} ${newOrderFit ? 'lg:h-[calc(100dvh-4.25rem-env(safe-area-inset-bottom,0px))] lg:max-h-[calc(100dvh-4.25rem-env(safe-area-inset-bottom,0px))] lg:overflow-hidden' : ''}`}>
+    <div className={`order-page relative flex w-full min-w-0 max-w-full flex-col overflow-x-clip bg-background ${invoicesFit ? 'h-full min-h-0 flex-1 overflow-hidden' : 'flex-grow'} ${newOrderFit ? 'order-fit lg:h-full lg:max-h-full lg:min-h-0 lg:flex-1 lg:overflow-hidden' : ''}`}>
       <div className="order-hex-layer" aria-hidden="true">
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <pre className="w-1/2">{HEX_DUMP}</pre>
