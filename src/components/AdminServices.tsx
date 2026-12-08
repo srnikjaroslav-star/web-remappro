@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { loadServiceCatalog, notifyServiceCatalogChanged, peekServiceCatalog, subscribeServiceCatalog, type CatalogService } from '@/lib/serviceCatalog';
-import { formatCreditUnits } from '@/lib/creditUnits';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { supabase } from '@/lib/supabase';
 
@@ -155,9 +154,14 @@ const CategorySelect = ({
   );
 };
 
+const adminCreditLabel = (value: number) => {
+  const amount = Number.isFinite(value) ? value : 0;
+  const text = Number.isInteger(amount) ? String(amount) : amount.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+  return `${text}Kr`;
+};
+
 const AdminServices = () => {
   const { t } = useLanguage();
-  const language = 'sk' as const;
   const knownCatalog = peekServiceCatalog();
   const [services, setServices] = useState<CatalogService[]>(knownCatalog ?? []);
   const [loading, setLoading] = useState(!knownCatalog);
@@ -562,7 +566,7 @@ const AdminServices = () => {
               <tr className="border-b border-primary/30 bg-[#0a192f] shadow-md">
                 <th className="sticky top-0 z-20 w-full min-w-[18rem] whitespace-nowrap border-r border-slate-500 bg-[#0a192f] p-2.5 text-left align-middle text-sm font-bold uppercase tracking-wide text-white">Služba</th>
                 <th className="sticky top-0 z-20 whitespace-nowrap border-r border-slate-500 bg-[#0a192f] p-2.5 text-left align-middle text-sm font-bold uppercase tracking-wide text-white">Kategória</th>
-                <th className="sticky top-0 z-20 min-w-[13rem] whitespace-nowrap border-r border-slate-500 bg-[#0a192f] p-4 text-center align-middle text-sm font-bold uppercase tracking-wide text-white">Kredity</th>
+                <th className="sticky top-0 z-20 min-w-[8.5rem] whitespace-nowrap border-r border-slate-500 bg-[#0a192f] p-4 text-center align-middle text-sm font-bold uppercase tracking-wide text-white">Kredity</th>
                 <th className="sticky top-0 right-0 z-30 min-w-[16.690625rem] whitespace-nowrap border-r border-slate-500 bg-[#0a192f] p-2.5 text-center align-middle text-sm font-bold uppercase tracking-wide text-white">Akcie</th>
               </tr>
             </thead>
@@ -586,7 +590,7 @@ const AdminServices = () => {
                       <span className="whitespace-nowrap" style={{ color: choiceColor(visualGroup(service)) }}>{choiceLabel(visualGroup(service), t)}</span>
                     </td>
                     <td className={`${cell} text-center`}>
-                      <p className="whitespace-nowrap text-xl font-bold leading-none text-primary">{formatCreditUnits(service.price, language)}</p>
+                      <p className="whitespace-nowrap text-xl font-bold leading-none text-primary">{adminCreditLabel(service.price)}</p>
                     </td>
                     <td className="sticky right-0 z-10 border-r border-slate-800/60 bg-[#070d16] px-0 py-0 align-middle">
                       <div className="flex h-8 w-full gap-1.5">

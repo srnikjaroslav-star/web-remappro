@@ -1960,11 +1960,11 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
             <table className="w-full min-w-[95.25rem] table-fixed border-separate border-spacing-0 text-base">
               <colgroup>
                 <col style={{ width: '8.4%' }} />
-                <col style={{ width: '23.9%' }} />
+                <col style={{ width: '26.4%' }} />
                 <col style={{ width: '4.8%' }} />
                 <col style={{ width: '9.8%' }} />
                 <col style={{ width: '24.5%' }} />
-                <col style={{ width: '9.7%' }} />
+                <col style={{ width: '7.2%' }} />
                 <col style={{ width: '7.9%' }} />
                 <col style={{ width: '11%' }} />
               </colgroup>
@@ -2005,7 +2005,8 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                     const vehicleYear = Number(order.year);
                     const vehicle = vehiclePowerLine([order.car_brand, order.car_model, order.ecu_type, vehicleYear > 0 ? String(vehicleYear) : '']);
                     const amount = getDisplayAmount(order);
-                    const priceLabel = `${Number.isFinite(amount) ? amount.toFixed(2) : '0.00'}Kred`;
+                    const creditValue = Number.isFinite(amount) ? amount : 0;
+                    const priceLabel = `${Number.isInteger(creditValue) ? String(creditValue) : creditValue.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')}Kr`;
                     const documents: { number: string; href: string; title: string }[] = [];
                     if (order.invoice_number) {
                       documents.push({ number: order.invoice_number, href: order.invoice_url || '', title: order.invoice_url ? 'Stiahnuť uloženú faktúru' : 'Faktúra nie je uložená' });
