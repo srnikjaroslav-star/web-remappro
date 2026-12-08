@@ -1960,12 +1960,12 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
             <table className="w-full min-w-[95.25rem] table-fixed border-separate border-spacing-0 text-base">
               <colgroup>
                 <col style={{ width: '8.4%' }} />
-                <col style={{ width: '21%' }} />
+                <col style={{ width: '23.9%' }} />
                 <col style={{ width: '4.8%' }} />
                 <col style={{ width: '9.8%' }} />
                 <col style={{ width: '24.5%' }} />
-                <col style={{ width: '11.8%' }} />
-                <col style={{ width: '8.7%' }} />
+                <col style={{ width: '9.7%' }} />
+                <col style={{ width: '7.9%' }} />
                 <col style={{ width: '11%' }} />
               </colgroup>
               <thead className="sticky top-0 z-20">
@@ -2004,6 +2004,8 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                     const sendLocked = returnedCredit(order) || !fileReady || (order.status !== 'pending' && order.status !== 'processing');
                     const vehicleYear = Number(order.year);
                     const vehicle = vehiclePowerLine([order.car_brand, order.car_model, order.ecu_type, vehicleYear > 0 ? String(vehicleYear) : '']);
+                    const amount = getDisplayAmount(order);
+                    const priceLabel = `${Number.isFinite(amount) ? amount.toFixed(2) : '0.00'}Kred`;
                     const documents: { number: string; href: string; title: string }[] = [];
                     if (order.invoice_number) {
                       documents.push({ number: order.invoice_number, href: order.invoice_url || '', title: order.invoice_url ? 'Stiahnuť uloženú faktúru' : 'Faktúra nie je uložená' });
@@ -2085,7 +2087,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                             ? 'text-red-500' 
                             : 'text-primary'
                         }`}>
-                          {formatCreditUnits(getDisplayAmount(order), language)}
+                          {priceLabel}
                         </p>
                       </td>
                       <td className={`border-r border-slate-800/60 p-0 text-center align-middle ${pinBg}`}>
