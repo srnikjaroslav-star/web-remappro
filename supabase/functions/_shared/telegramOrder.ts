@@ -171,14 +171,12 @@ const loadOrder = async (admin: AdminClient, orderId: string): Promise<Row | nul
 
 const readProfile = async (admin: AdminClient, userId: string): Promise<Row | null> => {
   const selects = ["first_name, last_name, company_name, address", "company_name, address"];
-  for (const column of ["user_id", "id"]) {
-    for (const fields of selects) {
-      try {
-        const { data, error } = await admin.from("client_profiles").select(fields).eq(column, userId).maybeSingle();
-        if (!error && data) return data;
-      } catch {
-        continue;
-      }
+  for (const fields of selects) {
+    try {
+      const { data, error } = await admin.from("client_profiles").select(fields).eq("id", userId).maybeSingle();
+      if (!error && data) return data;
+    } catch {
+      continue;
     }
   }
   return null;

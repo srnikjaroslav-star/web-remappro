@@ -77,12 +77,9 @@ const loadBuyer = async (admin: SupabaseClient, userId: string): Promise<Buyer> 
   const buyer = emptyBuyer();
   if (!userId) return buyer;
   let row: Record<string, unknown> | null = null;
-  for (const column of ["user_id", "id"] as const) {
-    const result = await admin.from("client_profiles").select("*").eq(column, userId).maybeSingle();
-    if (!result.error && result.data) {
-      row = result.data as Record<string, unknown>;
-      break;
-    }
+  const result = await admin.from("client_profiles").select("*").eq("id", userId).maybeSingle();
+  if (!result.error && result.data) {
+    row = result.data as Record<string, unknown>;
   }
   const packed = unpackAddress(row?.address);
   let authEmail = "";

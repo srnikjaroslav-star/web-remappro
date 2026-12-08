@@ -25,9 +25,7 @@ export const saveProfileLanguage = async (userId: string, language: ProfileLangu
   if (metadata.error) console.error('[language] metadata', metadata.error.message);
   if (!userId) return;
   const byId = await supabase.from('client_profiles').update({ language }).eq('id', userId);
-  if (!byId.error) return;
-  const byUser = await supabase.from('client_profiles').update({ language }).eq('user_id', userId);
-  if (byUser.error) console.error('[language] profile', byId.error.message, byUser.error.message);
+  if (byId.error) console.error('[language] profile', byId.error.message);
 };
 
 export const mailLanguageForClient = async (_orderId: string, userId: string): Promise<'en' | 'sk' | null> => {

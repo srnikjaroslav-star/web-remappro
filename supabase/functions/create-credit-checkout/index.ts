@@ -116,14 +116,9 @@ Deno.serve(async (req) => {
     const profile = await userClient
       .from("client_profiles")
       .select("*")
-      .eq("user_id", user.id)
-      .maybeSingle();
-    const byId = profile.data ? profile : await userClient
-      .from("client_profiles")
-      .select("*")
       .eq("id", user.id)
       .maybeSingle();
-    const row = (byId.data ?? {}) as Record<string, unknown>;
+    const row = (profile.data ?? {}) as Record<string, unknown>;
     const meta = user.user_metadata ?? {};
     const company = text(row.company_name) || text(meta.company);
     const accountName = [text(row.first_name) || text(meta.first_name), text(row.last_name) || text(meta.last_name)]

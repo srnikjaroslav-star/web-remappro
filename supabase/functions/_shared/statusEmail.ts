@@ -30,13 +30,12 @@ const readLanguage = async (
   supabase: ReturnType<typeof createClient>,
   userId: string,
 ): Promise<MailLanguage | null> => {
-  for (const column of ["id", "user_id"] as const) {
-    const { data, error } = await supabase
-      .from("client_profiles")
-      .select("language")
-      .eq(column, userId)
-      .maybeSingle();
-    if (error || !data) continue;
+  const { data, error } = await supabase
+    .from("client_profiles")
+    .select("language")
+    .eq("id", userId)
+    .maybeSingle();
+  if (!error && data) {
     const fromProfile = normalizeMailLanguage((data as { language?: unknown }).language);
     if (fromProfile) return fromProfile;
   }
@@ -111,10 +110,13 @@ const collectUserIds = async (
   if (email) {
     const profile = await supabase
       .from("client_profiles")
-      .select("user_id")
+      .select("id")
       .ilike("email", email)
       .limit(1);
-    if (!profile.error) add(firstUserId(profile.data as { user_id?: string | null }[] | null));
+    if (!profile.error) {
+      const found = (profile.data as { id?: string | null }[] | null)?.find((row) => String(row.id || "").trim());
+      add(String(found?.id || "").trim());
+    }
   }
 
   return ids;
@@ -191,20 +193,18 @@ const readProfileEmail = async (
 ) => {
   const id = userId.trim();
   if (!id) return "";
-  for (const column of ["id", "user_id"] as const) {
-    for (const fields of ["email, address", "address"]) {
-      const result = await supabase.from("client_profiles").select(fields).eq(column, id).maybeSingle();
-      if (result.error) {
-        if (!missingColumn(result.error)) {
-          console.warn("[status-email] profile email lookup failed:", result.error.message);
-        }
-        continue;
+  for (const fields of ["email, address", "address"]) {
+    const result = await supabase.from("client_profiles").select(fields).eq("id", id).maybeSingle();
+    if (result.error) {
+      if (!missingColumn(result.error)) {
+        console.warn("[status-email] profile email lookup failed:", result.error.message);
       }
-      const row = result.data as { email?: unknown; address?: unknown } | null;
-      if (!row) continue;
-      const email = String(row.email ?? "").trim() || packedAddressEmail(row.address);
-      if (email) return email;
+      continue;
     }
+    const row = result.data as { email?: unknown; address?: unknown } | null;
+    if (!row) continue;
+    const email = String(row.email ?? "").trim() || packedAddressEmail(row.address);
+    if (email) return email;
   }
   return "";
 };
