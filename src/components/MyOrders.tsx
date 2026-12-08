@@ -572,11 +572,11 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
         <table className="w-full min-w-[93.5rem] table-fixed border-separate border-spacing-0 text-base">
           <colgroup>
             <col className="w-[10.1%]" />
-            <col className="w-[11%]" />
+            <col className="w-[9.7%]" />
             <col className="w-[29.9%]" />
             <col className="w-[9.6%]" />
-            <col className="w-[8%]" />
-            <col className="w-[20.4%]" />
+            <col className="w-[6.2%]" />
+            <col className="w-[23.5%]" />
             <col className="w-[11%]" />
           </colgroup>
           <thead>
