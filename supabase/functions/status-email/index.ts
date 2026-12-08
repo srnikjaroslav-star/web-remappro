@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { loadEmailSupplierFooter, mailLogoAttachment } from "../_shared/clientNotice.ts";
-import { loadOrderMailContext, renderStatusEmail } from "../_shared/statusEmail.ts";
+import { loadOrderMailContext, orderSenderIconAnchor, renderStatusEmail } from "../_shared/statusEmail.ts";
 import { requireStaffCaller } from "../_shared/staffCaller.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
@@ -82,6 +82,11 @@ const handler = async (req: Request): Promise<Response> => {
     });
     console.log(`Status email language ${mail.lang} for ${displayOrderId}, recipient ${mail.recipient}`);
 
+    const statusName = String(status || "").trim().toLowerCase();
+    const html = statusName === "pending" || statusName === "processing" || statusName === "in_progress" || statusName === "in-progress"
+      ? emailHtml.replace("</body>", `${orderSenderIconAnchor(displayOrderId)}</body>`)
+      : emailHtml;
+
     // Use Resend API (fetch) to send email
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -94,7 +99,7 @@ const handler = async (req: Request): Promise<Response> => {
         to: [mail.recipient],
         ...(mail.copyTo ? { bcc: [mail.copyTo] } : {}),
         subject: emailSubject,
-        html: emailHtml,
+        html,
         attachments: [mailLogoAttachment()],
       }),
     });

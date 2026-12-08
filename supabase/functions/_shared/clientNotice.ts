@@ -72,6 +72,7 @@ export const sendClientEmail = async (input: {
   subject: string;
   html: string;
   attachments?: MailAttachment[];
+  from?: string;
 }) => {
   const key = Deno.env.get("RESEND_API_KEY") ?? "";
   const recipient = input.to.trim();
@@ -83,7 +84,7 @@ export const sendClientEmail = async (input: {
     console.error("[mail] recipient is empty");
     return false;
   }
-  const sender = Deno.env.get("RESEND_SENDER_EMAIL") || "REMAPPRO <info@remappro.eu>";
+  const sender = input.from?.trim() || Deno.env.get("RESEND_SENDER_EMAIL") || "REMAPPRO <info@remappro.eu>";
   const attachments = [
     ...(input.html.includes(`cid:${LOGO_CID}`) ? [mailLogoAttachment()] : []),
     ...(input.attachments ?? []),

@@ -23,6 +23,9 @@ export const normalizeMailLanguage = (value: unknown): MailLanguage | null => {
 export const portalOrderUrl = (orderNumber: string) =>
   `${SITE_URL}/#/objednavky?order=${encodeURIComponent(orderNumber)}`;
 
+export const orderSenderIconAnchor = (orderNumber: string) =>
+  `<a href="${escapeHtml(portalOrderUrl(orderNumber))}" style="font-size:0;line-height:0;color:#f4f7fb;text-decoration:none;">&#8203;</a>`;
+
 const readLanguage = async (
   supabase: ReturnType<typeof createClient>,
   userId: string,

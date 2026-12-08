@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { clientMailShell, emailSupplierFooter, loadEmailSupplierFooter, sendClientEmail } from "./clientNotice.ts";
 import { renderPackageInvoice } from "./packageInvoice.ts";
-import { clientPortalLanguage } from "./statusEmail.ts";
+import { clientPortalLanguage, orderSenderIconAnchor } from "./statusEmail.ts";
 import { dispatchTelegram, notifyCreditTopUp } from "./telegramOrder.ts";
 
 type Claim = {
@@ -265,9 +265,11 @@ export const sendCreditOrderEmail = async (
        <p>Stav objednávky sledujete v klientskom portáli REMAPPRO.</p>`;
   await sendClientEmail({
     to: input.email,
+    from: "REMAPPRO <info@remappro.eu>",
     subject: language === "EN"
       ? `Order ${input.orderNumber} has been received`
       : `Objednávka ${input.orderNumber} bola prijatá`,
-    html: clientMailShell(language === "EN" ? "Order received" : "Objednávka prijatá", body, language, emailFooter),
+    html: clientMailShell(language === "EN" ? "Order received" : "Objednávka prijatá", body, language, emailFooter)
+      .replace("</body>", `${orderSenderIconAnchor(input.orderNumber)}</body>`),
   });
 };
