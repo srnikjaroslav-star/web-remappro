@@ -17,6 +17,14 @@ type ClientAccount = {
   balance: number;
 };
 
+const formatClientBalanceKr = (value: number) => {
+  const amount = Number.isFinite(value) ? value : 0;
+  const number = Number.isInteger(amount)
+    ? String(amount)
+    : amount.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+  return `${number}Kr`;
+};
+
 const formatActivity = (value: string | null) => {
   if (!value) return '—';
   const date = new Date(value);
@@ -30,8 +38,8 @@ const formatActivity = (value: string | null) => {
   });
 };
 
-const sheetGrid = 'grid w-full grid-cols-[minmax(220px,max-content)_minmax(180px,1fr)_minmax(12.5rem,max-content)_11.5rem_max-content_20.25rem] text-base';
-const nameCell = 'flex min-w-[220px] items-center whitespace-nowrap border-r border-slate-500 px-3 py-2 text-left';
+const sheetGrid = 'grid w-full grid-cols-[minmax(calc(220px+5.5rem),1fr)_minmax(15.5rem,max-content)_minmax(7rem,max-content)_11.5rem_max-content_20.25rem] text-base';
+const nameCell = 'flex min-w-[calc(220px+5.5rem)] items-center whitespace-nowrap border-r border-slate-500 px-3 py-2 text-left';
 const emailCell = 'flex min-w-max items-center whitespace-nowrap border-r border-slate-500 px-3 py-2 text-left';
 const balanceCell = 'flex shrink-0 items-center whitespace-nowrap border-r border-slate-500 py-2 pl-3 pr-2';
 const visitsCell = 'flex shrink-0 items-center justify-center whitespace-nowrap border-r border-slate-500 px-3 py-2 text-center';
@@ -467,7 +475,7 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
                     <span className="text-base font-medium leading-none text-white">{client.email || '—'}</span>
                   </td>
                   <td className={`${balanceCell} ${rowBg}${picked} justify-end text-right`}>
-                    <span className="whitespace-nowrap text-base font-bold leading-none tabular-nums text-primary">{formatCreditUnits(client.balance, language)}</span>
+                    <span className="whitespace-nowrap text-base font-bold leading-none tabular-nums text-primary">{formatClientBalanceKr(client.balance)}</span>
                   </td>
                   <td className={`${visitsCell} ${rowBg}${picked}`}>
                     <span className="text-base font-bold leading-none tabular-nums text-white">{activity[client.id]?.visits ?? 0}</span>
