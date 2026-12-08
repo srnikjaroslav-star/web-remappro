@@ -58,19 +58,21 @@ const STATUS_KEY: Record<string, TranslationKey> = {
 };
 
 const STATUS_CLASS: Record<string, string> = {
-  pending: 'text-red-300',
-  processing: 'text-sky-300',
-  completed: 'text-emerald-400',
-  cancelled: 'text-red-300',
+  pending: 'text-red-400',
+  processing: 'text-cyan-300',
+  completed: 'text-green-400',
+  cancelled: 'text-red-400',
   paid: 'text-cyan-300',
 };
 
+const STATUS_SEAM = 'shadow-[inset_0_2px_0_#070d16,inset_0_-2px_0_#070d16]';
+
 const STATUS_BOX: Record<string, string> = {
-  pending: 'bg-red-500/25',
-  processing: 'bg-sky-500/20',
-  completed: 'bg-emerald-500/20',
-  cancelled: 'bg-red-500/25',
-  paid: 'bg-cyan-400/20',
+  pending: `bg-red-500/25 ${STATUS_SEAM}`,
+  processing: `bg-cyan-500/20 ${STATUS_SEAM}`,
+  completed: `bg-green-500/20 ${STATUS_SEAM}`,
+  cancelled: `bg-red-500/25 ${STATUS_SEAM}`,
+  paid: `bg-cyan-400/20 ${STATUS_SEAM}`,
 };
 
 const STATUS_FILTERS = ['all', 'pending', 'processing', 'completed', 'cancelled'] as const;
