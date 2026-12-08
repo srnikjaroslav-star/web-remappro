@@ -36,6 +36,7 @@ type ClientOrder = {
   credit_note_url: string | null;
   customer_note: string | null;
   customer_email: string | null;
+  client_instruction: string | null;
 };
 
 const formatOrderDateTime = (value: string) => {
@@ -162,6 +163,7 @@ const toClientOrder = (row: StoredClientOrder): ClientOrder => {
     credit_note_url: credit.credit_note_url,
     customer_note: row.customer_note || (tagged ? lines.slice(1).join('\n').trim() : note.trim()) || null,
     customer_email: row.customer_email ?? null,
+    client_instruction: typeof row.client_instruction === 'string' && row.client_instruction.trim() ? row.client_instruction : null,
   };
 };
 
@@ -239,6 +241,7 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
     setStatusMenuOpen(true);
   };
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [instructionText, setInstructionText] = useState<string | null>(null);
   const [supportUrl, setSupportUrl] = useState<string | null>(null);
   const [downloadProgress, setDownloadProgress] = useState<Record<string, number>>({});
   const busy = useRef(false);
@@ -314,7 +317,7 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
           setLoading(false);
           return;
         }
-        const listBase = 'id, user_id, created_at, vehicle_brand, vehicle_model, vehicle_year, engine, ecu, fuel, services, total_price, status, note';
+        const listBase = 'id, user_id, created_at, vehicle_brand, vehicle_model, vehicle_year, engine, ecu, fuel, services, total_price, status, note, client_instruction';
         const [listed] = await Promise.all([
           supabase.from('orders').select(listBase).eq('user_id', user.id).order('created_at', { ascending: false }),
           loadServiceCatalog().catch(() => undefined),
@@ -614,6 +617,7 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
               const glow = `px-1.5 py-1.5 align-middle transition-[background-color,box-shadow,border-color] duration-200 ${picked}`;
               const cell = `border-r border-slate-800/60 ${glow}`;
               const action = 'inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-bold uppercase tracking-wide transition-colors';
+              const instruction = (order.client_instruction || '').trim();
               return (
                 <tr
                   key={order.id}
@@ -643,8 +647,22 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
                   </td>
                   <td className={`${cell} overflow-hidden`}>
                     <div className="flex items-center justify-between gap-3 whitespace-nowrap">
-                      <span className={`inline-flex max-w-full min-w-0 shrink-0 items-center whitespace-nowrap rounded-md border px-2.5 py-1.5 text-sm font-bold uppercase tracking-wide ${STATUS_CLASS[order.status] || 'text-white'} ${STATUS_BOX[order.status] || 'border-white/40 bg-white/10 shadow-[0_0_16px_rgba(255,255,255,0.22)]'}`}>
-                        {STATUS_KEY[order.status] ? t(STATUS_KEY[order.status]) : order.status}
+                      <span className="inline-flex min-w-0 items-center gap-2">
+                        <span className={`inline-flex max-w-full min-w-0 shrink-0 items-center whitespace-nowrap rounded-md border px-2.5 py-1.5 text-sm font-bold uppercase tracking-wide ${STATUS_CLASS[order.status] || 'text-white'} ${STATUS_BOX[order.status] || 'border-white/40 bg-white/10 shadow-[0_0_16px_rgba(255,255,255,0.22)]'}`}>
+                          {STATUS_KEY[order.status] ? t(STATUS_KEY[order.status]) : order.status}
+                        </span>
+                        {instruction ? (
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setInstructionText(instruction);
+                            }}
+                            className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-amber-300/70 bg-amber-400/15 px-2.5 py-1.5 text-sm font-bold uppercase tracking-wide text-amber-200"
+                          >
+                            {language === 'en' ? 'Important' : 'Dôležité'}
+                          </button>
+                        ) : null}
                       </span>
                       <button
                         type="button"
@@ -708,6 +726,31 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
         </table>
       </div>
       <TelegramSupportDialog url={supportUrl} onClose={() => setSupportUrl(null)} />
+      {instructionText ? createPortal(
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="client-instruction-title"
+            className="w-full max-w-lg rounded-xl border border-amber-300/45 bg-[#070d16] p-4 shadow-[0_0_24px_rgba(252,211,77,0.16)]"
+          >
+            <h2 id="client-instruction-title" className="text-sm font-bold uppercase tracking-wide text-amber-200">
+              {language === 'en' ? 'Important' : 'Dôležité'}
+            </h2>
+            <p className="mt-3 whitespace-pre-wrap text-sm text-white">{instructionText}</p>
+            <div className="mt-4 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setInstructionText(null)}
+                className="inline-flex h-10 items-center rounded-md border border-amber-300/70 bg-amber-400/15 px-4 text-sm font-bold text-amber-200"
+              >
+                {language === 'en' ? 'Close' : 'Zavrieť'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      ) : null}
     </div>
   );
 };

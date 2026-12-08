@@ -229,6 +229,7 @@ const normalizeOrder = (row: StoredOrderRow, owner?: { name: string; email: stri
     customer_note: row.customer_note || (taggedNumber ? lines.slice(1).join('\n').trim() : note.trim()) || null,
     checksum_crc: row.checksum_crc || packed.crc || null,
     important_note: row.important_note || packed.important || null,
+    client_instruction: typeof row.client_instruction === 'string' && row.client_instruction.trim() ? row.client_instruction : null,
     invoice_number: row.invoice_number || packed.invoiceNumber || null,
     invoice_url: row.invoice_url || packed.invoiceUrl || null,
     credit_note_number: row.credit_note_number || packed.creditNumber || null,
@@ -505,7 +506,7 @@ const ManagementPortal = () => {
   const uploadGeneration = useRef(0);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [activeRowId, setActiveRowId] = useState<string | null>(null);
-  const [editingFields, setEditingFields] = useState<Record<string, { checksum_crc: string; internal_note: string; important_note: string }>>({});
+  const [editingFields, setEditingFields] = useState<Record<string, { checksum_crc: string; internal_note: string; important_note: string; client_instruction: string }>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
   const [statusMode, setStatusMode] = useState<SystemStatusMode>('auto');
   const [statusLoading, setStatusLoading] = useState(false);
@@ -691,7 +692,7 @@ const ManagementPortal = () => {
       const { data: { session } } = await supabase.auth.getSession();
       const user = session?.user ?? null;
       if (!user) return;
-      const listBase = 'id, user_id, created_at, vehicle_brand, vehicle_model, vehicle_year, engine, ecu, fuel, services, total_price, status, note';
+      const listBase = 'id, user_id, created_at, vehicle_brand, vehicle_model, vehicle_year, engine, ecu, fuel, services, total_price, status, note, client_instruction';
       const listWithConsent = `${listBase}, legal_consent, legal_consent_at, emission_offroad_consent, emission_offroad_consent_at, consent_summary`;
       const listWithLanguage = `${listWithConsent}, language`;
       const loadOrderList = (columns: string) => (
@@ -1223,12 +1224,15 @@ const ManagementPortal = () => {
     }
   };
 
-  const handleFieldChange = (orderId: string, field: 'checksum_crc' | 'internal_note', value: string) => {
+  const handleFieldChange = (orderId: string, field: 'checksum_crc' | 'internal_note' | 'client_instruction', value: string) => {
+    const order = orders.find(o => o.id === orderId);
     setEditingFields(prev => ({
       ...prev,
       [orderId]: {
-        checksum_crc: prev[orderId]?.checksum_crc ?? orders.find(o => o.id === orderId)?.checksum_crc ?? '',
-        internal_note: prev[orderId]?.internal_note ?? orders.find(o => o.id === orderId)?.internal_note ?? '',
+        checksum_crc: prev[orderId]?.checksum_crc ?? order?.checksum_crc ?? '',
+        internal_note: prev[orderId]?.internal_note ?? order?.internal_note ?? '',
+        important_note: prev[orderId]?.important_note ?? order?.important_note ?? '',
+        client_instruction: prev[orderId]?.client_instruction ?? order?.client_instruction ?? '',
         [field]: value
       }
     }));
@@ -1281,12 +1285,15 @@ const ManagementPortal = () => {
   const handleSaveFields = async (orderId: string, closeDetail = false) => {
     const order = orders.find((item) => item.id === orderId);
     const crc = (editingFields[orderId]?.checksum_crc ?? order?.checksum_crc ?? '').trim();
+    const instruction = (editingFields[orderId]?.client_instruction ?? order?.client_instruction ?? '').trim() || null;
 
     setSavingId(orderId);
     try {
       const stored = crc || null;
       await persistOrderField(orderId, 'checksum_crc', stored);
-      setOrders((prev) => prev.map((item) => (item.id === orderId ? { ...item, checksum_crc: stored } : item)));
+      const instructionUpdate = await supabase.from('orders').update({ client_instruction: instruction }).eq('id', orderId);
+      if (instructionUpdate.error) throw instructionUpdate.error;
+      setOrders((prev) => prev.map((item) => (item.id === orderId ? { ...item, checksum_crc: stored, client_instruction: instruction } : item)));
       setEditingFields((prev) => {
         const next = { ...prev };
         delete next[orderId];
@@ -1295,9 +1302,9 @@ const ManagementPortal = () => {
       if (closeDetail) {
         setDetailOrder((current) => (current?.id === orderId ? null : current));
       } else {
-        setDetailOrder((current) => (current?.id === orderId ? { ...current, checksum_crc: stored } : current));
+        setDetailOrder((current) => (current?.id === orderId ? { ...current, checksum_crc: stored, client_instruction: instruction } : current));
       }
-      toast.success('CRC uložené');
+      toast.success('Uložené');
       await fetchOrders(true);
     } catch (error) {
       console.error('Save error:', error);
@@ -1319,7 +1326,7 @@ const ManagementPortal = () => {
     setDetailOrder(null);
   };
 
-  const getEditableValue = (order: Order, field: 'checksum_crc' | 'internal_note') => {
+  const getEditableValue = (order: Order, field: 'checksum_crc' | 'internal_note' | 'client_instruction') => {
     if (editingFields[order.id]?.[field] !== undefined) {
       return editingFields[order.id][field];
     }
@@ -2426,6 +2433,18 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                       </h3>
                       <p className="break-words text-foreground">{getServiceNames(detailOrder.service_type) || '—'}</p>
                     </section>
+
+                    <section className="min-w-0 rounded-lg border border-primary/35 bg-[#0a192f] p-2 shadow-[inset_0_0_18px_rgba(0,242,255,0.08)]">
+                      <h3 className="mb-1 border-b border-primary/30 pb-1 text-sm font-semibold text-primary">
+                        Inštrukcie pre klienta
+                      </h3>
+                      <textarea
+                        rows={3}
+                        value={getEditableValue(detailOrder, 'client_instruction')}
+                        onChange={(event) => handleFieldChange(detailOrder.id, 'client_instruction', event.target.value)}
+                        className="h-[4.5rem] w-full resize-none overflow-y-auto rounded border border-primary/60 bg-[#070d16] px-3 py-2 text-sm leading-5 text-foreground shadow-[0_0_12px_rgba(0,242,255,0.18)] focus:border-primary focus:outline-none focus:shadow-[0_0_16px_rgba(0,242,255,0.35)]"
+                      />
+                    </section>
                   </div>
 
                   <div className="flex min-w-0 flex-col gap-0.5">
@@ -2579,7 +2598,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                     onClick={() => handleSaveFields(detailOrder.id, true)}
                     disabled={savingId === detailOrder.id}
                     className="flex items-center gap-2 rounded-none border border-emerald-400/80 bg-emerald-500/15 px-4 py-2 text-emerald-300 shadow-[0_0_14px_rgba(52,211,153,0.35)] transition-colors hover:border-emerald-300 hover:bg-emerald-500/25 hover:text-emerald-200 hover:shadow-[0_0_16px_rgba(52,211,153,0.5)] disabled:cursor-not-allowed disabled:opacity-50"
-                    title="Uložiť CRC"
+                    title="Uložiť"
                   >
                     <Save className={`w-4 h-4 ${savingId === detailOrder.id ? 'animate-pulse' : ''}`} />
                     Uložiť

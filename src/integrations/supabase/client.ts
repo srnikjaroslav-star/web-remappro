@@ -33,6 +33,7 @@ export interface Order {
   checksum_crc: string | null;
   internal_note: string | null;
   important_note: string | null;
+  client_instruction: string | null;
   invoice_number: string | null;
   invoice_url: string | null;
   credit_note_number: string | null;
