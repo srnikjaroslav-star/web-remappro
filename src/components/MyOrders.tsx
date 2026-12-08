@@ -58,19 +58,19 @@ const STATUS_KEY: Record<string, TranslationKey> = {
 };
 
 const STATUS_CLASS: Record<string, string> = {
-  pending: 'text-amber-300',
-  processing: 'text-primary',
+  pending: 'text-red-300',
+  processing: 'text-sky-300',
   completed: 'text-emerald-400',
-  cancelled: 'text-red-400',
+  cancelled: 'text-red-300',
   paid: 'text-cyan-300',
 };
 
 const STATUS_BOX: Record<string, string> = {
-  pending: 'border-amber-300/80 bg-amber-400/20 shadow-[0_0_16px_rgba(252,211,77,0.42)]',
-  processing: 'border-primary/80 bg-primary/20 shadow-[0_0_16px_rgba(0,242,255,0.4)]',
-  completed: 'border-emerald-400/80 bg-emerald-400/20 shadow-[0_0_16px_rgba(52,211,153,0.42)]',
-  cancelled: 'border-red-400/70 bg-red-500/20 shadow-[0_0_16px_rgba(248,113,113,0.42)]',
-  paid: 'border-cyan-300/80 bg-cyan-400/20 shadow-[0_0_16px_rgba(103,232,249,0.4)]',
+  pending: 'bg-red-500/25',
+  processing: 'bg-sky-500/20',
+  completed: 'bg-emerald-500/20',
+  cancelled: 'bg-red-500/25',
+  paid: 'bg-cyan-400/20',
 };
 
 const STATUS_FILTERS = ['all', 'pending', 'processing', 'completed', 'cancelled'] as const;
@@ -573,16 +573,16 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
           <colgroup>
             <col className="w-[10.1%]" />
             <col className="w-[9.7%]" />
-            <col className="w-[29.9%]" />
+            <col className="w-[27.2%]" />
             <col className="w-[9.6%]" />
             <col className="w-[6.2%]" />
-            <col className="w-[23.5%]" />
+            <col className="w-[26.2%]" />
             <col className="w-[11%]" />
           </colgroup>
           <thead>
             <tr className="border-b border-primary/30 bg-[#0a192f]">
               {[t('myOrdersDate'), t('myOrdersId'), t('myOrdersSpec'), t('myOrdersServices'), t('myOrdersPrice'), t('myOrdersStatus'), t('myOrdersFile')].map((label) => (
-                <th key={label} className={`sticky top-0 z-20 border-r border-slate-500 bg-[#0a192f] p-2.5 align-middle text-sm font-bold uppercase tracking-wide text-white whitespace-nowrap ${label === t('myOrdersFile') ? 'text-center' : 'text-left'}`}>
+                <th key={label} className={`sticky top-0 z-20 h-[34px] border-r border-slate-500 bg-[#0a192f] px-2.5 py-0 align-middle text-sm font-bold uppercase tracking-wide text-white whitespace-nowrap ${label === t('myOrdersFile') ? 'text-center' : 'text-left'}`}>
                   {label}
                 </th>
               ))}
@@ -614,9 +614,9 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
               const creditLabel = `${Number.isInteger(creditValue) ? String(creditValue) : creditValue.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')}${language === 'en' ? 'Cr' : 'Kr'}`;
               const selected = selectedId === order.id;
               const picked = selected ? 'border-primary/45 bg-[#0b2430] shadow-[inset_0_0_18px_rgba(0,242,255,0.16)]' : '';
-              const glow = `px-1.5 py-1.5 align-middle transition-[background-color,box-shadow,border-color] duration-200 ${picked}`;
-              const cell = `border-r border-slate-800/60 ${glow}`;
-              const action = 'inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-bold uppercase tracking-wide transition-colors';
+              const glow = `h-[34px] px-1.5 py-0 align-middle transition-[background-color,box-shadow,border-color] duration-200 ${picked}`;
+              const cell = `border-r border-slate-500 ${glow}`;
+              const action = 'inline-flex h-[26px] shrink-0 items-center gap-2 rounded-md px-3 text-sm font-bold uppercase tracking-wide transition-colors';
               const instruction = (order.client_instruction || '').trim();
               return (
                 <tr
@@ -626,7 +626,7 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
                   }}
                   onClick={() => setSelectedId(order.id)}
                   aria-selected={selected}
-                  className={`cursor-pointer border-b border-slate-800/60 align-middle ${selected ? 'border-primary/50' : ''}`}
+                  className={`h-[34px] cursor-pointer border-b border-slate-500 align-middle ${selected ? 'border-primary/50' : ''}`}
                 >
                   <td className={`${cell} whitespace-nowrap text-sm text-white`}>
                     {formatOrderDateTime(order.created_at)}
@@ -646,24 +646,22 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
                     <p className="whitespace-nowrap text-xl font-bold leading-none text-primary">{creditLabel}</p>
                   </td>
                   <td className={`${cell} overflow-hidden`}>
-                    <div className="flex items-center justify-between gap-3 whitespace-nowrap">
-                      <span className="inline-flex min-w-0 items-center gap-2">
-                        <span className={`inline-flex max-w-full min-w-0 shrink-0 items-center whitespace-nowrap rounded-md border px-2.5 py-1.5 text-sm font-bold uppercase tracking-wide ${STATUS_CLASS[order.status] || 'text-white'} ${STATUS_BOX[order.status] || 'border-white/40 bg-white/10 shadow-[0_0_16px_rgba(255,255,255,0.22)]'}`}>
-                          {STATUS_KEY[order.status] ? t(STATUS_KEY[order.status]) : order.status}
-                        </span>
-                        {instruction ? (
-                          <button
-                            type="button"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              setInstructionText(instruction);
-                            }}
-                            className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-amber-300/70 bg-amber-400/15 px-2.5 py-1.5 text-sm font-bold uppercase tracking-wide text-amber-200"
-                          >
-                            {language === 'en' ? 'Important' : 'Dôležité'}
-                          </button>
-                        ) : null}
+                    <div className="flex h-full items-center gap-1.5 whitespace-nowrap">
+                      <span className={`inline-flex h-full w-[7.75rem] shrink-0 items-center justify-center whitespace-nowrap px-2 text-sm font-bold uppercase tracking-wide ${STATUS_CLASS[order.status] || 'text-white'} ${STATUS_BOX[order.status] || 'bg-white/10'}`}>
+                        {STATUS_KEY[order.status] ? t(STATUS_KEY[order.status]) : order.status}
                       </span>
+                      {instruction ? (
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setInstructionText(instruction);
+                          }}
+                          className="inline-flex h-[26px] w-[7.25rem] shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-amber-300/70 bg-amber-400/15 px-2 text-sm font-bold uppercase tracking-wide text-amber-200"
+                        >
+                          {language === 'en' ? 'Important' : 'Dôležité'}
+                        </button>
+                      ) : null}
                       <button
                         type="button"
                         onClick={(event) => {
@@ -675,7 +673,7 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
                           }
                           setSupportUrl(url);
                         }}
-                        className={`${action} shrink-0 border border-primary/40 bg-primary/10 text-primary hover:border-primary/70 hover:bg-primary/20 hover:shadow-[0_0_12px_rgba(0,242,255,0.28)]`}
+                        className={`${action} ml-auto border border-primary/40 bg-primary/10 text-primary hover:border-primary/70 hover:bg-primary/20 hover:shadow-[0_0_12px_rgba(0,242,255,0.28)]`}
                       >
                         <Send className="h-4 w-4" />
                         {t('orderSupport')}
