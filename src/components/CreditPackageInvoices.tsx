@@ -441,7 +441,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
 
   const columns = scope === 'admin'
     ? 'minmax(0,max(0px,calc((100% - 18.5rem) * 25 / 97))) minmax(0,max(0px,calc((100% - 18.5rem) * 21 / 97))) minmax(0,1fr) minmax(0,max(0px,calc((100% - 18.5rem) * 14 / 97))) minmax(0,max(0px,calc((100% - 18.5rem) * 14 / 97))) 14.25rem'
-    : 'minmax(0,1.45fr) minmax(0,1.15fr) minmax(0,0.75fr) minmax(0,0.75fr) 15.5rem';
+    : 'minmax(8.75rem,1.45fr) minmax(8.25rem,1.15fr) minmax(5.5rem,0.75fr) minmax(5.75rem,0.75fr) 15.5rem';
   const gridStyle = { gridTemplateColumns: columns };
   const headCell = 'flex min-w-0 items-center border-y-2 border-[#22d3ee] border-r border-[#155e75] bg-[#0b1929] px-2 py-3 text-sm font-bold uppercase tracking-wide text-[#fef08a]';
   const bodyCell = 'flex min-w-0 items-center border-b border-r border-[#155e75]/80 px-2 py-[3px] text-sm';
@@ -460,7 +460,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
   }, [loading, visible.length, scope]);
 
   return (
-    <section className={`rounded-xl border border-primary/45 bg-[#050910] p-3 shadow-[0_0_28px_rgba(0,242,255,0.14)] ${scope === 'admin' ? 'admin-invoices' : ''} ${scope === 'client' ? 'flex min-h-0 flex-1 flex-col' : ''}`}>
+    <section className={`rounded-xl border border-primary/45 bg-[#050910] p-3 shadow-[0_0_28px_rgba(0,242,255,0.14)] ${scope === 'admin' ? 'admin-invoices' : ''} ${scope === 'client' ? 'flex min-h-0 min-w-0 flex-1 flex-col' : ''}`}>
       <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <h2 className={`text-sm font-bold uppercase tracking-[0.12em] ${scope === 'client' ? 'border-b border-[#22d3ee] pb-1 text-[#22d3ee]' : 'text-[#5eead4]'}`}>{t('packageInvoicesTitle')}</h2>
         {headerAction ? (
@@ -504,8 +504,8 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
       ) : visible.length === 0 ? (
         <p className="mt-3 text-sm text-slate-400">{t('packageInvoicesEmpty')}</p>
       ) : (
-        <div className={`admin-invoice-frame mt-3 flex min-h-0 flex-col ${scope === 'client' ? 'flex-1' : ''}`} role="table">
-          <div className="shrink-0" style={{ paddingRight: scrollbarWidth }}>
+        <div className={`admin-invoice-frame mt-3 flex min-h-0 flex-col ${scope === 'client' ? 'min-w-0 flex-1 overflow-x-auto' : ''}`} role="table">
+          <div className={`shrink-0 ${scope === 'client' ? 'w-full min-w-[44.5rem]' : ''}`} style={{ paddingRight: scrollbarWidth }}>
             <div className="grid" style={gridStyle} role="row">
               <div className={headCell} role="columnheader">{t('packageInvoiceNumber')}</div>
               <div className={headCell} role="columnheader">{t('packageInvoiceDate')}</div>
@@ -517,7 +517,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
           </div>
           <div
             ref={listRef}
-            className={`invoice-doc-scroll min-h-0 ${scope === 'client' ? 'flex-1' : 'max-h-[min(70vh,36rem)]'}`}
+            className={`invoice-doc-scroll min-h-0 ${scope === 'client' ? 'w-full min-w-[44.5rem] flex-1 overflow-x-hidden' : 'max-h-[min(70vh,36rem)]'}`}
           >
             {visible.map((row) => {
               const key = row.id || row.invoiceNumber;

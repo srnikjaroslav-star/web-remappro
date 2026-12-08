@@ -566,8 +566,8 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
           </button>
         </div>
       ) : null}
-      <div className="min-h-0 min-w-0 max-h-[calc(100vh-16.75rem)] flex-1 overflow-x-hidden overflow-y-auto">
-        <table className="w-full table-fixed border-separate border-spacing-0 text-base">
+      <div className="min-h-0 min-w-0 max-h-[calc(100vh-16.75rem)] flex-1 overflow-auto">
+        <table className="w-full min-w-[96rem] table-fixed border-separate border-spacing-0 text-base">
           <colgroup>
             <col className="w-[10.1%]" />
             <col className="w-[11%]" />
