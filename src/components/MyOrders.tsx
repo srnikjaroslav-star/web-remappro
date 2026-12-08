@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { Download, FileText, Search, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLanguage } from '@/i18n/LanguageContext';
-import { formatCreditUnits } from '@/lib/creditUnits';
 import { vehiclePowerLine } from '@/lib/vehiclePower';
 import type { TranslationKey } from '@/i18n/translations';
 import { SERVICES } from '@/data/services';
@@ -567,13 +566,13 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
         </div>
       ) : null}
       <div className="min-h-0 min-w-0 max-h-[calc(100vh-16.75rem)] flex-1 overflow-auto">
-        <table className="w-full min-w-[96rem] table-fixed border-separate border-spacing-0 text-base">
+        <table className="w-full min-w-[93.5rem] table-fixed border-separate border-spacing-0 text-base">
           <colgroup>
             <col className="w-[10.1%]" />
             <col className="w-[11%]" />
-            <col className="w-[25.5%]" />
+            <col className="w-[29.9%]" />
             <col className="w-[9.6%]" />
-            <col className="w-[12.4%]" />
+            <col className="w-[8%]" />
             <col className="w-[20.4%]" />
             <col className="w-[11%]" />
           </colgroup>
@@ -607,6 +606,9 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
               const vehicleYear = Number(order.year);
               const vehicleTitle = vehiclePowerLine([order.car_brand, order.car_model, order.ecu_type, vehicleYear > 0 ? String(vehicleYear) : '']);
               const services = serviceNames(order.service_type);
+              const creditAmount = Number(order.total_price ?? 0);
+              const creditValue = Number.isFinite(creditAmount) ? creditAmount : 0;
+              const creditLabel = `${Number.isInteger(creditValue) ? String(creditValue) : creditValue.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')}Kr`;
               const selected = selectedId === order.id;
               const picked = selected ? 'border-primary/45 bg-[#0b2430] shadow-[inset_0_0_18px_rgba(0,242,255,0.16)]' : '';
               const glow = `px-1.5 py-1.5 align-middle transition-[background-color,box-shadow,border-color] duration-200 ${picked}`;
@@ -637,7 +639,7 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
                     {services || <span className="text-slate-500">—</span>}
                   </td>
                   <td className={`${cell} whitespace-nowrap text-center`}>
-                    <p className="whitespace-nowrap text-xl font-bold leading-none text-primary">{formatCreditUnits(Number(order.total_price ?? 0), language)}</p>
+                    <p className="whitespace-nowrap text-xl font-bold leading-none text-primary">{creditLabel}</p>
                   </td>
                   <td className={`${cell} overflow-hidden`}>
                     <div className="flex items-center justify-between gap-3 whitespace-nowrap">
