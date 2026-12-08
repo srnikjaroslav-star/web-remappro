@@ -44,6 +44,7 @@ import {
   ArrowLeft,
   Calendar,
   Car,
+  CarFront,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -59,6 +60,7 @@ import {
   Upload,
   UserRound,
   X,
+  Zap,
 } from 'lucide-react';
 
 const ACCEPTED_EXTENSIONS = ['.bin', '.ori', '.mod', '.ecu'];
@@ -1544,7 +1546,7 @@ const OrderPage = () => {
 
                 <div className="grid grid-cols-1 gap-x-3 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
                   <label className="block">
-                    <span className="mb-1 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                    <span className="mb-1 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-primary">
                       <Car className="h-3.5 w-3.5" /> {t('brand')}
                     </span>
                     <input
@@ -1558,7 +1560,9 @@ const OrderPage = () => {
                   </label>
 
                   <label className="block">
-                    <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{t('model')}</span>
+                    <span className="mb-1 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-primary">
+                      <CarFront className="h-3.5 w-3.5 shrink-0" /> {t('model')}
+                    </span>
                     <input
                       type="text"
                       value={vehicle.model}
@@ -1571,34 +1575,36 @@ const OrderPage = () => {
 
                   <div className="grid min-w-0 grid-cols-2 gap-x-3">
                     <label className="block min-w-0">
-                      <span className="mb-1 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                      <span className="mb-1 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-primary">
                         <Gauge className="h-3.5 w-3.5 shrink-0" /> {t('engine')}
                       </span>
                       <input
                         type="text"
                         value={vehicle.engine}
                         onChange={(event) => setVehicleField('engine', event.target.value)}
-                        placeholder="1.0i"
-                        className={fieldClass(isFilled(vehicle.engine), Boolean(errors.engine))}
+                        placeholder="3.0TDi"
+                        className={`${fieldClass(isFilled(vehicle.engine), Boolean(errors.engine))}${vehicle.engine === '3.0TDi' ? ' !text-muted-foreground' : ''}`}
                       />
                       <p className="mt-1 min-h-4 text-xs text-red-400">{errors.engine ? t(errors.engine) : '\u00a0'}</p>
                     </label>
                     <label className="block min-w-0">
-                      <span className="mb-1 block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{t('enginePower')}</span>
+                      <span className="mb-1 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-primary">
+                        <Zap className="h-3.5 w-3.5 shrink-0" /> {t('enginePower')}
+                      </span>
                       <input
                         type="text"
                         inputMode="decimal"
                         value={vehicle.powerKw}
                         onChange={(event) => setVehicleField('powerKw', event.target.value)}
-                        placeholder="88"
-                        className={fieldClass(isFilled(vehicle.powerKw), Boolean(errors.powerKw))}
+                        placeholder="210kW"
+                        className={`${fieldClass(isFilled(vehicle.powerKw), Boolean(errors.powerKw))}${vehicle.powerKw === '210kW' ? ' !text-muted-foreground' : ''}`}
                       />
                       <p className="mt-1 min-h-4 text-xs text-red-400">{errors.powerKw ? t(errors.powerKw) : '\u00a0'}</p>
                     </label>
                   </div>
 
                   <label className="block">
-                    <span className="mb-1 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                    <span className="mb-1 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-primary">
                       <Cpu className="h-3.5 w-3.5" /> {t('ecu')}
                     </span>
                     <input
@@ -1612,7 +1618,7 @@ const OrderPage = () => {
                   </label>
 
                   <label className="block">
-                    <span className="mb-1 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                    <span className="mb-1 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-primary">
                       <Calendar className="h-3.5 w-3.5" /> {t('year')}
                     </span>
                     <input
@@ -1637,9 +1643,14 @@ const OrderPage = () => {
                   </label>
 
                   <div>
-                    <span className="mb-1 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                      <Fuel className="h-3.5 w-3.5" /> {t('fuel')}
-                    </span>
+                    <div className="mb-1 grid grid-cols-2 gap-1.5">
+                      <span className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-primary">
+                        <Fuel className="h-3.5 w-3.5 shrink-0" /> {t('fuel')}
+                      </span>
+                      <span className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-primary">
+                        <Fuel className="h-3.5 w-3.5 shrink-0" /> {t('fuel')}
+                      </span>
+                    </div>
                     <div className="grid grid-cols-2 gap-1.5">
                       {([
                         ['Diesel', 'fuelDiesel'],
