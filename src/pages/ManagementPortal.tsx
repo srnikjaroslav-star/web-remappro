@@ -42,6 +42,7 @@ import InvoiceSettingsPanel from '@/components/InvoiceSettings';
 import { invoiceSupplierFooterLine } from '@/lib/invoiceSettings';
 import { useInvoiceSettings } from '@/lib/useInvoiceSettings';
 import CreditPackageInvoices from '@/components/CreditPackageInvoices';
+import AdminInvoiceYearTotal from '@/components/AdminInvoiceYearTotal';
 
 type RevenueOrder = { status?: string; total_price?: number | string | null; created_at?: string | null };
 type AdminSnapshot = { orders: Order[]; stats: { grossRevenue: number; todayRevenue: number } | null };
@@ -1762,7 +1763,8 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
       </header>
 
       <div className={`w-full flex-grow pt-3 ${section === 'services' ? 'lg:flex lg:min-h-0 lg:flex-1 lg:flex-col' : ''}`}>
-        <div className="admin-nav mb-3 inline-flex flex-wrap items-end rounded-lg border border-transparent bg-transparent p-0.5 text-base font-semibold">
+        <div className="admin-tabbar mb-3 flex w-full flex-nowrap items-end gap-3">
+        <div className="admin-nav inline-flex shrink-0 flex-wrap items-end rounded-lg border border-transparent bg-transparent p-0.5 text-base font-semibold">
           <button
             type="button"
             onClick={() => setSection('orders')}
@@ -1798,6 +1800,8 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
           >
             Faktúry
           </button>
+        </div>
+        <AdminInvoiceYearTotal reloadKey={invoicesReload} />
         </div>
         <div hidden={section !== 'clients'}>
           {visited.includes('clients') || section === 'clients' ? <ClientCredits onlineIds={onlineIds} reloadKey={clientsReload} active={section === 'clients'} /> : null}
