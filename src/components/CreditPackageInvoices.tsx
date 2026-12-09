@@ -444,7 +444,9 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
     : 'minmax(8.75rem,1.45fr) minmax(8.25rem,1.15fr) minmax(5.5rem,0.75fr) minmax(5.75rem,0.75fr) 15.5rem';
   const gridStyle = { gridTemplateColumns: columns };
   const headCell = 'flex min-w-0 items-center border-y-2 border-[#22d3ee] border-r border-[#155e75] bg-[#0b1929] px-2 py-3 text-sm font-bold uppercase tracking-wide text-[#fef08a]';
-  const bodyCell = 'flex min-w-0 items-center border-b border-r border-[#155e75]/80 px-2 py-[3px] text-sm';
+  const bodyCell = scope === 'admin'
+    ? 'flex min-h-8 min-w-0 items-center border-b border-r border-[#155e75]/80 px-2 py-1 text-sm leading-none'
+    : 'flex min-w-0 items-center border-b border-r border-[#155e75]/80 px-2 py-[3px] text-sm';
 
   useLayoutEffect(() => {
     const list = listRef.current;
@@ -545,18 +547,18 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                     </div>
                   ) : null}
                   <div className={`${bodyCell} ${tone}`} role="cell">
-                    <span className="inline-flex rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-bold text-emerald-400">
+                    <span className={`inline-flex rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-bold text-emerald-400 ${scope === 'admin' ? 'items-center self-center leading-none' : ''}`}>
                       {creditsBadge(row.credits)}
                     </span>
                   </div>
                   <div className={`${bodyCell} whitespace-nowrap tabular-nums ${tone}`} role="cell">{money(row.amount, language)}</div>
-                  <div className={scope === 'admin' ? `flex min-w-0 items-stretch self-stretch border-b border-r border-[#155e75]/80 p-0 text-sm ${tone}` : `${bodyCell} justify-center ${tone}`} role="cell">
-                    <div className={scope === 'admin' ? 'invoice-action-row flex h-full min-h-[2.375rem] w-full items-stretch justify-center gap-0' : 'flex justify-center gap-2'}>
+                  <div className={scope === 'admin' ? `flex min-h-8 min-w-0 items-center self-stretch border-b border-r border-[#155e75]/80 p-0 text-sm leading-none ${tone}` : `${bodyCell} justify-center ${tone}`} role="cell">
+                    <div className={scope === 'admin' ? 'invoice-action-row flex h-8 min-h-8 w-full items-center justify-center gap-0' : 'flex justify-center gap-2'}>
                       <button
                         type="button"
                         disabled={busyId === row.id}
                         onClick={() => void openFile(row, 'view')}
-                        className={`invoice-action-breathe-cyan inline-flex items-center rounded-md border border-[#06b6d4] bg-[rgba(6,182,212,0.14)] px-3 text-xs font-bold text-[#00eaff] shadow-[0_0_16px_rgba(6,182,212,0.38)] transition-[background-color,border-color,color] duration-200 hover:border-[#00eaff] hover:bg-[rgba(6,182,212,0.26)] disabled:opacity-50 ${scope === 'admin' ? 'h-full min-h-8' : 'h-8'}`}
+                        className={`invoice-action-breathe-cyan inline-flex items-center rounded-md border border-[#06b6d4] bg-[rgba(6,182,212,0.14)] px-3 text-xs font-bold text-[#00eaff] shadow-[0_0_16px_rgba(6,182,212,0.38)] transition-[background-color,border-color,color] duration-200 hover:border-[#00eaff] hover:bg-[rgba(6,182,212,0.26)] disabled:opacity-50 ${scope === 'admin' ? 'h-8 py-0 leading-none' : 'h-8'}`}
                       >
                         {t('packageInvoiceView')}
                       </button>
@@ -564,7 +566,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                         type="button"
                         disabled={busyId === row.id}
                         onClick={() => void openFile(row, 'download')}
-                        className={`invoice-action-breathe-green inline-flex items-center rounded-md bg-[rgba(34,197,94,0.14)] px-3 text-xs font-bold text-[#4ade80] shadow-[inset_0_0_0_1px_#22c55e,0_0_16px_rgba(34,197,94,0.38)] transition-[background-color,color] duration-200 hover:bg-[rgba(34,197,94,0.26)] disabled:opacity-50 ${scope === 'admin' ? 'h-full min-h-8' : 'h-8'}`}
+                        className={`invoice-action-breathe-green inline-flex items-center rounded-md bg-[rgba(34,197,94,0.14)] px-3 text-xs font-bold text-[#4ade80] shadow-[inset_0_0_0_1px_#22c55e,0_0_16px_rgba(34,197,94,0.38)] transition-[background-color,color] duration-200 hover:bg-[rgba(34,197,94,0.26)] disabled:opacity-50 ${scope === 'admin' ? 'h-8 py-0 leading-none' : 'h-8'}`}
                       >
                         {t('packageInvoiceDownload')}
                       </button>
@@ -577,14 +579,14 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                               event.stopPropagation();
                               setPendingDelete(row);
                             }}
-                            className="inline-flex h-full min-h-8 w-8 shrink-0 items-center justify-center rounded-md border border-rose-400/50 bg-rose-950/40 text-xs text-rose-200 hover:bg-rose-900/50 disabled:opacity-50"
+                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center self-center rounded-md border border-rose-400/50 bg-rose-950/40 text-xs leading-none text-rose-200 hover:bg-rose-900/50 disabled:opacity-50"
                             aria-label={t('packageInvoiceDelete')}
                             title={t('packageInvoiceDelete')}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         ) : (
-                          <span aria-hidden="true" className="invoice-action-reserve inline-flex h-full min-h-8 w-8 shrink-0" />
+                          <span aria-hidden="true" className="invoice-action-reserve inline-flex h-8 w-8 shrink-0 self-center" />
                         )
                       ) : null}
                     </div>
