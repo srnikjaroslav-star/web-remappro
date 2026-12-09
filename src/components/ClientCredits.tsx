@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Search } from 'lucide-react';
+import { Minus, Plus, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import ConnectionDot from '@/components/ConnectionDot';
 import { fetchSystemStatusFromDB } from '@/components/SystemStatus';
@@ -38,12 +38,12 @@ const formatActivity = (value: string | null) => {
   });
 };
 
-const sheetGrid = 'grid w-full grid-cols-[minmax(calc(220px+5.5rem),1fr)_minmax(15.5rem,max-content)_minmax(7rem,max-content)_11.5rem_max-content_20.25rem] text-base';
-const nameCell = 'flex min-w-[calc(220px+5.5rem)] items-center whitespace-nowrap border-r border-slate-500 px-3 py-2 text-left';
-const emailCell = 'flex min-w-max items-center whitespace-nowrap border-r border-slate-500 px-3 py-2 text-left';
-const balanceCell = 'flex shrink-0 items-center whitespace-nowrap border-r border-slate-500 py-2 pl-3 pr-2';
-const visitsCell = 'flex shrink-0 items-center justify-center whitespace-nowrap border-r border-slate-500 px-3 py-2 text-center';
-const activityCell = 'flex shrink-0 items-center whitespace-nowrap border-r border-slate-500 px-3 py-2';
+const sheetGrid = 'grid w-full grid-cols-[minmax(calc(220px+5.5rem),1fr)_minmax(20.25rem,max-content)_minmax(7rem,max-content)_6.75rem_max-content_20.25rem] text-base';
+const nameCell = 'flex min-w-[calc(220px+5.5rem)] items-center whitespace-nowrap border-r border-slate-500 px-3 py-1 text-left';
+const emailCell = 'flex min-w-max items-center whitespace-nowrap border-r border-slate-500 px-3 py-1 text-left';
+const balanceCell = 'flex shrink-0 items-center whitespace-nowrap border-r border-slate-500 py-1 pl-3 pr-2';
+const visitsCell = 'flex shrink-0 items-center justify-center whitespace-nowrap border-r border-slate-500 px-3 py-1 text-center';
+const activityCell = 'flex shrink-0 items-center whitespace-nowrap border-r border-slate-500 px-3 py-1';
 const creditCell = 'flex shrink-0 items-center whitespace-nowrap';
 const headChrome = 'sticky top-0 z-50 border-b border-primary/30 bg-[#0a192f] text-sm font-bold uppercase tracking-wide text-white';
 const visitChecks = [0, 1500, 4000, 7000];
@@ -463,7 +463,7 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
               <th className={`${balanceCell} ${headChrome} justify-center text-center`}>Zostatok</th>
               <th className={`${visitsCell} ${headChrome}`}>Návštevy</th>
               <th className={`${activityCell} ${headChrome}`}>Posledná aktivita</th>
-              <th className={`${creditCell} ${headChrome} justify-center px-2 py-2 text-center`}>Úprava kreditov</th>
+              <th className={`${creditCell} ${headChrome} justify-center px-2 py-1 text-center`}>Úprava kreditov</th>
             </tr>
           </thead>
           <tbody className="contents">
@@ -481,7 +481,7 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
               const label = clientRecordName(client);
               const rowBg = 'cursor-pointer border-b border-slate-800/60';
               const picked = active ? ' bg-[#0b2430] shadow-[inset_0_0_18px_rgba(0,242,255,0.16)]' : '';
-              const actionButton = 'inline-flex h-full min-w-0 flex-1 items-center justify-center rounded-none border px-2 text-sm font-bold uppercase tracking-wide transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60';
+              const actionButton = 'inline-flex h-full min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-sm font-bold uppercase tracking-wide transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60';
               return (
                 <tr key={client.id} className="contents" onClick={() => setSelectedId(client.id)}>
                   <td className={`${nameCell} ${rowBg}${picked}`}>
@@ -506,13 +506,14 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
                     <span className="text-sm font-medium leading-none text-white">{formatActivity(activity[client.id]?.lastVisit ?? null)}</span>
                   </td>
                   <td className={`${creditCell} ${rowBg} items-stretch self-stretch p-0`} onClick={(event) => event.stopPropagation()}>
-                    <div className="grid h-full min-h-10 w-full grid-cols-2 items-stretch">
+                    <div className="grid h-full w-full grid-cols-2 items-stretch gap-1 px-1">
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => openCredit(client, 'add')}
                         className={`${actionButton} border-primary/80 bg-primary/10 text-primary shadow-[0_0_12px_rgba(0,242,255,0.28)] hover:border-primary hover:bg-primary/16 hover:shadow-[0_0_14px_rgba(0,242,255,0.4)]`}
                       >
+                        <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         Pripísať
                       </button>
                       <button
@@ -521,6 +522,7 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
                         onClick={() => openCredit(client, 'subtract')}
                         className={`${actionButton} border-red-400/70 bg-red-500/10 text-red-400 shadow-[0_0_12px_rgba(248,113,113,0.28)] hover:border-red-400 hover:bg-red-500/16 hover:shadow-[0_0_14px_rgba(248,113,113,0.4)]`}
                       >
+                        <Minus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         Odrátať
                       </button>
                     </div>
