@@ -142,8 +142,8 @@ const AdminInvoiceYearTotal = ({ reloadKey = 0 }: AdminInvoiceYearTotalProps) =>
           </div>
         ) : null}
       </div>
-      <div className="min-w-[9.5rem] rounded-none border-t-4 border-t-white bg-[#0f172a] px-2.5 py-1.5 shadow-[inset_0_0_28px_rgba(255,255,255,0.2)]">
-        <p className="truncate text-xs font-extrabold uppercase tracking-wide text-white">Celková suma · {selectedYear}</p>
+      <div className="min-w-[9.5rem] rounded-none border-t-4 border-t-[#6ee7b7] bg-[#0f172a] px-2.5 py-1.5 shadow-[inset_0_0_28px_rgba(255,255,255,0.2)]">
+        <p className="truncate text-xs font-extrabold uppercase tracking-wide text-[rgba(253,230,138,0.92)]">Celková suma · {selectedYear}</p>
         <p className="mt-1 whitespace-nowrap text-lg font-black leading-none tabular-nums text-cyan-400">{formatEuro(total)}</p>
       </div>
     </div>
