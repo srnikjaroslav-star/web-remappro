@@ -177,8 +177,8 @@ const formatHeaderCreditLabel = (value: number, language: 'sk' | 'en') => {
 const EMPTY_VEHICLE: VehicleData = {
   brand: '',
   model: '',
-  engine: '3.0TDi',
-  powerKw: '210kW',
+  engine: '',
+  powerKw: '',
   fuelType: '',
   year: 0,
   ecuType: '',
@@ -204,11 +204,12 @@ const vehicleFromDraft = (value: unknown): VehicleData => {
   const year = typeof source.year === 'number' && Number.isFinite(source.year) ? source.year : 0;
   const storedEngine = typeof source.engine === 'string' ? source.engine : '';
   const legacy = typeof source.powerKw === 'string' ? null : splitEnginePower(storedEngine);
+  const storedPower = typeof source.powerKw === 'string' ? source.powerKw : legacy?.powerKw ?? '';
   return {
     brand: typeof source.brand === 'string' ? source.brand : '',
     model: typeof source.model === 'string' ? source.model : '',
-    engine: legacy ? legacy.engine : storedEngine,
-    powerKw: typeof source.powerKw === 'string' ? source.powerKw : legacy?.powerKw ?? '',
+    engine: legacy ? legacy.engine : storedEngine === '3.0TDi' ? '' : storedEngine,
+    powerKw: storedPower === '210kW' ? '' : storedPower,
     fuelType: typeof source.fuelType === 'string' ? source.fuelType : '',
     year,
     ecuType: typeof source.ecuType === 'string' ? source.ecuType : '',
@@ -1582,8 +1583,12 @@ const OrderPage = () => {
                         type="text"
                         value={vehicle.engine}
                         onChange={(event) => setVehicleField('engine', event.target.value)}
+                        onFocus={(event) => {
+                          if (event.currentTarget.value) return;
+                          event.currentTarget.setSelectionRange(0, 0);
+                        }}
                         placeholder="3.0TDi"
-                        className={`${fieldClass(isFilled(vehicle.engine), Boolean(errors.engine))}${vehicle.engine === '3.0TDi' ? ' !text-muted-foreground' : ''}`}
+                        className={fieldClass(isFilled(vehicle.engine), Boolean(errors.engine))}
                       />
                       <p className="mt-1 min-h-4 text-xs text-red-400">{errors.engine ? t(errors.engine) : '\u00a0'}</p>
                     </label>
@@ -1596,8 +1601,12 @@ const OrderPage = () => {
                         inputMode="decimal"
                         value={vehicle.powerKw}
                         onChange={(event) => setVehicleField('powerKw', event.target.value)}
+                        onFocus={(event) => {
+                          if (event.currentTarget.value) return;
+                          event.currentTarget.setSelectionRange(0, 0);
+                        }}
                         placeholder="210kW"
-                        className={`${fieldClass(isFilled(vehicle.powerKw), Boolean(errors.powerKw))}${vehicle.powerKw === '210kW' ? ' !text-muted-foreground' : ''}`}
+                        className={fieldClass(isFilled(vehicle.powerKw), Boolean(errors.powerKw))}
                       />
                       <p className="mt-1 min-h-4 text-xs text-red-400">{errors.powerKw ? t(errors.powerKw) : '\u00a0'}</p>
                     </label>
