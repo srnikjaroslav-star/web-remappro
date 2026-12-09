@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
 import {
   CREDIT_INVOICES_REFRESH_KEY,
   creditInvoiceIssuedDay,
@@ -101,50 +100,61 @@ const AdminInvoiceYearTotal = ({ reloadKey = 0 }: AdminInvoiceYearTotalProps) =>
   const total = totals.get(selectedYear) ?? 0;
 
   return (
-    <div className="ml-auto flex shrink-0 items-end gap-2">
-      <div ref={menuRef} className="relative">
-        <button
-          type="button"
-          aria-haspopup="listbox"
-          aria-expanded={open}
-          aria-label={`Rok ${selectedYear}`}
-          onClick={() => setOpen((value) => !value)}
-          className="inline-flex h-9 items-center gap-1.5 rounded-md border border-emerald-300/35 bg-[#071018]/85 px-2.5 text-xs font-bold uppercase tracking-wide text-emerald-100 shadow-[0_0_14px_rgba(16,185,129,0.16)] backdrop-blur-md transition-colors hover:border-cyan-300/50 hover:text-white"
-        >
-          <span className="text-cyan-200/80">Rok</span>
-          <span className="text-sm font-black tabular-nums text-white">{selectedYear}</span>
-          <ChevronDown className={`h-3.5 w-3.5 text-emerald-300 transition-transform ${open ? 'rotate-180' : ''}`} />
-        </button>
-        {open ? (
-          <div
-            role="listbox"
-            aria-label="Kalendárny rok"
-            className="absolute right-0 top-[calc(100%+4px)] z-50 max-h-60 min-w-full overflow-y-auto rounded-md border border-emerald-300/25 bg-[#071018]/95 py-1 shadow-[0_12px_32px_rgba(0,0,0,0.55),0_0_18px_rgba(34,211,238,0.12)] backdrop-blur-md"
-          >
-            {years.map((year) => {
-              const active = year === selectedYear;
-              return (
-                <button
-                  key={year}
-                  type="button"
-                  role="option"
-                  aria-selected={active}
-                  onClick={() => {
-                    setSelectedYear(year);
-                    setOpen(false);
-                  }}
-                  className={`block w-full whitespace-nowrap px-3 py-1.5 text-left text-sm font-semibold tabular-nums transition-colors ${active ? 'bg-emerald-400/15 text-cyan-200' : 'text-slate-200 hover:bg-emerald-400/10 hover:text-emerald-100'}`}
-                >
-                  {year}
-                </button>
-              );
-            })}
+    <div ref={menuRef} className="relative ml-auto shrink-0">
+      <div className="rounded-md bg-gradient-to-r from-[#f5b731] via-[#38e59d] to-[#00d4ff] p-px">
+        <div className="relative flex items-center gap-2.5 rounded-[5px] bg-[#071018] px-2.5 py-1.5">
+          <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#f5b731] via-[#ffe082] to-[#00d4ff]" />
+          <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#f5b731] shadow-[0_0_8px_#ffe082]" />
+          <div className="min-w-0">
+            <p className="whitespace-nowrap text-xs font-extrabold uppercase tracking-wide text-[#ffe082]">Celková suma · {selectedYear}</p>
+            <p className="mt-1 whitespace-nowrap text-lg font-black leading-none tabular-nums text-[#00d4ff]">{formatEuro(total)}</p>
           </div>
-        ) : null}
-      </div>
-      <div className="min-w-[9.5rem] rounded-none border-t-4 border-t-[#6ee7b7] bg-[#0f172a] px-2.5 py-1.5 shadow-[inset_0_0_28px_rgba(255,255,255,0.2)]">
-        <p className="truncate text-xs font-extrabold uppercase tracking-wide text-[rgba(253,230,138,0.92)]">Celková suma · {selectedYear}</p>
-        <p className="mt-1 whitespace-nowrap text-lg font-black leading-none tabular-nums text-cyan-400">{formatEuro(total)}</p>
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              aria-haspopup="listbox"
+              aria-expanded={open}
+              aria-label={`Rok ${selectedYear}`}
+              onClick={() => setOpen((value) => !value)}
+              className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded border border-[#f5b731]/55 bg-black/35 px-2 text-xs font-bold uppercase tracking-wide text-[#ffe082] transition-colors hover:bg-[#f5b731]/15 focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#ffe082]"
+            >
+              <span className="tabular-nums">Rok {selectedYear}</span>
+              <svg
+                viewBox="0 0 12 12"
+                aria-hidden="true"
+                className={`h-3 w-3 shrink-0 text-[#ffe082] transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+              >
+                <path d="M2.2 4.2 L6 8.2 L9.8 4.2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            {open ? (
+              <div
+                role="listbox"
+                aria-label="Kalendárny rok"
+                className="absolute -right-1 top-[calc(100%+4px)] z-50 max-h-60 w-[calc(100%+0.85rem)] overflow-y-auto rounded-md border border-[#f5b731]/45 bg-[#071018] py-1 shadow-[0_12px_32px_rgba(0,0,0,0.55)]"
+              >
+          {years.map((year) => {
+            const active = year === selectedYear;
+            return (
+              <button
+                key={year}
+                type="button"
+                role="option"
+                aria-selected={active}
+                onClick={() => {
+                  setSelectedYear(year);
+                  setOpen(false);
+                }}
+                className={`block w-full whitespace-nowrap px-3 py-1.5 text-left text-sm font-semibold uppercase tracking-wide transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#ffe082] ${active ? 'bg-[#f5b731]/20 text-[#ffe082]' : 'text-[#ffe082]/80 hover:bg-[#ffe082]/12 hover:text-[#ffe082]'}`}
+              >
+                Rok {year}
+              </button>
+            );
+          })}
+              </div>
+            ) : null}
+          </div>
+        </div>
       </div>
     </div>
   );
