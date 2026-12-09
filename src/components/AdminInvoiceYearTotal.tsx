@@ -131,6 +131,7 @@ const AdminInvoiceYearTotal = ({ reloadKey = 0 }: AdminInvoiceYearTotalProps) =>
               <div
                 role="listbox"
                 aria-label="Kalendárny rok"
+                data-menu-scroll=""
                 className="absolute -right-1 top-[calc(100%+4px)] z-50 max-h-60 w-[calc(100%+0.85rem)] overflow-y-auto rounded-md border border-[#f5b731]/45 bg-[#071018] py-1 shadow-[0_12px_32px_rgba(0,0,0,0.55)]"
               >
           {years.map((year) => {

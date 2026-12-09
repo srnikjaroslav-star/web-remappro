@@ -44,13 +44,7 @@ const StageYearSelect = ({ label, value, options, onChange, tone = 'diesel' }: S
       closeMenu();
     };
     const onWheel = (event: WheelEvent) => {
-      const menu = menuFrom(event.target);
-      if (menu) {
-        const canScroll = menu.scrollHeight > menu.clientHeight + 1;
-        const atTop = menu.scrollTop <= 0 && event.deltaY < 0;
-        const atBottom = menu.scrollTop + menu.clientHeight >= menu.scrollHeight - 1 && event.deltaY > 0;
-        if (canScroll && !atTop && !atBottom) return;
-      }
+      if (menuFrom(event.target)) return;
       closeMenu();
     };
     document.addEventListener('mousedown', close);

@@ -109,13 +109,7 @@ const TimeField = ({
     };
     const onWheel = (event: WheelEvent) => {
       const menuNode = document.querySelector('[data-time-menu]');
-      const column = event.target instanceof Element ? event.target.closest('[data-time-col]') : null;
-      if (menuNode && column && menuNode.contains(column)) {
-        const canScroll = column.scrollHeight > column.clientHeight + 1;
-        const atTop = column.scrollTop <= 0 && event.deltaY < 0;
-        const atBottom = column.scrollTop + column.clientHeight >= column.scrollHeight - 1 && event.deltaY > 0;
-        if (canScroll && !atTop && !atBottom) return;
-      }
+      if (menuNode && event.target instanceof Node && menuNode.contains(event.target)) return;
       closeMenu();
     };
     document.addEventListener('mousedown', close);
