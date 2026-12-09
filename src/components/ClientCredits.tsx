@@ -38,7 +38,7 @@ const formatActivity = (value: string | null) => {
   });
 };
 
-const sheetGrid = 'grid w-full grid-cols-[minmax(calc(220px+5.5rem),1fr)_minmax(20.25rem,max-content)_minmax(7rem,max-content)_6.75rem_max-content_20.25rem] text-base';
+const sheetGrid = 'grid w-full grid-cols-[minmax(calc(220px+5.5rem),1fr)_minmax(26.25rem,max-content)_minmax(7rem,max-content)_6.75rem_max-content_14.25rem] text-base';
 const nameCell = 'flex min-w-[calc(220px+5.5rem)] items-center whitespace-nowrap border-r border-slate-500 px-3 py-1 text-left';
 const emailCell = 'flex min-w-max items-center whitespace-nowrap border-r border-slate-500 px-3 py-1 text-left';
 const balanceCell = 'flex shrink-0 items-center whitespace-nowrap border-r border-slate-500 py-1 pl-3 pr-2';
@@ -481,10 +481,10 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
               const label = clientRecordName(client);
               const rowBg = 'cursor-pointer border-b border-slate-800/60';
               const picked = active ? ' bg-[#0b2430] shadow-[inset_0_0_18px_rgba(0,242,255,0.16)]' : '';
-              const actionButton = 'inline-flex h-full min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-sm font-bold uppercase tracking-wide transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60';
+              const actionButton = 'inline-flex h-full min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-1.5 text-sm font-bold uppercase tracking-wide transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60';
               return (
                 <tr key={client.id} className="contents" onClick={() => setSelectedId(client.id)}>
-                  <td className={`${nameCell} ${rowBg}${picked}`}>
+                  <td className={`${nameCell} min-h-8 ${rowBg}${picked}`}>
                     <ConnectionDot
                       online={onlineIds.has(client.id)}
                       size="md"
@@ -493,20 +493,20 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
                     />
                     <span className="text-base font-semibold leading-none text-cyan-400">{label || '—'}</span>
                   </td>
-                  <td className={`${emailCell} ${rowBg}${picked}`}>
+                  <td className={`${emailCell} min-h-8 ${rowBg}${picked}`}>
                     <span className="text-base font-medium leading-none text-white">{client.email || '—'}</span>
                   </td>
-                  <td className={`${balanceCell} ${rowBg}${picked} justify-end text-right`}>
+                  <td className={`${balanceCell} min-h-8 ${rowBg}${picked} justify-end text-right`}>
                     <span className="whitespace-nowrap text-base font-bold leading-none tabular-nums text-primary">{formatClientBalanceKr(client.balance)}</span>
                   </td>
-                  <td className={`${visitsCell} ${rowBg}${picked}`}>
+                  <td className={`${visitsCell} min-h-8 ${rowBg}${picked}`}>
                     <span className="text-base font-bold leading-none tabular-nums text-white">{activity[client.id]?.visits ?? 0}</span>
                   </td>
-                  <td className={`${activityCell} ${rowBg}${picked}`}>
+                  <td className={`${activityCell} min-h-8 ${rowBg}${picked}`}>
                     <span className="text-sm font-medium leading-none text-white">{formatActivity(activity[client.id]?.lastVisit ?? null)}</span>
                   </td>
-                  <td className={`${creditCell} ${rowBg} items-stretch self-stretch p-0`} onClick={(event) => event.stopPropagation()}>
-                    <div className="grid h-full w-full grid-cols-2 items-stretch gap-1 px-1">
+                  <td className={`${creditCell} h-8 min-h-8 ${rowBg} items-stretch self-stretch p-0`} onClick={(event) => event.stopPropagation()}>
+                    <div className="grid h-full min-h-8 w-full grid-cols-2 items-stretch gap-1 px-0.5">
                       <button
                         type="button"
                         disabled={busy}

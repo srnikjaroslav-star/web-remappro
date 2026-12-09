@@ -2626,7 +2626,7 @@
   .admin-portal .admin-clients-scroll table {
     width: max-content;
     min-width: max-content;
-    grid-template-columns: minmax(calc(220px + 5.5rem), max-content) max-content minmax(7rem, max-content) 6.75rem max-content 20.25rem;
+    grid-template-columns: minmax(calc(220px + 5.5rem), max-content) max-content minmax(7rem, max-content) 6.75rem max-content 14.25rem;
   }
 
   .admin-portal .admin-clients-scroll button,
