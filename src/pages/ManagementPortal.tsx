@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useOnlineClients } from '@/lib/clientPresence';
 import { fetchBlobWithProgress, lightFileRef, loadOrderFile, orderFileLocation, packOrderFile, resultDownloadName, unpackOrderFile, uploadOrderFile } from '@/lib/ecuFile';
+import { canUseOpenPicker, discardUnfinishedSave, pickOpenOrderFile, pickSaveFile, rememberSavedFile, writeBlobToHandle } from '@/lib/adminFileLocation';
 import { deleteOrderFilesAndRow, DuplicateDocumentNumber, downloadStoredInvoice, exportInvoiceArchive, nextCreditNoteNumber, previewInvoiceArchive, readCreditNoteMark, readInvoiceMark, rememberCreditNote, saveOrderCreditNote, withDocumentSeries, type InvoiceArchiveCounts } from '@/lib/orderInvoice';
 import { supabase, supabaseAnonKey, supabaseUrl } from '@/lib/supabase';
 import { profileLanguage } from '@/lib/clientLanguage';
@@ -303,42 +304,55 @@ const inlineDownload = (stored: string, fallbackName: string) => {
   return href.startsWith('data:') ? { href, filename: filename || fallbackName } : null;
 };
 
+const suggestedClientDownloadName = (order: Order) => {
+  const fallback = `client-${order.order_number || order.id.slice(0, 8)}`;
+  const hinted = [order.client_file_path, order.file_url]
+    .map((value) => String(value ?? '').trim())
+    .find((value) => value && value !== 'stored');
+  if (!hinted) return String(order.client_file_name ?? '').trim() || fallback;
+  const inline = inlineDownload(hinted, String(order.client_file_name ?? '').trim() || fallback);
+  if (inline?.filename) return inline.filename;
+  const located = orderFileLocation(hinted);
+  if (located && 'href' in located) return located.filename || fallback;
+  if (located && 'path' in located && located.path) return located.path.split('/').pop() || fallback;
+  return String(order.client_file_name ?? '').trim() || fallback;
+};
+
 const downloadOrderPart = async (
   orderId: string,
   part: 'client' | 'result',
   hint: string,
   fallbackName: string,
   onProgress?: (percent: number) => void,
+  capture = false,
 ) => {
   const stored = await loadOrderFile(orderId, part, hint);
   if (!stored) {
     toast.error(part === 'result' ? 'Hotový súbor nie je k dispozícii' : 'Nepodarilo sa vytvoriť URL pre sťahovanie');
-    return;
+    return null;
   }
   const named = (blob: Blob | null, filename: string) => {
     if (part !== 'result') return { blob, filename };
     const bytes = blob ? new Blob([blob], { type: 'application/octet-stream' }) : blob;
     return { blob: bytes, filename: fallbackName };
   };
+  const deliver = (blob: Blob, filename: string) => {
+    if (!capture) saveBlob(blob, filename);
+    return { blob, filename };
+  };
   const finishLocal = (blob: Blob | null, filename: string) => {
     const output = named(blob, filename);
     if (!output.blob) throw new Error('Súbor sa nepodarilo prečítať');
     onProgress?.(100);
-    saveBlob(output.blob, output.filename);
+    return deliver(output.blob, output.filename);
   };
   const inline = inlineDownload(stored, fallbackName);
-  if (inline) {
-    finishLocal(blobFromDataUrl(inline.href), inline.filename);
-    return;
-  }
+  if (inline) return finishLocal(blobFromDataUrl(inline.href), inline.filename);
   const located = orderFileLocation(stored);
-  if (located && 'href' in located) {
-    finishLocal(blobFromDataUrl(located.href), located.filename || fallbackName);
-    return;
-  }
+  if (located && 'href' in located) return finishLocal(blobFromDataUrl(located.href), located.filename || fallbackName);
   if (!located?.bucket || !located.path) {
     toast.error('Nepodarilo sa vytvoriť URL pre sťahovanie');
-    return;
+    return null;
   }
   const filename = part === 'result' ? fallbackName : (located.path.split('/').pop() || fallbackName);
   const candidates: string[] = [];
@@ -354,8 +368,7 @@ const downloadOrderPart = async (
     try {
       const blob = await fetchBlobWithProgress(href, onProgress, controller.signal);
       const output = named(blob, filename);
-      saveBlob(output.blob || blob, output.filename);
-      return;
+      return deliver(output.blob || blob, output.filename);
     } catch (error) {
       lastError = error;
     } finally {
@@ -946,7 +959,11 @@ const ManagementPortal = () => {
   const beginResultUpload = (orderId: string) => {
     pendingUploadId.current = orderId;
     setSelectedOrderId(orderId);
-    fileInputRef.current?.click();
+    if (!canUseOpenPicker()) {
+      fileInputRef.current?.click();
+      return;
+    }
+    void chooseResultFile(orderId);
   };
 
   const executeStatusChange = async (orderId: string, newStatus: string) => {
@@ -1334,15 +1351,16 @@ const ManagementPortal = () => {
     return order[field] || '';
   };
 
-  const handleResultUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleResultUpload = async (source: React.ChangeEvent<HTMLInputElement> | File) => {
+    const file = source instanceof File ? source : source.target.files?.[0];
+    const input = source instanceof File ? null : source.target;
     const orderId = pendingUploadId.current || selectedOrderId;
     if (!file || !orderId) return;
     
     const order = orders.find(o => o.id === orderId);
     if (order && returnedCredit(order)) {
       toast.error(CLOSED_ORDER_MESSAGE);
-      if (e.target) e.target.value = '';
+      if (input) input.value = '';
       pendingUploadId.current = null;
       setSelectedOrderId(null);
       return;
@@ -1357,7 +1375,7 @@ const ManagementPortal = () => {
     let chargedUpload: { userId: string; price: number; orderId: string } | null = null;
     let delivered = false;
 
-    if (e.target) e.target.value = '';
+    if (input) input.value = '';
 
     try {
       const currentOrder = orders.find(o => o.id === orderId);
@@ -1428,6 +1446,21 @@ const ManagementPortal = () => {
     if (delivered) void fetchOrders(true);
   };
 
+  const chooseResultFile = async (orderId: string) => {
+    const picked = await pickOpenOrderFile();
+    if (pendingUploadId.current !== orderId) return;
+    if (picked.kind === 'cancel') {
+      pendingUploadId.current = null;
+      setSelectedOrderId(null);
+      return;
+    }
+    if (picked.kind === 'fallback') {
+      fileInputRef.current?.click();
+      return;
+    }
+    await handleResultUpload(picked.file);
+  };
+
   const handleResultDownload = async (order: Order) => {
     try {
       const vehicle = [order.car_brand, order.car_model].map((part) => String(part ?? '').trim()).filter(Boolean).join(' ');
@@ -1452,23 +1485,40 @@ const ManagementPortal = () => {
       if (clientDownloadGen.current[order.id] !== generation) return;
       setClientDownloadProgress((current) => ({ ...current, [order.id]: percent }));
     };
-    setClientDownloadProgress((current) => ({ ...current, [order.id]: 0 }));
-    if (order.status === 'pending' && !returnedCredit(order)) {
-      void executeStatusChange(order.id, 'processing');
-    }
+    const fallbackName = `client-${order.order_number || order.id.slice(0, 8)}`;
+    let saveHandle: FileSystemFileHandle | null = null;
+    let savedToDisk = false;
     try {
-      await downloadOrderPart(
+      const picked = await pickSaveFile(suggestedClientDownloadName(order));
+      if (picked.kind === 'handle') saveHandle = picked.handle;
+      if (picked.kind === 'cancel' || clientDownloadGen.current[order.id] !== generation) return;
+      setClientDownloadProgress((current) => ({ ...current, [order.id]: 0 }));
+      const loaded = await downloadOrderPart(
         order.id,
         'client',
         order.file_url || '',
-        `client-${order.order_number || order.id.slice(0, 8)}`,
+        fallbackName,
         report,
+        true,
       );
+      if (!loaded) return;
+      if (saveHandle) {
+        await writeBlobToHandle(saveHandle, loaded.blob);
+        savedToDisk = true;
+        await rememberSavedFile(saveHandle);
+      } else {
+        saveBlob(loaded.blob, loaded.filename);
+        savedToDisk = true;
+      }
+      if (order.status === 'pending' && !returnedCredit(order)) {
+        void executeStatusChange(order.id, 'processing');
+      }
       setPreparedClientFiles((current) => ({ ...current, [order.id]: true }));
     } catch (error) {
       console.error('Client download error:', error);
       toast.error('Chyba pri sťahovaní súboru');
     } finally {
+      if (saveHandle && !savedToDisk) await discardUnfinishedSave(saveHandle);
       clientDownloadLock.current.delete(order.id);
       if (clientDownloadGen.current[order.id] === generation) {
         setClientDownloadProgress((current) => {
