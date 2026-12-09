@@ -2578,7 +2578,8 @@
     gap: 0.5rem;
   }
 
-  .admin-portal .admin-clients-toolbar > div:first-child > div {
+  .admin-portal .admin-clients-toolbar > div:first-child > div,
+  .admin-portal .admin-clients-toolbar > div:first-child > button {
     width: 100%;
     min-width: 0;
     height: auto;

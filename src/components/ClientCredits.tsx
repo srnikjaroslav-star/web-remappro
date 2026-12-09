@@ -108,6 +108,7 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
   const [clients, setClients] = useState<ClientAccount[]>(clientsCache?.clients ?? []);
   const [loading, setLoading] = useState(!clientsCache);
   const [query, setQuery] = useState('');
+  const [presence, setPresence] = useState<'all' | 'online' | 'offline'>('all');
   const [amount, setAmount] = useState('');
   const [pending, setPending] = useState<PendingCredit | null>(null);
   const [adjustingId, setAdjustingId] = useState<string | null>(null);
@@ -271,12 +272,14 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return clients;
-    return clients.filter((client) =>
-      client.email.toLowerCase().includes(needle) ||
-      clientRecordName(client).toLowerCase().includes(needle),
-    );
-  }, [clients, query]);
+    return clients.filter((client) => {
+      const online = onlineIds.has(client.id);
+      if (presence === 'online' && !online) return false;
+      if (presence === 'offline' && online) return false;
+      if (!needle) return true;
+      return client.email.toLowerCase().includes(needle) || clientRecordName(client).toLowerCase().includes(needle);
+    });
+  }, [clients, onlineIds, presence, query]);
 
   const onlineCount = useMemo(
     () => clients.reduce((count, client) => count + (onlineIds.has(client.id) ? 1 : 0), 0),
@@ -409,17 +412,36 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
         document.body,
       )}
       <div className="admin-clients-toolbar flex items-center gap-3 border-b border-primary/30 bg-[#0a192f] px-4 py-2.5">
-        <div className="mr-auto inline-flex h-[42px] shrink-0 items-center gap-3" aria-live="polite" aria-label="Stav prihlásenia klientov">
-          <div className="inline-flex h-[42px] shrink-0 items-center gap-2 rounded-md border border-primary/70 bg-primary/15 px-4 text-sm font-bold uppercase tracking-wide text-primary shadow-[0_0_16px_rgba(0,242,255,0.28)]">
+        <div className="mr-auto inline-flex h-[42px] shrink-0 items-center gap-3" role="group" aria-label="Filter podľa prihlásenia">
+          <button
+            type="button"
+            aria-pressed={presence === 'all'}
+            onClick={() => setPresence('all')}
+            className={`inline-flex h-[42px] shrink-0 items-center gap-2 rounded-md border px-4 text-sm font-bold uppercase tracking-wide transition-colors ${presence === 'all' ? 'border-[#00f2ff] bg-[#00f2ff]/20 text-[#00f2ff] shadow-[0_0_16px_rgba(0,242,255,0.55)]' : 'border-white/20 bg-white/5 text-white/70 hover:border-[#00f2ff]/60 hover:text-[#00f2ff]'}`}
+          >
+            <span>Všetci</span>
+            <span className="text-2xl font-bold leading-none tabular-nums text-cyan-300">{loading ? '—' : clients.length}</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={presence === 'online'}
+            onClick={() => setPresence('online')}
+            className={`inline-flex h-[42px] shrink-0 items-center gap-2 rounded-md border px-4 text-sm font-bold uppercase tracking-wide transition-colors ${presence === 'online' ? 'border-[#22c55e] bg-[#22c55e]/20 text-[#4ade80] shadow-[0_0_16px_rgba(34,197,94,0.55)]' : 'border-white/20 bg-white/5 text-white/70 hover:border-[#22c55e]/60 hover:text-[#4ade80]'}`}
+          >
             <ConnectionDot online decorative label="Prihlásení" />
             <span>Prihlásení</span>
             <span className="text-2xl font-bold leading-none tabular-nums text-green-400">{loading ? '—' : onlineCount}</span>
-          </div>
-          <div className="inline-flex h-[42px] shrink-0 items-center gap-2 rounded-md border border-primary/70 bg-primary/15 px-4 text-sm font-bold uppercase tracking-wide text-primary shadow-[0_0_16px_rgba(0,242,255,0.28)]">
+          </button>
+          <button
+            type="button"
+            aria-pressed={presence === 'offline'}
+            onClick={() => setPresence('offline')}
+            className={`inline-flex h-[42px] shrink-0 items-center gap-2 rounded-md border px-4 text-sm font-bold uppercase tracking-wide transition-colors ${presence === 'offline' ? 'border-[#ef4444] bg-[#ef4444]/20 text-[#fca5a5] shadow-[0_0_16px_rgba(239,68,68,0.55)]' : 'border-white/20 bg-white/5 text-white/70 hover:border-[#ef4444]/60 hover:text-[#fca5a5]'}`}
+          >
             <ConnectionDot online={false} decorative label="Odhlásení" />
             <span>Odhlásení</span>
             <span className="text-2xl font-bold leading-none tabular-nums text-red-400">{loading ? '—' : offlineCount}</span>
-          </div>
+          </button>
         </div>
         <div className="relative w-56 shrink-0">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
