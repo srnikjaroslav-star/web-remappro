@@ -114,26 +114,48 @@ const loadInvoiceSettingsRecord = async (admin: SupabaseClient) => {
 const notifyAdminOnce = async (
   admin: SupabaseClient,
   sessionId: string,
-  claim: Claim,
-  buyer: Buyer,
-  recipient: string,
+  buyer?: Buyer,
+  recipient?: string,
 ) => {
-  if (claim.notified_at) return;
-  const userId = text(claim.user_id);
-  const balanceRow = userId
-    ? await admin.from("credit_accounts").select("balance").eq("user_id", userId).maybeSingle()
-    : null;
+  if (!sessionId.startsWith("cs_") || sessionId.startsWith("cs_admtest")) return;
+
+  const claimed = await admin
+    .from("credit_topups")
+    .update({ notified_at: new Date().toISOString() })
+    .eq("stripe_session_id", sessionId)
+    .is("notified_at", null)
+    .select("payment_intent_id, credits, amount, invoice_number, account_name, account_email, user_id");
+  if (claimed.error) {
+    console.error("[credit-invoice] telegram claim", claimed.error.message);
+    return;
+  }
+  const row = (Array.isArray(claimed.data) ? claimed.data[0] : null) as {
+    payment_intent_id?: string | null;
+    credits?: number | string | null;
+    amount?: number | string | null;
+    invoice_number?: string | null;
+    account_name?: string | null;
+    account_email?: string | null;
+    user_id?: string | null;
+  } | null;
+  if (!row) return;
+
+  let customer = text(buyer?.name) || text(row.account_name);
+  let email = text(recipient) || text(row.account_email);
+  const userId = text(row.user_id);
+  if ((!customer || !email) && userId) {
+    const profile = await loadBuyer(admin, userId);
+    customer = customer || profile.name;
+    email = email || profile.email;
+  }
+
   dispatchTelegram(notifyCreditTopUp({
-    topupRef: text(claim.topup_ref),
-    credits: num(claim.credits),
-    price: num(claim.amount),
-    email: recipient,
-    name: buyer.name || text(claim.account_name),
-    company: buyer.company || text(claim.company),
-    invoiceNumber: text(claim.invoice_number),
-    balance: num((balanceRow?.data as { balance?: unknown } | null)?.balance),
+    customer: customer || email,
+    credits: num(row.credits),
+    price: num(row.amount),
+    invoiceNumber: text(row.invoice_number),
+    paymentId: text(row.payment_intent_id) || sessionId,
   }));
-  await admin.from("credit_topups").update({ notified_at: new Date().toISOString() }).eq("stripe_session_id", sessionId);
 };
 
 export const fulfillCreditPackage = async (
@@ -153,6 +175,7 @@ export const fulfillCreditPackage = async (
   const claim = (data ?? {}) as Claim;
   if (!claim.claimed) {
     const alreadySent = claim.reason === "sent";
+    if (alreadySent) await notifyAdminOnce(admin, id);
     return { ok: alreadySent, invoiceSent: alreadySent };
   }
 
@@ -222,7 +245,7 @@ export const fulfillCreditPackage = async (
     attachments: attachment ? [attachment] : undefined,
   });
 
-  await notifyAdminOnce(admin, id, claim, buyer, recipient);
+  await notifyAdminOnce(admin, id, buyer, recipient);
 
   if (!sent) {
     console.error("[credit-invoice] e-mail sa neodoslal, kredity aj číslo faktúry ostávajú", id);
