@@ -7,6 +7,7 @@ import { fetchSystemStatusFromDB } from '@/components/SystemStatus';
 import { adjustClientCredits, loadClientBilling, loadCreditClients, loadPortalActivityByClient, portalActivityFromAddress, readPortalActivity, readCreditBalance, type PortalActivity } from '@/lib/clientProfile';
 import { formatCreditUnits } from '@/lib/creditUnits';
 import { clientRecordName, companyFromMetadata, joinProfileName } from '@/lib/profileName';
+import { accountClosedStamp } from '@/lib/accountAccess';
 import { supabase } from '@/lib/supabase';
 
 type ClientAccount = {
@@ -15,6 +16,7 @@ type ClientAccount = {
   name: string;
   company?: string;
   balance: number;
+  closed?: boolean;
 };
 
 const formatClientBalanceKr = (value: number) => {
@@ -92,6 +94,7 @@ const loadSignedInClient = async (): Promise<ClientAccount | null> => {
       name: joinProfileName(billing?.firstName, billing?.lastName) || metaName,
       company: billing?.company || companyFromMetadata(meta),
       balance: Number.isFinite(balance) ? balance : 0,
+      closed: accountClosedStamp(user),
     };
   } catch {
     return null;
@@ -492,6 +495,11 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
                       className="mr-2"
                     />
                     <span className="text-base font-semibold leading-none text-cyan-400">{label || '—'}</span>
+                    {client.closed ? (
+                      <span className="ml-2 inline-flex h-5 items-center rounded border border-red-400/70 bg-red-500/15 px-1.5 text-[10px] font-bold uppercase leading-none tracking-wide text-red-300">
+                        Zrušený
+                      </span>
+                    ) : null}
                   </td>
                   <td className={`${emailCell} min-h-8 ${rowBg}${picked}`}>
                     <span className="text-base font-medium leading-none text-white">{client.email || '—'}</span>

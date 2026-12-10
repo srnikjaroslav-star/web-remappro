@@ -24,6 +24,7 @@ import { useOnlineClients } from '@/lib/clientPresence';
 import { fetchBlobWithProgress, lightFileRef, loadOrderFile, orderFileLocation, packOrderFile, resultDownloadName, unpackOrderFile, uploadOrderFile } from '@/lib/ecuFile';
 import { canUseOpenPicker, discardUnfinishedSave, pickOpenOrderFile, pickSaveFile, rememberSavedFile, writeBlobToHandle } from '@/lib/adminFileLocation';
 import { deleteOrderFilesAndRow, DuplicateDocumentNumber, downloadStoredInvoice, exportInvoiceArchive, nextCreditNoteNumber, previewInvoiceArchive, readCreditNoteMark, readInvoiceMark, rememberCreditNote, saveOrderCreditNote, withDocumentSeries, type InvoiceArchiveCounts } from '@/lib/orderInvoice';
+import { rejectClosedSession } from '@/lib/accountAccess';
 import { supabase, supabaseAnonKey, supabaseUrl } from '@/lib/supabase';
 import { profileLanguage } from '@/lib/clientLanguage';
 import { statusAfterResultDelivery } from '@/lib/orderStatus';
@@ -605,6 +606,11 @@ const ManagementPortal = () => {
         return;
       }
 
+      if (await rejectClosedSession(session.user)) {
+        navigate('/login');
+        return;
+      }
+
       // Check if user email matches allowed email
       const allowedEmail = import.meta.env.VITE_ADMIN_EMAIL || 'info@remappro.eu';
       const userEmail = session.user?.email?.toLowerCase();
@@ -627,6 +633,11 @@ const ManagementPortal = () => {
         navigate('/login');
         return;
       }
+      window.setTimeout(() => {
+        void rejectClosedSession(session.user).then((closed) => {
+          if (closed) navigate('/login');
+        });
+      }, 0);
 
       // Re-check email on auth state change
       const allowedEmail = import.meta.env.VITE_ADMIN_EMAIL || 'info@remappro.eu';

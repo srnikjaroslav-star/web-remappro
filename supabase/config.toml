@@ -70,5 +70,8 @@ verify_jwt = false
 [functions.notify-registration]
 verify_jwt = false
 
+[functions.close-account]
+verify_jwt = true
+
 [functions.delete-test-credit-invoice]
 verify_jwt = true

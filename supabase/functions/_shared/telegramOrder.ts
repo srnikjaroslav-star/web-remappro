@@ -475,6 +475,38 @@ export const notifyNewRegistration = async (input: {
   await sendTelegram(text);
 };
 
+export const notifyAccountClosed = async (input: {
+  customer: string;
+  email: string;
+  credits: number;
+  closedAt: string;
+}): Promise<void> => {
+  const when = new Date(input.closedAt);
+  const date = Number.isFinite(when.getTime())
+    ? new Intl.DateTimeFormat("sk-SK", {
+      timeZone: "Europe/Bratislava",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(when)
+    : "—";
+  const credits = Number.isInteger(input.credits)
+    ? String(input.credits)
+    : input.credits.toLocaleString("sk-SK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const text = [
+    "🚫 Zrušenie účtu REMAPPRO",
+    "",
+    `Zákazník: ${input.customer || "—"}`,
+    `E-mail: ${input.email || "—"}`,
+    `Kredity: ${credits}`,
+    "Stav: Účet zrušený",
+    `Dátum: ${date}`,
+  ].join("\n");
+  await sendTelegram(text);
+};
+
 export const notifyCreditTopUp = async (input: {
   customer: string;
   credits: number;

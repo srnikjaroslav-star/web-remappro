@@ -14,6 +14,7 @@ type ClientProfileProps = {
   creditBalance: number | null;
   authEmail: string;
   onBack: () => void;
+  onClosed: () => Promise<void>;
 };
 
 const fieldLabel = 'mb-1 block text-[11px] font-medium uppercase tracking-wide text-muted-foreground';
@@ -41,6 +42,7 @@ const ClientProfile = ({
   creditBalance,
   authEmail,
   onBack,
+  onClosed,
 }: ClientProfileProps) => {
   const { language, t } = useLanguage();
   const [currentPassword, setCurrentPassword] = useState('');
@@ -48,6 +50,10 @@ const ClientProfile = ({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordError, setPasswordError] = useState('');
   const [passwordBusy, setPasswordBusy] = useState(false);
+  const [closePassword, setClosePassword] = useState('');
+  const [closeConfirmed, setCloseConfirmed] = useState(false);
+  const [closeError, setCloseError] = useState('');
+  const [closeBusy, setCloseBusy] = useState(false);
 
   const setField = (field: keyof ClientBilling, value: string) => {
     onBilling({ ...billing, [field]: value });
@@ -103,6 +109,41 @@ const ClientProfile = ({
     setNextPassword('');
     setConfirmPassword('');
     toast.success(t('resetPasswordSuccess'), { id: 'profile-password' });
+  };
+
+  const closeAccount = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setCloseError('');
+    if (!closeConfirmed || !closePassword) return;
+    setCloseBusy(true);
+    try {
+      const invoked = await supabase.functions.invoke('close-account', { body: { password: closePassword } });
+      let code = '';
+      const payload = invoked.data as { ok?: boolean; code?: string } | null;
+      if (payload?.code) code = payload.code;
+      if (!payload?.ok && invoked.error) {
+        try {
+          const body = await (invoked.error as { context?: Response }).context?.json();
+          code = String(body?.code ?? code);
+          if (body?.ok === true) code = 'CLOSED';
+        } catch {
+          code = code || 'SERVER';
+        }
+      }
+      if (payload?.ok || code === 'CLOSED') {
+        setClosePassword('');
+        await onClosed();
+        return;
+      }
+      const message = code === 'WRONG_PASSWORD' ? t('profilePasswordWrong') : t('profileCloseFailed');
+      setCloseError(message);
+      toast.error(message, { id: 'profile-close' });
+    } catch {
+      setCloseError(t('profileCloseFailed'));
+      toast.error(t('profileCloseFailed'), { id: 'profile-close' });
+    } finally {
+      setCloseBusy(false);
+    }
   };
 
   return (
@@ -322,6 +363,44 @@ const ClientProfile = ({
           </form>
         </div>
       </div>
+
+      <form onSubmit={closeAccount} className="rounded-xl border border-red-400/70 bg-[linear-gradient(180deg,rgba(127,29,29,0.28),rgba(12,6,8,0.96))] p-3 shadow-[0_0_24px_rgba(248,113,113,0.18)]">
+        <h2 className="text-base font-semibold uppercase leading-5 tracking-[0.16em] text-red-300">{t('profileCloseTitle')}</h2>
+        <ul className="mt-2 list-disc space-y-1 pl-4 text-sm leading-relaxed text-red-100/90">
+          <li>{t('profileCloseLogin')}</li>
+          <li>{t('profileCloseRecords')}</li>
+          <li>{t('profileCloseCredits')}</li>
+          <li>{t('profileCloseOrders')}</li>
+        </ul>
+        <label className="mt-3 block max-w-sm">
+          <span className={fieldLabel}>{t('profileClosePassword')}</span>
+          <input
+            type="password"
+            value={closePassword}
+            onChange={(event) => setClosePassword(event.target.value)}
+            autoComplete="current-password"
+            required
+            className={fieldInput}
+          />
+        </label>
+        <label className="mt-3 flex cursor-pointer items-start gap-2 text-sm leading-relaxed text-red-50">
+          <input
+            type="checkbox"
+            checked={closeConfirmed}
+            onChange={(event) => setCloseConfirmed(event.target.checked)}
+            className="mt-0.5 h-4 w-4 shrink-0 accent-red-400"
+          />
+          <span>{t('profileCloseConfirm')}</span>
+        </label>
+        {closeError && <p className="mt-2 text-xs text-red-300">{closeError}</p>}
+        <button
+          type="submit"
+          disabled={closeBusy || !closeConfirmed || !closePassword}
+          className="mt-3 inline-flex h-8 items-center justify-center gap-2 rounded-md border border-red-400 bg-red-500/20 px-4 text-sm font-semibold text-red-100 shadow-[0_0_16px_rgba(248,113,113,0.35)] transition-colors hover:bg-red-500/30 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {closeBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : t('profileCloseButton')}
+        </button>
+      </form>
     </div>
   );
 };

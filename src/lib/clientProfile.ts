@@ -187,6 +187,7 @@ type CreditLedgerResult = {
     name?: string;
     company?: string;
     balance?: number;
+    closed?: boolean;
   }>;
 };
 
@@ -224,6 +225,7 @@ export type CreditClientAccount = {
   name: string;
   company: string;
   balance: number;
+  closed: boolean;
 };
 
 export const loadCreditClients = async () => {
@@ -239,6 +241,7 @@ export const loadCreditClients = async () => {
       name: text(client.name),
       company: text(client.company),
       balance: Number.isFinite(balance) ? balance : 0,
+      closed: client.closed === true,
     }];
   });
   return { ok: true as const, clients };

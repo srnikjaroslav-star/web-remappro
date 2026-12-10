@@ -21,6 +21,7 @@ import {
   subscribeServiceCatalog,
   type CatalogService,
 } from '@/lib/serviceCatalog';
+import { accountClosedStamp, authErrorIsClosed, rejectClosedSession } from '@/lib/accountAccess';
 import { emptyBilling, loadClientBilling, orderDisplayName, readCreditBalance, releasePortalVisit, saveClientBilling, trackPortalAuth, type ClientBilling } from '@/lib/clientProfile';
 import { uploadOrderFile } from '@/lib/ecuFile';
 import { joinEnginePower, powerAmount, splitEnginePower } from '@/lib/vehiclePower';
@@ -450,9 +451,16 @@ const OrderPage = () => {
       languageSyncUser.current = user.id;
       void syncAccountLanguage(user, setLanguage);
     };
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(async ({ data }) => {
       if (!active) return;
       const user = data.session?.user ?? null;
+      if (await rejectClosedSession(user)) {
+        if (!active) return;
+        setAuthUser(null);
+        applyAccount(null);
+        setAuthReady(true);
+        return;
+      }
       setAuthUser(user);
       applyAccount(user);
       applyLanguage(user);
@@ -460,10 +468,28 @@ const OrderPage = () => {
     });
     const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
       const user = session?.user ?? null;
+      if (accountClosedStamp(user)) {
+        setAuthUser(null);
+        applyAccount(null);
+        setAuthReady(true);
+        window.setTimeout(() => {
+          void rejectClosedSession(user);
+        }, 0);
+        return;
+      }
       setAuthUser(user);
       applyAccount(user);
       applyLanguage(user);
       setAuthReady(true);
+      if (user) {
+        window.setTimeout(() => {
+          void rejectClosedSession(user).then((closed) => {
+            if (!active || !closed) return;
+            setAuthUser(null);
+            applyAccount(null);
+          });
+        }, 0);
+      }
       if (event === 'SIGNED_OUT') {
         visitSessionOpen.current = false;
         releasePortalVisit(activeVisitUser.current);
@@ -765,7 +791,7 @@ const OrderPage = () => {
       });
       if (error) {
         setAuthRemember(previousRemember);
-        setLoginError(t('signInFailed'));
+        setLoginError(authErrorIsClosed(error.message) ? t('signInClosed') : t('signInFailed'));
         return;
       }
       setRememberedEmail(rememberMe ? loginEmail.trim() : null);
@@ -1541,6 +1567,7 @@ const OrderPage = () => {
               creditBalance={creditBalance}
               authEmail={authUser.email ?? billing.email}
               onBack={() => setPortalView('new')}
+              onClosed={signOut}
             />
             ) : null
           ) : (

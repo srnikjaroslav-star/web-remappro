@@ -69,7 +69,7 @@ Deno.serve(async (req) => {
     const admin = createClient(supabaseUrl, serviceKey);
 
     if (body.action === "list") {
-      const users: { id: string; email?: string; created_at?: string; user_metadata?: Record<string, unknown> }[] = [];
+      const users: { id: string; email?: string; created_at?: string; banned_until?: string | null; user_metadata?: Record<string, unknown>; app_metadata?: Record<string, unknown> }[] = [];
       for (let page = 1; page <= 10; page += 1) {
         const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
         if (error) break;
@@ -103,6 +103,9 @@ Deno.serve(async (req) => {
           const metaPerson = [meta.first_name, meta.last_name].map((part) => realLabel(part)).filter(Boolean).join(" ")
             || realLabel(meta.full_name || meta.name);
           const company = realLabel(row.company_name) || realLabel(meta.company || meta.company_name || meta.firma);
+          const closedAt = String(user?.app_metadata?.account_closed_at ?? "").trim();
+          const bannedUntil = Date.parse(String(user?.banned_until ?? ""));
+          const closed = Boolean(closedAt) || (Number.isFinite(bannedUntil) && bannedUntil > Date.now());
           return {
             id,
             email: String(user?.email ?? packed.email ?? "").trim(),
@@ -110,6 +113,7 @@ Deno.serve(async (req) => {
             company,
             balance: balances.get(id) ?? 0,
             createdAt: user?.created_at ?? null,
+            closed,
           };
         })
         .filter((client) => /^[0-9a-f-]{36}$/i.test(client.id))

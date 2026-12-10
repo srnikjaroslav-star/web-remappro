@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Logo from '@/components/Logo';
 import { AuthPasswordField, AuthPortalCard, AuthRememberField } from '@/components/AuthControls';
+import { authErrorIsClosed, rejectClosedSession } from '@/lib/accountAccess';
 import { authRemembered, readRememberedEmail, setAuthRemember, setRememberedEmail, storeLoginCredential, supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 
@@ -30,12 +31,18 @@ const Login = () => {
 
       if (signInError) {
         setAuthRemember(previousRemember);
-        setError(signInError.message || 'Prihlasovanie zlyhalo. Skontrolujte svoje údaje.');
-        toast.error('Prihlasovanie zlyhalo');
+        const closed = authErrorIsClosed(signInError.message);
+        setError(closed ? 'Tento účet bol zrušený. Prihlásenie nie je možné.' : (signInError.message || 'Prihlasovanie zlyhalo. Skontrolujte svoje údaje.'));
+        toast.error(closed ? 'Účet je zrušený' : 'Prihlasovanie zlyhalo');
         return;
       }
 
       setRememberedEmail(rememberMe ? email.trim() : null);
+      if (data.user && await rejectClosedSession(data.user)) {
+        setError('Tento účet bol zrušený. Prihlásenie nie je možné.');
+        toast.error('Účet je zrušený');
+        return;
+      }
       if (data.user) {
         await storeLoginCredential(email, password);
         toast.success('Úspešne prihlásený');
