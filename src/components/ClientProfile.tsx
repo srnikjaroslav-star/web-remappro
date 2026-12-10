@@ -30,7 +30,7 @@ const creditPanel =
 const passwordPanel =
   'flex flex-1 flex-col rounded-xl border border-cyan-200/80 bg-[linear-gradient(180deg,rgba(0,242,255,0.18),rgba(4,10,16,0.96))] px-3 py-2 shadow-[0_0_26px_rgba(0,242,255,0.32),inset_0_0_0_1px_rgba(0,242,255,0.24)]';
 const saveButton =
-  'flex h-8 items-center justify-center gap-2 self-start rounded-md border border-primary bg-primary px-4 text-sm font-semibold text-slate-950 shadow-[0_0_22px_rgba(0,242,255,0.62)] transition-colors hover:bg-cyan-200 hover:shadow-[0_0_28px_rgba(0,242,255,0.8)] disabled:cursor-not-allowed disabled:opacity-60';
+  'flex h-8 items-center justify-center gap-2 self-start rounded-md border border-emerald-400/80 bg-emerald-800/75 px-4 text-sm font-semibold text-emerald-50 shadow-[0_0_18px_rgba(52,211,153,0.48)] transition-colors hover:border-emerald-300 hover:bg-emerald-700/80 hover:text-emerald-50 hover:shadow-[0_0_22px_rgba(110,231,183,0.55)] disabled:cursor-not-allowed disabled:opacity-60';
 const passwordButton =
   'mt-auto flex h-8 w-full items-center justify-center gap-2 self-start rounded-md border border-cyan-200 bg-cyan-400/15 px-4 text-sm font-semibold text-cyan-50 shadow-[0_0_18px_rgba(103,232,249,0.42)] transition-colors hover:border-primary hover:bg-primary/20 hover:text-primary hover:shadow-[0_0_24px_rgba(0,242,255,0.6)] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto';
 
@@ -150,7 +150,7 @@ const ClientProfile = ({
     <div className="w-full space-y-2">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight md:text-3xl">{t('myProfile')}</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-primary md:text-3xl">{t('myProfile')}</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">{t('profileSubtitle')}</p>
         </div>
         <button
