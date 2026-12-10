@@ -812,6 +812,7 @@ const OrderPage = () => {
       setLoginError(alreadyExists ? t('signUpExists') : t('signUpFailed'));
       return;
     }
+    queueRegistrationNotice(data.user?.id);
     if (data.session && data.user) {
       const nextBilling = {
         ...emptyBilling(),
@@ -1072,6 +1073,18 @@ const OrderPage = () => {
     setIsDragging(false);
     dragDepth.current = 0;
     if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const queueRegistrationNotice = (userId?: string | null) => {
+    const id = String(userId ?? '').trim();
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return;
+    void (async () => {
+      try {
+        await supabase.functions.invoke('notify-registration', { body: { userId: id } });
+      } catch {
+        // The account is already created.
+      }
+    })();
   };
 
   const queueTelegramNotice = (orderId?: string | null, orderNumber?: string | null) => {

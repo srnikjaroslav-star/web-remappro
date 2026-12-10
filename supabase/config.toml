@@ -67,5 +67,8 @@ verify_jwt = true
 [functions.notify-order]
 verify_jwt = false
 
+[functions.notify-registration]
+verify_jwt = false
+
 [functions.delete-test-credit-invoice]
 verify_jwt = true
