@@ -114,8 +114,7 @@ export const downloadStripeSettlementPdf = async (input: {
   const lines = [
     `Počet vystavených dokladov: ${input.documents.length}`,
     `Hrubé vystavené doklady za dobitie kreditov: ${money(input.documentGross)}`,
-    `Stripe hrubé platby vo výplatách: ${stripeValue(settlement?.gross ?? null)}`,
-    ...(grossGap ? [`Rozdiel hrubých platieb a dokladov: ${money(grossGap)}`] : []),
+    ...(grossGap ? [`Položka bez dokladu: ${money(grossGap)}`] : []),
     `Poplatky Stripe: ${stripeValue(settlement?.fee ?? null)}`,
     `Čistá výplata na účet: ${stripeValue(settlement?.net ?? null)}`,
   ];
@@ -125,8 +124,8 @@ export const downloadStripeSettlementPdf = async (input: {
   const note = !loaded
     ? 'Live výplaty a poplatky Stripe zatiaľ neboli načítané zo servera. Prehľad obsahuje vystavené doklady za zvolené obdobie.'
     : grossGap
-      ? 'Rozdiel hrubých platieb a dokladov je položka vo výplate Stripe bez priradeného dokladu. Čistá výplata na účet je hrubé platby mínus poplatky.'
-      : 'Čistá výplata na účet je hrubé platby Stripe mínus poplatky Stripe.';
+      ? 'Položka bez dokladu je rozdiel medzi výplatou Stripe a vystavenými dokladmi. Čistá výplata na účet je po odpočítaní poplatkov.'
+      : 'Čistá výplata na účet je po odpočítaní poplatkov Stripe.';
   doc.setFontSize(9);
   doc.setTextColor(71, 85, 105);
   const noteY = 36 + lines.length * 6 + 2;
@@ -147,22 +146,20 @@ export const downloadStripeSettlementPdf = async (input: {
   const afterDocuments = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? tableStart + 20;
   autoTable(doc, {
     startY: afterDocuments + 8,
-    head: [['ID výplaty', 'Dátum', 'Hrubé', 'Poplatok', 'Na účet']],
+    head: [['ID výplaty', 'Dátum', 'Poplatok', 'Na účet']],
     body: settlement && settlement.payouts.length
       ? settlement.payouts.map((row) => [
         row.id,
         skDate(row.arrivalDate),
-        money(row.gross),
         money(row.fee),
         money(row.net),
       ])
-      : [['—', '—', '—', '—', '—']],
+      : [['—', '—', '—', '—']],
     styles: { font: tableFont, fontSize: 9, textColor: [15, 23, 42] },
     headStyles: { font: tableFont, fontStyle: 'bold', fillColor: [8, 47, 73], textColor: [253, 224, 71] },
     columnStyles: {
       2: { halign: 'right' },
       3: { halign: 'right' },
-      4: { halign: 'right' },
     },
   });
   savePdfFile(doc, `stripe-vyplaty-${input.from}-${input.to}.pdf`);

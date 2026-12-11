@@ -357,6 +357,9 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
   }, [rows, scope, settlementYear]);
 
   const latestPayout = settlement?.payouts[0] ?? null;
+  const unmatchedGross = settlement
+    ? Math.round((settlement.gross - documentGross) * 100) / 100
+    : 0;
   const payoutLine = scope !== 'admin'
     ? ''
     : settlementState === 'error'
@@ -365,7 +368,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
         ? 'Načítavam výplaty Stripe…'
         : !latestPayout
           ? `V roku ${settlementYear} zatiaľ nie je žiadna výplata Stripe.`
-          : `${latestPayout.id} · hrubé ${money(latestPayout.gross, language)} · poplatok ${money(latestPayout.fee, language)} · na účet ${money(latestPayout.net, language)}${settlement && settlement.payouts.length > 1 ? ` · +${settlement.payouts.length - 1}` : ''}`;
+          : `${latestPayout.id} · poplatok ${money(latestPayout.fee, language)} · na účet ${money(latestPayout.net, language)}${unmatchedGross ? ` · bez dokladu ${money(unmatchedGross, language)}` : ''}${settlement && settlement.payouts.length > 1 ? ` · +${settlement.payouts.length - 1}` : ''}`;
 
   const openFile = async (row: CreditPackageInvoice, mode: 'view' | 'download') => {
     if (busyId) return;
