@@ -47,7 +47,6 @@ import { downloadStripeSettlementPdf } from '@/lib/stripeSettlementPdf';
 import { invoiceSupplierFooterLine } from '@/lib/invoiceSettings';
 import { useInvoiceSettings } from '@/lib/useInvoiceSettings';
 import CreditPackageInvoices from '@/components/CreditPackageInvoices';
-import AdminInvoiceYearTotal from '@/components/AdminInvoiceYearTotal';
 
 type RevenueOrder = { status?: string; total_price?: number | string | null; created_at?: string | null };
 type AdminSnapshot = { orders: Order[]; stats: { grossRevenue: number; todayRevenue: number } | null };
@@ -1910,7 +1909,6 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
             Faktúry
           </button>
         </div>
-        <AdminInvoiceYearTotal reloadKey={invoicesReload} />
         </div>
         <div hidden={section !== 'clients'}>
           {visited.includes('clients') || section === 'clients' ? <ClientCredits onlineIds={onlineIds} reloadKey={clientsReload} active={section === 'clients'} /> : null}
@@ -2501,7 +2499,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                   onClick={closeAccounting}
                   className="inline-flex h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-primary bg-primary/20 px-3 text-sm font-semibold text-primary shadow-[0_0_18px_rgba(0,242,255,0.45)] transition-all duration-200 hover:border-[#00f2ff] hover:bg-primary/30 hover:shadow-[0_0_26px_rgba(0,242,255,0.72)]"
                 >
-                  Zrušiť
+                  Zavrieť
                 </button>
               </div>
             </div>

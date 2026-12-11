@@ -34,6 +34,15 @@ type Preview = {
   data: ArrayBuffer;
 };
 
+const calendarYear = (date = new Date()) => {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Bratislava',
+    year: 'numeric',
+  }).formatToParts(date);
+  const year = Number(parts.find((part) => part.type === 'year')?.value);
+  return Number.isInteger(year) && year > 0 ? year : date.getFullYear();
+};
+
 const money = (value: number, language: string) =>
   `${value.toLocaleString(language === 'en' ? 'en-GB' : 'sk-SK', {
     minimumFractionDigits: 2,
@@ -148,7 +157,10 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
   const [clientNames, setClientNames] = useState<Record<string, string>>({});
   const [settlement, setSettlement] = useState<StripeSettlement | null>(null);
   const [settlementState, setSettlementState] = useState<'idle' | 'ready' | 'error'>('idle');
+  const [invoiceYear, setInvoiceYear] = useState(calendarYear);
+  const [yearOpen, setYearOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
+  const yearMenuRef = useRef<HTMLDivElement>(null);
   const rowsRef = useRef<CreditPackageInvoice[]>([]);
   const nameRequest = useRef(0);
   const listRequest = useRef(0);
@@ -200,7 +212,8 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
   const reloadRef = useRef(reload);
   reloadRef.current = reload;
 
-  const settlementYear = new Date().getFullYear();
+  const currentYear = calendarYear();
+  const settlementYear = scope === 'admin' ? invoiceYear : currentYear;
 
   useEffect(() => {
     if (scope !== 'admin') return;
@@ -333,20 +346,55 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
     };
   }, [accountingOpen, exportFrom, exportTo, scope]);
 
+  const invoiceYears = useMemo(() => {
+    const values = new Set<number>([currentYear]);
+    if (scope !== 'admin') return [currentYear];
+    for (const row of rows) {
+      const year = Number(creditInvoiceIssuedDay(row.issuedAt).slice(0, 4));
+      if (Number.isInteger(year) && year > 0) values.add(year);
+    }
+    return [...values].sort((left, right) => right - left);
+  }, [currentYear, rows, scope]);
+
+  useEffect(() => {
+    if (!invoiceYears.includes(invoiceYear)) setInvoiceYear(currentYear);
+  }, [currentYear, invoiceYear, invoiceYears]);
+
+  useEffect(() => {
+    if (!yearOpen) return;
+    const onPointer = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && yearMenuRef.current?.contains(target)) return;
+      setYearOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setYearOpen(false);
+    };
+    window.addEventListener('pointerdown', onPointer);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('pointerdown', onPointer);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [yearOpen]);
+
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return rows;
-    return rows.filter((row) => [
-      row.invoiceNumber,
-      when(row.issuedAt),
-      row.company,
-      row.accountName,
-      row.accountEmail,
-      String(row.credits),
-      money(row.amount, language),
-      row.topupRef,
-    ].join(' ').toLowerCase().includes(needle));
-  }, [language, query, rows]);
+    return rows.filter((row) => {
+      if (scope === 'admin' && !creditInvoiceIssuedDay(row.issuedAt).startsWith(`${invoiceYear}-`)) return false;
+      if (!needle) return true;
+      return [
+        row.invoiceNumber,
+        when(row.issuedAt),
+        row.company,
+        row.accountName,
+        row.accountEmail,
+        String(row.credits),
+        money(row.amount, language),
+        row.topupRef,
+      ].join(' ').toLowerCase().includes(needle);
+    });
+  }, [invoiceYear, language, query, rows, scope]);
 
   const documentGross = useMemo(() => {
     if (scope !== 'admin') return 0;
@@ -510,6 +558,51 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                 className="h-8 w-full min-w-0 rounded-md border border-primary/40 bg-black/70 pl-8 pr-2.5 text-sm text-white shadow-[0_0_12px_rgba(0,242,255,0.12)] placeholder:text-slate-500 focus:border-cyan-300/70 focus:outline-none"
               />
             </label>
+            <div ref={yearMenuRef} className="relative w-full shrink-0 sm:w-auto">
+              <button
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded={yearOpen}
+                aria-label={`Rok ${invoiceYear}`}
+                onClick={() => setYearOpen((open) => !open)}
+                className="inline-flex h-8 w-full items-center justify-between gap-1.5 whitespace-nowrap rounded-md border border-[#f5b731]/55 bg-black/70 px-2.5 text-sm font-bold uppercase tracking-wide text-[#ffe082] shadow-[0_0_12px_rgba(245,183,49,0.16)] transition-colors hover:bg-[#f5b731]/15 focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#ffe082] sm:w-auto"
+              >
+                <span className="tabular-nums">Rok {invoiceYear}</span>
+                <svg
+                  viewBox="0 0 12 12"
+                  aria-hidden="true"
+                  className={`h-3 w-3 shrink-0 text-[#ffe082] transition-transform duration-200 ${yearOpen ? 'rotate-180' : ''}`}
+                >
+                  <path d="M2.2 4.2 L6 8.2 L9.8 4.2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              {yearOpen ? (
+                <div
+                  role="listbox"
+                  aria-label="Kalendárny rok"
+                  className="absolute left-0 top-[calc(100%+4px)] z-50 max-h-60 min-w-full overflow-y-auto rounded-md border border-[#f5b731]/45 bg-[#071018] py-1 shadow-[0_12px_32px_rgba(0,0,0,0.55)]"
+                >
+                  {invoiceYears.map((year) => {
+                    const active = year === invoiceYear;
+                    return (
+                      <button
+                        key={year}
+                        type="button"
+                        role="option"
+                        aria-selected={active}
+                        onClick={() => {
+                          setInvoiceYear(year);
+                          setYearOpen(false);
+                        }}
+                        className={`block w-full whitespace-nowrap px-3 py-1.5 text-left text-sm font-semibold uppercase tracking-wide transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#ffe082] ${active ? 'bg-[#f5b731]/20 text-[#ffe082]' : 'text-[#ffe082]/80 hover:bg-[#ffe082]/12 hover:text-[#ffe082]'}`}
+                      >
+                        Rok {year}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
             {headerAction}
           </div>
         ) : (

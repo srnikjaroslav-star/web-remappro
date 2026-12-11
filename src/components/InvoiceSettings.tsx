@@ -211,9 +211,9 @@ const InvoiceSettingsPanel = ({ onClose }: InvoiceSettingsPanelProps) => {
           type="button"
           onClick={onClose}
           disabled={saving}
-          className="inline-flex h-9 items-center justify-center rounded-md border border-slate-300/55 bg-[#121a27] px-3 text-xs font-black tracking-wide text-slate-100 transition-[background-color,border-color,color] duration-200 hover:border-slate-200 hover:bg-[#1a2433] disabled:opacity-60"
+          className="inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-primary bg-primary/20 px-3 text-sm font-semibold text-primary shadow-[0_0_18px_rgba(0,242,255,0.45)] transition-all duration-200 hover:border-[#00f2ff] hover:bg-primary/30 hover:shadow-[0_0_26px_rgba(0,242,255,0.72)] disabled:opacity-60"
         >
-          Zrušiť
+          Zavrieť
         </button>
       </div>
       {confirmOpen ? (
