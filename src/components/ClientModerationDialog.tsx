@@ -146,9 +146,16 @@ const ClientModerationDialog = ({ client, onClose, onSaved }: ClientModerationDi
     });
     setSaving(false);
     if (!saved.ok) {
-      toast.error(saved.code === 'INVALID'
+      const detail = saved.code === 'INVALID'
         ? 'Skontrolujte dátum a rozsah blokácie.'
-        : 'Nastavenie účtu sa nepodarilo uložiť.');
+        : saved.code === 'NOT_FOUND'
+          ? 'Účet klienta sa v evidencii nenašiel.'
+          : saved.code === 'FORBIDDEN'
+            ? 'Na uloženie nastavenia nemáte oprávnenie.'
+            : saved.code === 'INVALID_AMOUNT'
+              ? 'Server túto zmenu účtu zatiaľ nevie uložiť.'
+              : 'Nastavenie účtu sa nepodarilo uložiť.';
+      toast.error(detail);
       return;
     }
     onSaved({

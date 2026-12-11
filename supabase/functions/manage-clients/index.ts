@@ -256,15 +256,15 @@ Deno.serve(async (req) => {
 
     if (body.action === "set-moderation") {
       const userId = String(body.userId ?? "");
-      if (!/^[0-9a-f-]{36}$/i.test(userId)) return json({ ok: false, code: "INVALID" });
+      if (!/^[0-9a-f-]{36}$/i.test(userId)) return json({ ok: false, code: "INVALID" }, 400);
       const status = body.status === "limited" || body.status === "closed" ? body.status : body.status === "active" ? "active" : "";
-      if (!status) return json({ ok: false, code: "INVALID" });
+      if (!status) return json({ ok: false, code: "INVALID" }, 400);
       const scope = body.scope === "orders_credits" ? "orders_credits" : body.scope === "orders" ? "orders" : "";
       const untilRaw = String(body.until ?? "").trim();
       const untilMs = Date.parse(untilRaw);
       if (status === "limited") {
         if (!scope || !Number.isFinite(untilMs) || untilMs <= Date.now()) {
-          return json({ ok: false, code: "INVALID" });
+          return json({ ok: false, code: "INVALID" }, 400);
         }
       }
       const reason = String(body.reason ?? "").replace(/\s+/g, " ").trim().slice(0, 500);
@@ -277,12 +277,12 @@ Deno.serve(async (req) => {
       const saved = await admin.from("client_profiles").update(patch).eq("id", userId).select("id");
       if (saved.error || (saved.data?.length ?? 0) === 0) {
         console.error("[manage-clients] moderation", saved.error?.message ?? "no row");
-        return json({ ok: false, code: saved.error ? "SERVER" : "NOT_FOUND" }, saved.error ? 500 : 200);
+        return json({ ok: false, code: saved.error ? "SERVER" : "NOT_FOUND" }, saved.error ? 500 : 404);
       }
 
       const target = await admin.auth.admin.getUserById(userId);
       const account = target.data.user;
-      if (!account) return json({ ok: false, code: "NOT_FOUND" });
+      if (!account) return json({ ok: false, code: "NOT_FOUND" }, 404);
       const previousClosed = String(account.app_metadata?.account_closed_at ?? "").trim();
       const authUpdate = await admin.auth.admin.updateUserById(userId, {
         ban_duration: status === "closed" ? "876000h" : "none",
