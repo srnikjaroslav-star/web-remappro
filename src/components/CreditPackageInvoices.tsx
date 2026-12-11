@@ -356,20 +356,6 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
     }, 0);
   }, [rows, scope, settlementYear]);
 
-  const latestPayout = settlement?.payouts[0] ?? null;
-  const unmatchedGross = settlement
-    ? Math.round((settlement.gross - documentGross) * 100) / 100
-    : 0;
-  const payoutLine = scope !== 'admin'
-    ? ''
-    : settlementState === 'error'
-      ? 'Údaje o výplatách Stripe sa nepodarilo načítať.'
-      : settlementState !== 'ready'
-        ? 'Načítavam výplaty Stripe…'
-        : !latestPayout
-          ? `V roku ${settlementYear} zatiaľ nie je žiadna výplata Stripe.`
-          : `${latestPayout.id} · poplatok ${money(latestPayout.fee, language)} · na účet ${money(latestPayout.net, language)}${unmatchedGross ? ` · bez dokladu ${money(unmatchedGross, language)}` : ''}${settlement && settlement.payouts.length > 1 ? ` · +${settlement.payouts.length - 1}` : ''}`;
-
   const openFile = async (row: CreditPackageInvoice, mode: 'view' | 'download') => {
     if (busyId) return;
     if (scope === 'client') {
@@ -553,7 +539,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
         <div className="admin-invoice-settlement mt-3">
           <div className="grid grid-cols-3 gap-2">
             <div className="min-w-0 rounded-md border border-[#06b6d4]/45 bg-[#071018] px-2 py-1.5">
-              <p className="truncate text-sm font-bold uppercase tracking-wide text-[#67e8f9]">Doklady hrubé</p>
+              <p className="truncate text-sm font-bold uppercase tracking-wide text-[#67e8f9]">Doklady (hrubé)</p>
               <p className="truncate text-sm font-bold tabular-nums text-white" title={money(documentGross, language)}>{money(documentGross, language)}</p>
             </div>
             <div className="min-w-0 rounded-md border border-[#eab308]/45 bg-[#141106] px-2 py-1.5">
@@ -565,7 +551,6 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
               <p className="truncate text-sm font-bold tabular-nums text-white" title={settlementState === 'ready' ? money(settlement?.net ?? 0, language) : ''}>{settlementState === 'ready' ? money(settlement?.net ?? 0, language) : '—'}</p>
             </div>
           </div>
-          <p className="mt-1 truncate text-sm text-slate-300" title={payoutLine}>{payoutLine}</p>
         </div>
       ) : null}
       {loading ? (

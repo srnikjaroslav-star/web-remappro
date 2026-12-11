@@ -21,6 +21,17 @@ const callerIsAdmin = (user: { email?: string | null; app_metadata?: Record<stri
   return Boolean(configured) && email === configured;
 };
 
+const mainAdminLocked = (
+  account: { id?: string; email?: string | null },
+  caller: { id?: string },
+) => {
+  if (account.id && caller.id && account.id === caller.id) return true;
+  const email = String(account.email ?? "").trim().toLowerCase();
+  if (email === "info@remappro.eu") return true;
+  const configured = String(Deno.env.get("ADMIN_EMAIL") ?? "").trim().toLowerCase();
+  return Boolean(configured) && email === configured;
+};
+
 const orderIdOf = (value: unknown) => {
   const orderId = String(value ?? "").trim();
   return /^[0-9a-f-]{36}$/i.test(orderId) ? orderId : null;
@@ -268,6 +279,16 @@ Deno.serve(async (req) => {
         }
       }
       const reason = String(body.reason ?? "").replace(/\s+/g, " ").trim().slice(0, 500);
+      const target = await admin.auth.admin.getUserById(userId);
+      const account = target.data.user;
+      if (!account) return json({ ok: false, code: "NOT_FOUND" }, 404);
+      if (status === "closed" && mainAdminLocked(account, caller)) {
+        return json({
+          ok: false,
+          code: "ADMIN_PROTECTED",
+          message: "Hlavný administrátorský účet nie je možné zrušiť.",
+        }, 403);
+      }
       const patch = {
         moderation_status: status,
         moderation_until: status === "limited" ? new Date(untilMs).toISOString() : null,
@@ -280,9 +301,6 @@ Deno.serve(async (req) => {
         return json({ ok: false, code: saved.error ? "SERVER" : "NOT_FOUND" }, saved.error ? 500 : 404);
       }
 
-      const target = await admin.auth.admin.getUserById(userId);
-      const account = target.data.user;
-      if (!account) return json({ ok: false, code: "NOT_FOUND" }, 404);
       const previousClosed = String(account.app_metadata?.account_closed_at ?? "").trim();
       const authUpdate = await admin.auth.admin.updateUserById(userId, {
         ban_duration: status === "closed" ? "876000h" : "none",

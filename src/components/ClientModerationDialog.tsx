@@ -10,6 +10,7 @@ import {
 } from '@/lib/accountModeration';
 import { saveClientModeration } from '@/lib/clientProfile';
 import { clientRecordName } from '@/lib/profileName';
+import { supabase } from '@/lib/supabase';
 
 type ModerationClient = {
   id: string;
@@ -27,6 +28,14 @@ type ClientModerationDialogProps = {
   client: ModerationClient;
   onClose: () => void;
   onSaved: (next: ModerationClient) => void;
+};
+
+const protectedAdminAccount = (client: { id: string; email: string }, selfId: string) => {
+  const email = client.email.trim().toLowerCase();
+  const configured = String(import.meta.env.VITE_ADMIN_EMAIL ?? '').trim().toLowerCase();
+  if (email === 'info@remappro.eu') return true;
+  if (configured && email === configured) return true;
+  return Boolean(selfId) && client.id === selfId;
 };
 
 const modeOf = (client: ModerationClient): ModerationMode => {
@@ -93,6 +102,7 @@ const ClientModerationDialog = ({ client, onClose, onSaved }: ClientModerationDi
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [timeMenu, setTimeMenu] = useState<'hour' | 'minute' | null>(null);
   const [saving, setSaving] = useState(false);
+  const [selfId, setSelfId] = useState('');
   const scopeBox = useRef<HTMLDivElement>(null);
   const calendarBox = useRef<HTMLDivElement>(null);
   const initialDate = (toDatetimeLocal(client.moderationUntil) || defaultUntil()).slice(0, 10);
@@ -100,6 +110,16 @@ const ClientModerationDialog = ({ client, onClose, onSaved }: ClientModerationDi
     const parsed = new Date(`${initialDate}T12:00:00`);
     return { year: parsed.getFullYear(), month: parsed.getMonth() };
   });
+
+  useEffect(() => {
+    let active = true;
+    void supabase.auth.getUser().then(({ data }) => {
+      if (active) setSelfId(data.user?.id ?? '');
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!scopeOpen && !calendarOpen && !timeMenu) return;
@@ -128,9 +148,14 @@ const ClientModerationDialog = ({ client, onClose, onSaved }: ClientModerationDi
   });
   const scopeLabel = scope === 'orders_credits' ? 'Objednávky a kredity' : 'Objednávky';
   const label = clientRecordName(client);
+  const protectedAdmin = protectedAdminAccount(client, selfId);
 
   const save = async () => {
     if (saving) return;
+    if (mode === 'closed' && protectedAdmin) {
+      toast.error('Hlavný administrátorský účet nie je možné zrušiť.');
+      return;
+    }
     if (mode === 'limited' && (!untilIso || Date.parse(untilIso) <= Date.now())) {
       toast.error('Zadajte budúci dátum a čas obmedzenia.');
       return;
@@ -154,7 +179,9 @@ const ClientModerationDialog = ({ client, onClose, onSaved }: ClientModerationDi
             ? 'Na uloženie nastavenia nemáte oprávnenie.'
             : saved.code === 'INVALID_AMOUNT'
               ? 'Server túto zmenu účtu zatiaľ nevie uložiť.'
-              : 'Nastavenie účtu sa nepodarilo uložiť.';
+              : saved.code === 'ADMIN_PROTECTED'
+                ? 'Hlavný administrátorský účet nie je možné zrušiť.'
+                : 'Nastavenie účtu sa nepodarilo uložiť.';
       toast.error(detail);
       return;
     }
@@ -198,8 +225,19 @@ const ClientModerationDialog = ({ client, onClose, onSaved }: ClientModerationDi
         <div className="moderation-mode-grid grid h-9 shrink-0 grid-cols-3 gap-2">
           <button type="button" className={modeButton(mode === 'active', 'green')} onClick={() => { setMode('active'); setScopeOpen(false); setCalendarOpen(false); setTimeMenu(null); }}>Aktívny účet</button>
           <button type="button" className={modeButton(mode === 'limited', 'yellow')} onClick={() => setMode('limited')}>Čas. obmedzenie</button>
-          <button type="button" className={modeButton(mode === 'closed', 'red')} onClick={() => { setMode('closed'); setScopeOpen(false); setCalendarOpen(false); setTimeMenu(null); }}>Zrušiť účet</button>
+          <button
+            type="button"
+            disabled={protectedAdmin}
+            title={protectedAdmin ? 'Hlavný admin účet nemožno zrušiť.' : undefined}
+            className={`${modeButton(mode === 'closed', 'red')} disabled:cursor-not-allowed disabled:opacity-40`}
+            onClick={() => { setMode('closed'); setScopeOpen(false); setCalendarOpen(false); setTimeMenu(null); }}
+          >
+            Zrušiť účet
+          </button>
         </div>
+        {protectedAdmin ? (
+          <p className="mt-1 truncate text-[11px] font-semibold leading-4 text-red-200">Hlavný admin účet nemožno zrušiť.</p>
+        ) : null}
         <div className={`mode-panel-slot relative mt-2 h-[116px] shrink-0 ${calendarOpen || timeMenu ? 'z-30' : ''}`}>
           {mode === 'active' ? (
             <p className="text-sm leading-5 text-emerald-100/90">Účet môže vytvárať objednávky a pracovať s kreditmi. Časové obmedzenie ani zrušenie sa nepoužije.</p>

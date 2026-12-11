@@ -110,28 +110,50 @@ export const downloadStripeSettlementPdf = async (input: {
   doc.setFontSize(11);
   doc.text(`Obdobie ${skDate(input.from)} – ${skDate(input.to)}`, 14, 26);
   doc.setFontSize(10);
+  doc.setTextColor(8, 20, 32);
+  doc.text(`Počet vystavených dokladov: ${input.documents.length}`, 14, 34);
   const stripeValue = (value: number | null) => (loaded && value !== null ? money(value) : '—');
-  const lines = [
-    `Počet vystavených dokladov: ${input.documents.length}`,
-    `Hrubé vystavené doklady za dobitie kreditov: ${money(input.documentGross)}`,
-    ...(grossGap ? [`Položka bez dokladu: ${money(grossGap)}`] : []),
-    `Poplatky Stripe: ${stripeValue(settlement?.fee ?? null)}`,
-    `Čistá výplata na účet: ${stripeValue(settlement?.net ?? null)}`,
-  ];
-  lines.forEach((line, index) => {
-    doc.text(line, 14, 36 + index * 6);
-  });
+  const left = 14;
+  const width = 182;
+  const rowHeight = 8;
+  const drawAmountRow = (
+    y: number,
+    label: string,
+    value: string,
+    fill: [number, number, number],
+    color: [number, number, number],
+  ) => {
+    doc.setFillColor(...fill);
+    doc.rect(left, y, width, rowHeight, 'F');
+    doc.setFont(font, 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(...color);
+    const baseline = y + 5.4;
+    doc.text(label, left + 3, baseline);
+    doc.text(value, left + width - 3, baseline, { align: 'right' });
+    return y + rowHeight + 1.2;
+  };
+  let rowY = 38;
+  rowY = drawAmountRow(rowY, 'Doklady (hrubé)', money(input.documentGross), [224, 247, 251], [8, 47, 73]);
+  rowY = drawAmountRow(rowY, 'Poplatky Stripe', stripeValue(settlement?.fee ?? null), [254, 249, 195], [92, 48, 8]);
+  rowY = drawAmountRow(rowY, 'Výplata na účet', stripeValue(settlement?.net ?? null), [220, 252, 231], [20, 83, 45]);
+  if (grossGap) {
+    rowY = drawAmountRow(rowY, 'Položka bez dokladu', money(grossGap), [255, 247, 237], [124, 45, 18]);
+  }
   const note = !loaded
     ? 'Live výplaty a poplatky Stripe zatiaľ neboli načítané zo servera. Prehľad obsahuje vystavené doklady za zvolené obdobie.'
-    : grossGap
-      ? 'Položka bez dokladu je rozdiel medzi výplatou Stripe a vystavenými dokladmi. Čistá výplata na účet je po odpočítaní poplatkov.'
-      : 'Čistá výplata na účet je po odpočítaní poplatkov Stripe.';
+    : grossGap && Math.abs(grossGap) === 0.5
+      ? 'Výplata na účet je po odpočítaní poplatkov Stripe. Položka 0,50 € je LIVE TEST z 3. 1. 2026 a bola vrátená cez Refund v Stripe, preto k nej nie je doklad.'
+      : grossGap
+        ? 'Položka bez dokladu je rozdiel medzi výplatou Stripe a vystavenými dokladmi. Výplata na účet je po odpočítaní poplatkov Stripe.'
+        : 'Výplata na účet je po odpočítaní poplatkov Stripe.';
+  doc.setFont(font, 'normal');
   doc.setFontSize(9);
-  doc.setTextColor(71, 85, 105);
-  const noteY = 36 + lines.length * 6 + 2;
-  const noteLines = doc.splitTextToSize(note, 182) as string[];
-  doc.text(noteLines, 14, noteY);
-  const tableStart = noteY + noteLines.length * 4 + 4;
+  doc.setTextColor(30, 41, 59);
+  const noteY = rowY + 3;
+  const noteLines = doc.splitTextToSize(note, width) as string[];
+  doc.text(noteLines, left, noteY);
+  const tableStart = noteY + noteLines.length * 4.2 + 4;
   const tableFont = font === 'Roboto' ? 'Roboto' : 'helvetica';
   autoTable(doc, {
     startY: tableStart,
