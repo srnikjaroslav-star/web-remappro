@@ -32,14 +32,33 @@ const ymdFromUnix = (unix: number) => {
 };
 
 type Payout = { id: string; amount: number; currency: string; arrival_date: number; status: string };
-type BalanceTx = { id: string; amount: number; fee: number; net: number; type: string };
+type BalanceSource = {
+  id?: string;
+  payment_intent?: string | { id?: string } | null;
+};
+type BalanceTx = {
+  id: string;
+  amount: number;
+  fee: number;
+  net: number;
+  type: string;
+  source?: string | BalanceSource | null;
+};
 type StripeClient = {
   payouts: {
     list: (params: { arrival_date: { gte: number; lte: number }; limit: number; starting_after?: string }) => Promise<{ data: Payout[]; has_more: boolean }>;
   };
   balanceTransactions: {
-    list: (params: { payout: string; limit: number; starting_after?: string }) => Promise<{ data: BalanceTx[]; has_more: boolean }>;
+    list: (params: { payout: string; limit: number; starting_after?: string; expand?: string[] }) => Promise<{ data: BalanceTx[]; has_more: boolean }>;
   };
+};
+
+const paymentIntentOf = (source: BalanceTx["source"]) => {
+  if (!source || typeof source === "string") return "";
+  const intent = source.payment_intent;
+  if (typeof intent === "string") return intent.trim();
+  if (intent && typeof intent.id === "string") return intent.id.trim();
+  return "";
 };
 
 const openStripe = async (secretKey: string): Promise<StripeClient> => {
@@ -85,6 +104,7 @@ Deno.serve(async (req) => {
     }
 
     const rows = [];
+    const chargeFees = new Map<string, { feeCents: number; netCents: number }>();
     for (const payout of payouts.slice(0, 40)) {
       let grossCents = 0;
       let feeCents = 0;
@@ -94,6 +114,7 @@ Deno.serve(async (req) => {
         const listed = await stripe.balanceTransactions.list({
           payout: payout.id,
           limit: 100,
+          expand: ["data.source"],
           ...(cursor ? { starting_after: cursor } : {}),
         });
         for (const item of listed.data) {
@@ -101,6 +122,13 @@ Deno.serve(async (req) => {
           grossCents += item.amount;
           feeCents += item.fee;
           netCents += item.net;
+          const intent = paymentIntentOf(item.source);
+          if (intent && item.amount > 0 && item.type !== "refund") {
+            const current = chargeFees.get(intent) ?? { feeCents: 0, netCents: 0 };
+            current.feeCents += item.fee;
+            current.netCents += item.net;
+            chargeFees.set(intent, current);
+          }
         }
         if (!listed.has_more || listed.data.length === 0) break;
         cursor = listed.data[listed.data.length - 1]?.id ?? "";
@@ -121,7 +149,29 @@ Deno.serve(async (req) => {
     const gross = euros(rows.reduce((sum, row) => sum + Math.round(row.gross * 100), 0));
     const fee = euros(rows.reduce((sum, row) => sum + Math.round(row.fee * 100), 0));
     const net = euros(rows.reduce((sum, row) => sum + Math.round(row.net * 100), 0));
-    return json({ ok: true, payouts: rows, gross, fee, net });
+    const documentFees: { invoiceNumber: string; fee: number; net: number }[] = [];
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (serviceKey && chargeFees.size > 0) {
+      const admin = createClient(supabaseUrl, serviceKey);
+      const linked = await admin
+        .from("credit_topups")
+        .select("invoice_number, payment_intent_id")
+        .not("invoice_number", "is", null);
+      if (!linked.error) {
+        for (const row of linked.data ?? []) {
+          const invoiceNumber = String((row as { invoice_number?: string | null }).invoice_number ?? "").trim();
+          const intent = String((row as { payment_intent_id?: string | null }).payment_intent_id ?? "").trim();
+          const charge = intent ? chargeFees.get(intent) : undefined;
+          if (!invoiceNumber || !charge) continue;
+          documentFees.push({
+            invoiceNumber,
+            fee: euros(charge.feeCents),
+            net: euros(charge.netCents),
+          });
+        }
+      }
+    }
+    return json({ ok: true, payouts: rows, gross, fee, net, documentFees });
   } catch (error) {
     console.error("[list-stripe-payouts]", error);
     return json({ ok: false, code: "STRIPE_FAILED" }, 500);

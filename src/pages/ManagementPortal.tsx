@@ -2,7 +2,7 @@ import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { 
   Download, Upload, Eye, CheckCircle, CalendarDays, ChevronLeft, ChevronRight,
-  Search, Power, Save, RotateCcw, LogOut, FileText, Trash2, X, Loader2
+  Search, Power, Save, RotateCcw, LogOut, FileText, Settings, Trash2, X, Loader2
 } from 'lucide-react';
 import { DayPicker } from 'react-day-picker';
 import { sk } from 'date-fns/locale';
@@ -1930,9 +1930,12 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                     <button
                       type="button"
                       onClick={() => setInvoiceSettingsOpen(true)}
-                      className="inline-flex h-[42px] shrink-0 items-center gap-2 rounded-lg border border-[#eab308] bg-[rgba(234,179,8,0.14)] px-3 text-sm font-semibold text-[#fde047] shadow-[0_0_16px_rgba(234,179,8,0.32)] transition-all duration-200 hover:border-[#facc15] hover:bg-[rgba(234,179,8,0.24)] hover:shadow-[0_0_24px_rgba(250,204,21,0.45)]"
+                      title="Nastavenia faktúry"
+                      aria-label="Nastavenia faktúry"
+                      className="inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-lg border border-[#eab308] bg-[rgba(234,179,8,0.14)] px-2 text-[#fde047] shadow-[0_0_16px_rgba(234,179,8,0.32)] transition-all duration-200 hover:border-[#facc15] hover:bg-[rgba(234,179,8,0.24)] hover:shadow-[0_0_24px_rgba(250,204,21,0.45)]"
                     >
-                      Nastavenia faktúry
+                      <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Settings className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                     <button
                       type="button"

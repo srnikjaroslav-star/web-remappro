@@ -155,19 +155,44 @@ export const downloadStripeSettlementPdf = async (input: {
   doc.text(noteLines, left, noteY);
   const tableStart = noteY + noteLines.length * 4.2 + 4;
   const tableFont = font === 'Roboto' ? 'Roboto' : 'helvetica';
+  const feeByInvoice = new Map((settlement?.documentFees ?? []).map((row) => [row.invoiceNumber, row]));
+  const feeLabel = (number: string) => {
+    if (!loaded) return '—';
+    const linked = feeByInvoice.get(number);
+    return linked ? money(linked.fee) : '—';
+  };
+  const netLabel = (number: string) => {
+    if (!loaded) return '—';
+    const linked = feeByInvoice.get(number);
+    return linked ? money(linked.net) : '—';
+  };
   autoTable(doc, {
     startY: tableStart,
-    head: [['Číslo dokladu', 'Dátum', 'Suma']],
+    margin: { left: 14, right: 14 },
+    head: [['Číslo dokladu', 'Dátum', 'Suma', 'Poplatok Stripe', 'Čistá suma']],
     body: input.documents.length
-      ? input.documents.map((row) => [row.number, issuedLabel(row.issuedAt), money(row.amount)])
-      : [['—', '—', money(0)]],
-    styles: { font: tableFont, fontSize: 9, textColor: [15, 23, 42] },
-    headStyles: { font: tableFont, fontStyle: 'bold', fillColor: [8, 47, 73], textColor: [103, 232, 249] },
-    columnStyles: { 2: { halign: 'right' } },
+      ? input.documents.map((row) => [
+        row.number,
+        issuedLabel(row.issuedAt),
+        money(row.amount),
+        feeLabel(row.number),
+        netLabel(row.number),
+      ])
+      : [['—', '—', money(0), '—', '—']],
+    styles: { font: tableFont, fontSize: 8, cellPadding: 1.4, textColor: [15, 23, 42], overflow: 'linebreak' },
+    headStyles: { font: tableFont, fontStyle: 'bold', fillColor: [8, 47, 73], textColor: [103, 232, 249], fontSize: 8 },
+    columnStyles: {
+      0: { cellWidth: 36 },
+      1: { cellWidth: 28 },
+      2: { halign: 'right', cellWidth: 32 },
+      3: { halign: 'right', cellWidth: 46 },
+      4: { halign: 'right', cellWidth: 40 },
+    },
   });
   const afterDocuments = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? tableStart + 20;
   autoTable(doc, {
-    startY: afterDocuments + 8,
+    startY: afterDocuments + 6,
+    margin: { left: 14, right: 14 },
     head: [['ID výplaty', 'Dátum', 'Poplatok', 'Na účet']],
     body: settlement && settlement.payouts.length
       ? settlement.payouts.map((row) => [
