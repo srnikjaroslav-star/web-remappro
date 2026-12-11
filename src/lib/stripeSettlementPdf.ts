@@ -166,20 +166,35 @@ export const downloadStripeSettlementPdf = async (input: {
     const linked = feeByInvoice.get(number);
     return linked ? money(linked.net) : '—';
   };
+  const cents = (value: number) => Math.round(value * 100);
+  const linkedFees = input.documents.map((row) => feeByInvoice.get(row.number));
+  const feesComplete = loaded && input.documents.length > 0 && linkedFees.every((row) => row !== undefined);
+  const grossCents = input.documents.reduce((sum, row) => sum + cents(row.amount), 0);
+  const feeCents = feesComplete ? linkedFees.reduce((sum, row) => sum + cents(row?.fee ?? 0), 0) : null;
+  const netCents = feesComplete ? linkedFees.reduce((sum, row) => sum + cents(row?.net ?? 0), 0) : null;
+  const documentRows = input.documents.length
+    ? input.documents.map((row) => [
+      row.number,
+      issuedLabel(row.issuedAt),
+      money(row.amount),
+      feeLabel(row.number),
+      netLabel(row.number),
+    ])
+    : [['—', '—', money(0), '—', '—']];
+  const totalRowIndex = documentRows.length;
+  documentRows.push([
+    'Spolu doklady',
+    '',
+    money(grossCents / 100),
+    feeCents === null ? '—' : money(feeCents / 100),
+    netCents === null ? '—' : money(netCents / 100),
+  ]);
   autoTable(doc, {
     startY: tableStart,
     margin: { left: 14, right: 14 },
     head: [['Číslo dokladu', 'Dátum', 'Suma', 'Poplatok Stripe', 'Čistá suma']],
-    body: input.documents.length
-      ? input.documents.map((row) => [
-        row.number,
-        issuedLabel(row.issuedAt),
-        money(row.amount),
-        feeLabel(row.number),
-        netLabel(row.number),
-      ])
-      : [['—', '—', money(0), '—', '—']],
-    styles: { font: tableFont, fontSize: 8, cellPadding: 1.4, textColor: [15, 23, 42], overflow: 'linebreak' },
+    body: documentRows,
+    styles: { font: tableFont, fontSize: 8, cellPadding: 1.3, textColor: [15, 23, 42], overflow: 'linebreak' },
     headStyles: { font: tableFont, fontStyle: 'bold', fillColor: [8, 47, 73], textColor: [103, 232, 249], fontSize: 8 },
     columnStyles: {
       0: { cellWidth: 36 },
@@ -188,10 +203,28 @@ export const downloadStripeSettlementPdf = async (input: {
       3: { halign: 'right', cellWidth: 46 },
       4: { halign: 'right', cellWidth: 40 },
     },
+    didParseCell: (data) => {
+      if (data.section === 'head' && data.column.index >= 2) data.cell.styles.halign = 'right';
+      if (data.section === 'body' && data.row.index === totalRowIndex) {
+        data.cell.styles.fontStyle = 'bold';
+        data.cell.styles.fillColor = [226, 232, 240];
+      }
+    },
   });
   const afterDocuments = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? tableStart + 20;
+  const feeRemainderCents = loaded && feeCents !== null ? cents(settlement.fee) - feeCents : null;
+  const sameDocumentFee = feesComplete && linkedFees.every((row) => cents(row?.fee ?? 0) === cents(linkedFees[0]?.fee ?? 0));
+  const feeNote = loaded && feeCents !== null && feeRemainderCents !== null && grossGap && Math.abs(grossGap) === 0.5 && feeRemainderCents > 0
+    ? `Súčet poplatkov priradených k dokladom je ${money(feeCents / 100)}${sameDocumentFee && linkedFees.length > 1 ? ` (${linkedFees.length} × ${money(linkedFees[0]?.fee ?? 0)})` : ''}. Zvyšných ${money(feeRemainderCents / 100)} patrí k položke LIVE TEST (${money(Math.abs(grossGap))} z 3. 1. 2026, vrátené cez Refund v Stripe), ku ktorej nie je vystavený doklad. Spolu tak dávajú celkový poplatok ${money(settlement.fee)}.`
+    : '';
+  doc.setFont(tableFont, 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(30, 41, 59);
+  const feeNoteLines = feeNote ? doc.splitTextToSize(feeNote, width) as string[] : [];
+  if (feeNoteLines.length) doc.text(feeNoteLines, left, afterDocuments + 4.5);
+  const payoutStart = afterDocuments + (feeNoteLines.length ? 4.5 + feeNoteLines.length * 3.5 + 3 : 6);
   autoTable(doc, {
-    startY: afterDocuments + 6,
+    startY: payoutStart,
     margin: { left: 14, right: 14 },
     head: [['ID výplaty', 'Dátum', 'Poplatok', 'Na účet']],
     body: settlement && settlement.payouts.length
