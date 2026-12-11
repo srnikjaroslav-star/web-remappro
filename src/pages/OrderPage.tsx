@@ -344,6 +344,7 @@ const OrderPage = () => {
   });
   const [loginError, setLoginError] = useState('');
   const [loginBusy, setLoginBusy] = useState(false);
+  const [signUpTrap, setSignUpTrap] = useState('');
   const [legalConsentAgreed, setLegalConsentAgreed] = useState(false);
   const [emissionAck, setEmissionAck] = useState(false);
   const [confirmGate, setConfirmGate] = useState<null | { consent: boolean; emission: boolean }>(null);
@@ -361,6 +362,8 @@ const OrderPage = () => {
 
   const dragDepth = useRef(0);
   const profileRequest = useRef(0);
+  const signUpLock = useRef(false);
+  const registrationNotified = useRef(new Set<string>());
 
   useEffect(() => {
     const file = selectedFile ? { name: selectedFile.name, size: selectedFile.size } : pendingFile;
@@ -809,55 +812,60 @@ const OrderPage = () => {
 
   const signUp = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (signUpLock.current) return;
     setLoginError('');
+    if (signUpTrap.trim()) return;
     const first = loginFirstName.trim();
     const last = loginLastName.trim();
     if (!first || !last) {
       setLoginError(t('signUpNameRequired'));
       return;
     }
+    signUpLock.current = true;
     setLoginBusy(true);
-    const email = loginEmail.trim();
-    const fullName = joinProfileName(first, last);
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password: loginPassword,
-      options: {
-        emailRedirectTo: window.location.origin,
-        data: {
-          first_name: first,
-          last_name: last,
-          full_name: fullName,
-        },
-      },
-    });
-    const alreadyExists = Boolean(data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0)
-      || /already registered|already exists/i.test(error?.message ?? '');
-    if (error || alreadyExists) {
-      setLoginBusy(false);
-      setLoginError(alreadyExists ? t('signUpExists') : t('signUpFailed'));
-      return;
-    }
-    queueRegistrationNotice(data.user?.id);
-    if (data.session && data.user) {
-      const nextBilling = {
-        ...emptyBilling(),
-        firstName: first,
-        lastName: last,
+    try {
+      const email = loginEmail.trim();
+      const fullName = joinProfileName(first, last);
+      const { data, error } = await supabase.auth.signUp({
         email,
-      };
-      await saveClientBilling(data.user.id, nextBilling);
-      setBilling(nextBilling);
+        password: loginPassword,
+        options: {
+          emailRedirectTo: window.location.origin,
+          data: {
+            first_name: first,
+            last_name: last,
+            full_name: fullName,
+          },
+        },
+      });
+      const alreadyExists = Boolean(data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0)
+        || /already registered|already exists/i.test(error?.message ?? '');
+      if (error || alreadyExists) {
+        setLoginError(alreadyExists ? t('signUpExists') : t('signUpFailed'));
+        return;
+      }
+      queueRegistrationNotice(data.user?.id);
+      if (data.session && data.user) {
+        const nextBilling = {
+          ...emptyBilling(),
+          firstName: first,
+          lastName: last,
+          email,
+        };
+        await saveClientBilling(data.user.id, nextBilling);
+        setBilling(nextBilling);
+        setLoginPassword('');
+        setLoginOpen(false);
+        toast.success(t('signUpSuccess'));
+        return;
+      }
       setLoginPassword('');
-      setLoginOpen(false);
+      setAuthMode('sign-in');
+      toast.success(t('signUpConfirm'));
+    } finally {
+      signUpLock.current = false;
       setLoginBusy(false);
-      toast.success(t('signUpSuccess'));
-      return;
     }
-    setLoginBusy(false);
-    setLoginPassword('');
-    setAuthMode('sign-in');
-    toast.success(t('signUpConfirm'));
   };
 
   const sendReset = async (event: React.FormEvent) => {
@@ -1103,7 +1111,8 @@ const OrderPage = () => {
 
   const queueRegistrationNotice = (userId?: string | null) => {
     const id = String(userId ?? '').trim();
-    if (!/^[0-9a-f-]{36}$/i.test(id)) return;
+    if (!/^[0-9a-f-]{36}$/i.test(id) || registrationNotified.current.has(id)) return;
+    registrationNotified.current.add(id);
     void (async () => {
       try {
         await supabase.functions.invoke('notify-registration', { body: { userId: id } });
@@ -2264,6 +2273,22 @@ const OrderPage = () => {
                     <X className="h-4 w-4" />
                   </button>
                 </div>
+                {authMode === 'sign-up' && (
+                  <div className="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
+                    <label htmlFor="client-signup-website">
+                      Website
+                      <input
+                        id="client-signup-website"
+                        name="website"
+                        type="text"
+                        tabIndex={-1}
+                        autoComplete="off"
+                        value={signUpTrap}
+                        onChange={(event) => setSignUpTrap(event.target.value)}
+                      />
+                    </label>
+                  </div>
+                )}
                 {authMode === 'sign-up' && (
                   <div className="mb-3 grid grid-cols-2 gap-2">
                     <label className="block" htmlFor="client-login-first-name">

@@ -13,6 +13,8 @@ const json = (body: unknown, status = 200) =>
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
+const skipped = () => json({ ok: true, skipped: true });
+
 const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FRESH_MS = 15 * 60 * 1000;
 
@@ -20,33 +22,34 @@ const clean = (value: unknown) => String(value ?? "").replace(/\s+/g, " ").trim(
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 200, headers: corsHeaders });
-  if (req.method !== "POST") return json({ ok: true });
+  if (req.method !== "POST") return skipped();
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!supabaseUrl || !serviceKey) return json({ ok: true });
+    if (!supabaseUrl || !serviceKey) return skipped();
 
     const body = await req.json().catch(() => ({}));
-    const userId = clean((body as { userId?: unknown }).userId);
-    if (!USER_ID.test(userId)) return json({ ok: true });
+    const payload = body as { userId?: unknown; email?: unknown };
+    const userId = clean(payload.userId);
+    if (!USER_ID.test(userId)) return skipped();
 
     const admin = createClient(supabaseUrl, serviceKey);
     const loaded = await admin.auth.admin.getUserById(userId);
     const user = loaded.data.user;
-    if (!user) return json({ ok: true });
+    if (!user) return skipped();
 
     const createdAt = Date.parse(user.created_at);
-    if (!Number.isFinite(createdAt) || Date.now() - createdAt > FRESH_MS) return json({ ok: true });
+    if (!Number.isFinite(createdAt) || Date.now() - createdAt > FRESH_MS) return skipped();
 
-    const appMeta = user.app_metadata ?? {};
-    if (clean(appMeta.registration_notified_at)) return json({ ok: true });
+    const accountEmail = clean(user.email).toLowerCase();
+    const suppliedEmail = clean(payload.email).toLowerCase();
+    if (!accountEmail || (suppliedEmail && suppliedEmail !== accountEmail)) return skipped();
 
-    const marked = await admin.auth.admin.updateUserById(user.id, {
-      app_metadata: { registration_notified_at: new Date().toISOString() },
-    });
-    if (marked.error || clean(marked.data.user?.app_metadata?.registration_notified_at) === "") {
-      return json({ ok: true });
+    const claimed = await admin.rpc("claim_registration_notice", { p_user_id: user.id });
+    if (claimed.error || claimed.data !== true) {
+      if (claimed.error) console.error("[notify-registration] claim", claimed.error.message);
+      return skipped();
     }
 
     const meta = user.user_metadata ?? {};
