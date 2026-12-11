@@ -75,3 +75,6 @@ verify_jwt = true
 
 [functions.delete-test-credit-invoice]
 verify_jwt = true
+
+[functions.list-stripe-payouts]
+verify_jwt = true

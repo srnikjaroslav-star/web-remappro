@@ -2746,6 +2746,132 @@
   table-layout: fixed;
 }
 
+/* Admin invoices on phones only. Desktop from 768px keeps its layout. */
+@media (max-width: 767px) {
+  .admin-invoices,
+  .admin-invoices .admin-invoice-frame,
+  .admin-invoices .admin-invoice-settlement {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+  }
+
+  .admin-invoices > div:first-child {
+    align-items: stretch;
+  }
+
+  .admin-invoices > div:first-child > div {
+    width: 100%;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .admin-invoices > div:first-child button,
+  .admin-invoices > div:first-child label {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .admin-invoices .admin-invoice-settlement .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-invoices .admin-invoice-frame > .shrink-0,
+  .admin-invoices .admin-invoice-frame .invoice-doc-scroll {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .admin-invoices .admin-invoice-frame > .shrink-0 {
+    display: none;
+  }
+
+  .admin-invoices .admin-invoice-frame .group.grid {
+    display: flex !important;
+    flex-direction: column;
+    margin: 0.5rem;
+    overflow: hidden;
+    border: 1px solid rgba(21, 94, 117, 0.8);
+    border-radius: 0.5rem;
+  }
+
+  .admin-invoices .admin-invoice-frame [role="cell"] {
+    display: flex;
+    width: 100%;
+    min-height: 44px;
+    height: auto;
+    justify-content: space-between;
+    gap: 0.75rem;
+    white-space: normal;
+    border-right-width: 0;
+  }
+
+  .admin-invoices .admin-invoice-frame [role="cell"]::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgba(254, 240, 138, 0.9);
+  }
+
+  .admin-invoices .admin-invoice-frame .invoice-action-row {
+    width: auto;
+    height: auto;
+    margin-left: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+
+  .admin-invoices .admin-invoice-frame button {
+    min-height: 44px;
+    height: auto;
+  }
+
+  .admin-invoice-settings-overlay,
+  .admin-accounting-overlay {
+    align-items: flex-start;
+    overflow-x: hidden;
+    padding: 0.5rem;
+  }
+
+  .admin-invoice-settings-dialog,
+  .admin-accounting-dialog {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - 1rem);
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .admin-accounting-dialog .admin-accounting-actions,
+  .admin-accounting-dialog .admin-accounting-actions > div,
+  .admin-invoice-settings-dialog .mt-3.flex {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-accounting-dialog button,
+  .admin-invoice-settings-dialog button {
+    width: 100%;
+    min-height: 44px;
+    height: auto;
+    justify-content: center;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .admin-invoice-settings-dialog > div:first-child > button,
+  .admin-accounting-dialog > div:first-child > button {
+    width: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
+
 /* Clients tab on phones only. Desktop from 768px keeps its layout. */
 @media (max-width: 767px) {
   .admin-portal .admin-clients,

@@ -2,7 +2,7 @@ import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { 
   Download, Upload, Eye, CheckCircle, CalendarDays, ChevronLeft, ChevronRight,
-  Search, Power, Save, RotateCcw, LogOut, FileText, Trash2, X
+  Search, Power, Save, RotateCcw, LogOut, FileText, Trash2, X, Loader2
 } from 'lucide-react';
 import { DayPicker } from 'react-day-picker';
 import { sk } from 'date-fns/locale';
@@ -41,6 +41,9 @@ import ClientCredits from '@/components/ClientCredits';
 import AdminServices from '@/components/AdminServices';
 import OpeningHours from '@/components/OpeningHours';
 import InvoiceSettingsPanel from '@/components/InvoiceSettings';
+import { creditPackageInvoicesInRange } from '@/lib/creditPackageInvoices';
+import { readStripeSettlement } from '@/lib/stripeSettlement';
+import { downloadStripeSettlementPdf } from '@/lib/stripeSettlementPdf';
 import { invoiceSupplierFooterLine } from '@/lib/invoiceSettings';
 import { useInvoiceSettings } from '@/lib/useInvoiceSettings';
 import CreditPackageInvoices from '@/components/CreditPackageInvoices';
@@ -509,11 +512,13 @@ const ManagementPortal = () => {
   const clientDownloadGen = useRef<Record<string, number>>({});
   const clientDownloadLock = useRef(new Set<string>());
   const [accountingOpen, setAccountingOpen] = useState(false);
+  const [invoiceSettingsOpen, setInvoiceSettingsOpen] = useState(false);
   const [exportFrom, setExportFrom] = useState('');
   const [exportTo, setExportTo] = useState('');
   const [exportPreset, setExportPreset] = useState<'month' | 'last' | 'year' | null>('month');
   const [exportCalendar, setExportCalendar] = useState<'from' | 'to' | null>(null);
-  const [exportBusy, setExportBusy] = useState(false);
+  const [stripePdfBusy, setStripePdfBusy] = useState(false);
+  const [invoiceDownloadBusy, setInvoiceDownloadBusy] = useState(false);
   const [exportCounts, setExportCounts] = useState<InvoiceArchiveCounts | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pendingUploadId = useRef<string | null>(null);
@@ -1615,6 +1620,12 @@ const ManagementPortal = () => {
   };
 
   useEffect(() => {
+    if (section === 'invoices') return;
+    setInvoiceSettingsOpen(false);
+    setAccountingOpen(false);
+  }, [section]);
+
+  useEffect(() => {
     if (!exportCalendar) return;
     const onPointer = (event: PointerEvent) => {
       const target = event.target;
@@ -1646,12 +1657,49 @@ const ManagementPortal = () => {
     };
   }, [accountingOpen, exportFrom, exportTo]);
 
-  const downloadAccountingZip = async () => {
+  const downloadStripePdf = async () => {
+    if (stripePdfBusy || invoiceDownloadBusy) return;
     if (!exportFrom || !exportTo || exportFrom > exportTo) {
       toast.error('Vyberte platný dátum od a do.');
       return;
     }
-    setExportBusy(true);
+    setStripePdfBusy(true);
+    try {
+      const invoices = await creditPackageInvoicesInRange(exportFrom, exportTo).catch((error: unknown) => {
+        console.error('[stripe-pdf-documents]', error);
+        return [];
+      });
+      const settlement = await readStripeSettlement(exportFrom, exportTo);
+      const documentGross = invoices.reduce((sum, row) => sum + row.amount, 0);
+      await downloadStripeSettlementPdf({
+        from: exportFrom,
+        to: exportTo,
+        documents: invoices.map((row) => ({
+          number: row.invoiceNumber,
+          issuedAt: row.issuedAt,
+          amount: row.amount,
+        })),
+        documentGross,
+        settlement,
+      });
+      toast.success(settlement
+        ? 'PDF prehľad Stripe je stiahnutý.'
+        : 'PDF prehľad je stiahnutý. Live výplaty Stripe zatiaľ nie sú načítané.');
+    } catch (error) {
+      console.error('Stripe settlement PDF error:', error);
+      toast.error('PDF prehľad Stripe sa nepodarilo vytvoriť.');
+    } finally {
+      setStripePdfBusy(false);
+    }
+  };
+
+  const downloadAccountingZip = async () => {
+    if (stripePdfBusy || invoiceDownloadBusy) return;
+    if (!exportFrom || !exportTo || exportFrom > exportTo) {
+      toast.error('Vyberte platný dátum od a do.');
+      return;
+    }
+    setInvoiceDownloadBusy(true);
     try {
       const count = await exportInvoiceArchive(exportFrom, exportTo);
       if (!count) toast.warning('V tomto období nie je žiadny PDF doklad.');
@@ -1660,7 +1708,7 @@ const ManagementPortal = () => {
       console.error('Invoice archive error:', error);
       toast.error(error instanceof Error ? error.message : 'Zálohu sa nepodarilo vytvoriť');
     } finally {
-      setExportBusy(false);
+      setInvoiceDownloadBusy(false);
     }
   };
 
@@ -1875,22 +1923,31 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
         </div>
         <div hidden={section !== 'invoices'}>
           {visited.includes('invoices') || section === 'invoices' ? (
-            <div className="grid items-start gap-4 lg:grid-cols-[390px_minmax(0,1fr)]">
-              {section === 'invoices' ? <InvoiceSettingsPanel /> : <div />}
+            <div className="min-w-0 max-w-full">
               <CreditPackageInvoices
                 scope="admin"
                 reloadKey={invoicesReload}
                 headerAction={(
-                  <button
-                    type="button"
-                    onClick={openAccounting}
-                    className="inline-flex h-[42px] shrink-0 items-center gap-2 rounded-lg border border-[#06b6d4] bg-[rgba(6,182,212,0.14)] px-3 text-sm font-semibold text-[#00eaff] shadow-[0_0_16px_rgba(6,182,212,0.38)] transition-all duration-200 hover:border-[#00eaff] hover:bg-[rgba(6,182,212,0.24)] hover:shadow-[0_0_24px_rgba(0,242,255,0.62)]"
-                  >
-                    <FileText className="h-4 w-4" />
-                    Účtovníctvo / Export
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setInvoiceSettingsOpen(true)}
+                      className="inline-flex h-[42px] shrink-0 items-center gap-2 rounded-lg border border-[#eab308] bg-[rgba(234,179,8,0.14)] px-3 text-sm font-semibold text-[#fde047] shadow-[0_0_16px_rgba(234,179,8,0.32)] transition-all duration-200 hover:border-[#facc15] hover:bg-[rgba(234,179,8,0.24)] hover:shadow-[0_0_24px_rgba(250,204,21,0.45)]"
+                    >
+                      Nastavenia faktúry
+                    </button>
+                    <button
+                      type="button"
+                      onClick={openAccounting}
+                      className="inline-flex h-[42px] shrink-0 items-center gap-2 rounded-lg border border-[#06b6d4] bg-[rgba(6,182,212,0.14)] px-3 text-sm font-semibold text-[#00eaff] shadow-[0_0_16px_rgba(6,182,212,0.38)] transition-all duration-200 hover:border-[#00eaff] hover:bg-[rgba(6,182,212,0.24)] hover:shadow-[0_0_24px_rgba(0,242,255,0.62)]"
+                    >
+                      <FileText className="h-4 w-4" />
+                      Účtovníctvo / Export
+                    </button>
+                  </>
                 )}
               />
+              {invoiceSettingsOpen ? <InvoiceSettingsPanel onClose={() => setInvoiceSettingsOpen(false)} /> : null}
             </div>
           ) : null}
         </div>
@@ -2314,8 +2371,8 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
         </div>
 
         {accountingOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-lg rounded-xl border border-[rgba(0,242,255,0.4)] bg-[#070b10] p-5 shadow-[0_0_28px_rgba(0,242,255,0.16)]">
+          <div className="admin-accounting-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+            <div className="admin-accounting-dialog w-full max-w-lg rounded-xl border border-[rgba(0,242,255,0.4)] bg-[#070b10] p-5 shadow-[0_0_28px_rgba(0,242,255,0.16)]">
               <div className="mb-4 flex items-center justify-between gap-3">
                 <h2 className="flex items-center gap-2 text-xl font-bold text-foreground">
                   <FileText className="h-6 w-6 text-primary" />
@@ -2416,22 +2473,35 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                 <span>Dobropisy: <span className="text-foreground">{exportCounts ? exportCounts.credits : '…'}</span></span>
                 <span>Spolu: <span className="text-primary">{exportCounts ? `${exportCounts.total} PDF` : '…'}</span></span>
               </p>
-              <div className="mt-3 flex items-center gap-4">
-                <button
-                  type="button"
-                  onClick={closeAccounting}
-                  className="inline-flex h-12 shrink-0 items-center justify-center rounded-lg border border-primary bg-primary/20 px-5 text-sm font-semibold text-primary shadow-[0_0_18px_rgba(0,242,255,0.45)] transition-all duration-200 hover:border-[#00f2ff] hover:bg-primary/30 hover:shadow-[0_0_26px_rgba(0,242,255,0.72)]"
-                >
-                  Zrušiť
-                </button>
+              <div className="admin-accounting-actions mt-3 flex items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => void downloadAccountingZip()}
-                  disabled={exportBusy || !exportCounts || exportCounts.total === 0}
-                  className={`inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg border border-green-400 bg-green-500/20 text-base font-bold uppercase tracking-wide text-green-400 shadow-[0_0_18px_rgba(74,222,128,0.45)] transition-all duration-200 hover:border-green-300 hover:bg-green-500/30 hover:shadow-[0_0_26px_rgba(74,222,128,0.72)] disabled:opacity-60 ${exportBusy ? 'cursor-wait' : 'disabled:cursor-not-allowed'}`}
+                  disabled={invoiceDownloadBusy || stripePdfBusy || !exportCounts || exportCounts.total === 0}
+                  className={`inline-flex h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-green-400 bg-green-500/20 px-3 text-base font-bold tracking-wide text-green-400 shadow-[0_0_18px_rgba(74,222,128,0.45)] transition-all duration-200 hover:border-green-300 hover:bg-green-500/30 hover:shadow-[0_0_26px_rgba(74,222,128,0.72)] disabled:opacity-60 ${invoiceDownloadBusy ? 'cursor-wait' : 'disabled:cursor-not-allowed'}`}
                 >
-                  <Download className="h-5 w-5" />
-                  {exportBusy ? 'Pripravujem zálohu...' : 'Stiahnuť zálohu (ZIP)'}
+                  {invoiceDownloadBusy
+                    ? <Loader2 className="h-5 w-5 shrink-0 animate-spin" />
+                    : <Download className="h-5 w-5 shrink-0" />}
+                  {invoiceDownloadBusy ? 'Pripravujem...' : 'Stiahnuť faktúry'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void downloadStripePdf()}
+                  disabled={stripePdfBusy || invoiceDownloadBusy || !exportFrom || !exportTo || exportFrom > exportTo}
+                  className={`inline-flex h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[#eab308] bg-[rgba(234,179,8,0.14)] px-3 text-sm font-bold text-[#fde047] shadow-[0_0_16px_rgba(234,179,8,0.32)] transition-all duration-200 hover:border-[#facc15] hover:bg-[rgba(234,179,8,0.24)] disabled:opacity-60 ${stripePdfBusy ? 'cursor-wait' : 'disabled:cursor-not-allowed'}`}
+                >
+                  {stripePdfBusy
+                    ? <Loader2 className="h-5 w-5 shrink-0 animate-spin" />
+                    : <FileText className="h-5 w-5 shrink-0" />}
+                  {stripePdfBusy ? 'Príprava PDF' : 'Stripe PDF'}
+                </button>
+                <button
+                  type="button"
+                  onClick={closeAccounting}
+                  className="inline-flex h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-primary bg-primary/20 px-3 text-sm font-semibold text-primary shadow-[0_0_18px_rgba(0,242,255,0.45)] transition-all duration-200 hover:border-[#00f2ff] hover:bg-primary/30 hover:shadow-[0_0_26px_rgba(0,242,255,0.72)]"
+                >
+                  Zrušiť
                 </button>
               </div>
             </div>

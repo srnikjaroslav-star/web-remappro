@@ -12,9 +12,11 @@ import {
   creditPackageInvoiceFile,
   deleteTestCreditPackageInvoice,
   isDeletableTestCreditInvoice,
+  creditInvoiceIssuedDay,
   loadCreditPackageInvoices,
   type CreditPackageInvoice,
 } from '@/lib/creditPackageInvoices';
+import { loadStripeSettlement, type StripeSettlement } from '@/lib/stripeSettlement';
 import { exportOwnInvoiceArchive, previewOwnInvoiceArchive, type InvoiceArchiveCounts } from '@/lib/orderInvoice';
 import { supabase } from '@/lib/supabase';
 
@@ -144,6 +146,8 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
   const [exportCalendar, setExportCalendar] = useState<'from' | 'to' | null>(null);
   const [exportCounts, setExportCounts] = useState<InvoiceArchiveCounts | null>(null);
   const [clientNames, setClientNames] = useState<Record<string, string>>({});
+  const [settlement, setSettlement] = useState<StripeSettlement | null>(null);
+  const [settlementState, setSettlementState] = useState<'idle' | 'ready' | 'error'>('idle');
   const listRef = useRef<HTMLDivElement>(null);
   const rowsRef = useRef<CreditPackageInvoice[]>([]);
   const nameRequest = useRef(0);
@@ -195,6 +199,28 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
   };
   const reloadRef = useRef(reload);
   reloadRef.current = reload;
+
+  const settlementYear = new Date().getFullYear();
+
+  useEffect(() => {
+    if (scope !== 'admin') return;
+    let active = true;
+    setSettlementState('idle');
+    void loadStripeSettlement(`${settlementYear}-01-01`, `${settlementYear}-12-31`)
+      .then((result) => {
+        if (!active) return;
+        setSettlement(result);
+        setSettlementState('ready');
+      })
+      .catch(() => {
+        if (!active) return;
+        setSettlement(null);
+        setSettlementState('error');
+      });
+    return () => {
+      active = false;
+    };
+  }, [scope, reloadKey, settlementYear]);
 
   useEffect(() => {
     let active = true;
@@ -321,6 +347,25 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
       row.topupRef,
     ].join(' ').toLowerCase().includes(needle));
   }, [language, query, rows]);
+
+  const documentGross = useMemo(() => {
+    if (scope !== 'admin') return 0;
+    return rows.reduce((sum, row) => {
+      const day = creditInvoiceIssuedDay(row.issuedAt);
+      return day.startsWith(`${settlementYear}-`) ? sum + row.amount : sum;
+    }, 0);
+  }, [rows, scope, settlementYear]);
+
+  const latestPayout = settlement?.payouts[0] ?? null;
+  const payoutLine = scope !== 'admin'
+    ? ''
+    : settlementState === 'error'
+      ? 'Údaje o výplatách Stripe sa nepodarilo načítať.'
+      : settlementState !== 'ready'
+        ? 'Načítavam výplaty Stripe…'
+        : !latestPayout
+          ? `V roku ${settlementYear} zatiaľ nie je žiadna výplata Stripe.`
+          : `${latestPayout.id} · hrubé ${money(latestPayout.gross, language)} · poplatok ${money(latestPayout.fee, language)} · na účet ${money(latestPayout.net, language)}${settlement && settlement.payouts.length > 1 ? ` · +${settlement.payouts.length - 1}` : ''}`;
 
   const openFile = async (row: CreditPackageInvoice, mode: 'view' | 'download') => {
     if (busyId) return;
@@ -501,6 +546,25 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
           </div>
         )}
       </div>
+      {scope === 'admin' ? (
+        <div className="admin-invoice-settlement mt-3">
+          <div className="grid grid-cols-3 gap-2">
+            <div className="min-w-0 rounded-md border border-[#06b6d4]/45 bg-[#071018] px-2 py-1.5">
+              <p className="truncate text-sm font-bold uppercase tracking-wide text-[#67e8f9]">Doklady hrubé</p>
+              <p className="truncate text-sm font-bold tabular-nums text-white" title={money(documentGross, language)}>{money(documentGross, language)}</p>
+            </div>
+            <div className="min-w-0 rounded-md border border-[#eab308]/45 bg-[#141106] px-2 py-1.5">
+              <p className="truncate text-sm font-bold uppercase tracking-wide text-[#fde047]">Poplatky Stripe</p>
+              <p className="truncate text-sm font-bold tabular-nums text-[#fde047]" title={settlementState === 'ready' ? money(settlement?.fee ?? 0, language) : ''}>{settlementState === 'ready' ? money(settlement?.fee ?? 0, language) : '—'}</p>
+            </div>
+            <div className="min-w-0 rounded-md border border-[#22c55e]/40 bg-[#07140f] px-2 py-1.5">
+              <p className="truncate text-sm font-bold uppercase tracking-wide text-[#86efac]">Výplata na účet</p>
+              <p className="truncate text-sm font-bold tabular-nums text-white" title={settlementState === 'ready' ? money(settlement?.net ?? 0, language) : ''}>{settlementState === 'ready' ? money(settlement?.net ?? 0, language) : '—'}</p>
+            </div>
+          </div>
+          <p className="mt-1 truncate text-sm text-slate-300" title={payoutLine}>{payoutLine}</p>
+        </div>
+      ) : null}
       {loading ? (
         <p className="mt-3 text-sm text-slate-400">{t('statusLoading')}</p>
       ) : visible.length === 0 ? (
@@ -519,7 +583,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
           </div>
           <div
             ref={listRef}
-            className={`invoice-doc-scroll min-h-0 ${scope === 'client' ? 'w-full min-w-[44.5rem] flex-1 overflow-x-hidden' : 'max-h-[min(70vh,36rem)]'}`}
+            className={`invoice-doc-scroll min-h-0 ${scope === 'client' ? 'w-full min-w-[44.5rem] flex-1 overflow-x-hidden' : 'max-h-[min(calc(70vh-6.5rem),29.5rem)]'}`}
           >
             {visible.map((row) => {
               const key = row.id || row.invoiceNumber;
@@ -539,20 +603,20 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                   className="group grid cursor-pointer text-slate-100"
                   style={gridStyle}
                 >
-                  <div className={`${bodyCell} font-mono font-bold text-cyan-200 ${lead}`} role="cell">{row.invoiceNumber}</div>
-                  <div className={`${bodyCell} whitespace-nowrap text-slate-300 ${tone}`} role="cell">{when(row.issuedAt)}</div>
+                  <div className={`${bodyCell} font-mono font-bold text-cyan-200 ${lead}`} role="cell" data-label={t('packageInvoiceNumber')}>{row.invoiceNumber}</div>
+                  <div className={`${bodyCell} whitespace-nowrap text-slate-300 ${tone}`} role="cell" data-label={t('packageInvoiceDate')}>{when(row.issuedAt)}</div>
                   {scope === 'admin' ? (
-                    <div className={`${bodyCell} truncate ${tone}`} role="cell" title={row.accountEmail}>
+                    <div className={`${bodyCell} truncate ${tone}`} role="cell" data-label={t('packageInvoiceClient')} title={row.accountEmail}>
                       {(clientNames[row.userId] || '').trim() || row.company || row.accountName || row.accountEmail || '—'}
                     </div>
                   ) : null}
-                  <div className={`${bodyCell} ${tone}`} role="cell">
+                  <div className={`${bodyCell} ${tone}`} role="cell" data-label={t('packageInvoiceCredits')}>
                     <span className={`inline-flex rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-bold text-emerald-400 ${scope === 'admin' ? 'items-center self-center leading-none' : ''}`}>
                       {creditsBadge(row.credits)}
                     </span>
                   </div>
-                  <div className={`${bodyCell} whitespace-nowrap tabular-nums ${tone}`} role="cell">{money(row.amount, language)}</div>
-                  <div className={scope === 'admin' ? `flex min-h-8 min-w-0 items-center self-stretch border-b border-r border-[#155e75]/80 p-0 text-sm leading-none ${tone}` : `${bodyCell} justify-center ${tone}`} role="cell">
+                  <div className={`${bodyCell} whitespace-nowrap tabular-nums ${tone}`} role="cell" data-label={t('packageInvoiceAmount')}>{money(row.amount, language)}</div>
+                  <div className={scope === 'admin' ? `flex min-h-8 min-w-0 items-center self-stretch border-b border-r border-[#155e75]/80 p-0 text-sm leading-none ${tone}` : `${bodyCell} justify-center ${tone}`} role="cell" data-label={t('packageInvoiceActions')}>
                     <div className={scope === 'admin' ? 'invoice-action-row flex h-8 min-h-8 w-full items-center justify-center gap-0' : 'flex justify-center gap-2'}>
                       <button
                         type="button"

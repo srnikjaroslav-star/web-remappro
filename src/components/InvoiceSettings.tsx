@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import {
   loadInvoiceSettings,
@@ -42,7 +43,11 @@ const fieldLabels: Record<keyof Draft, string> = {
   swift: 'SWIFT / BIC',
 };
 
-const InvoiceSettingsPanel = () => {
+type InvoiceSettingsPanelProps = {
+  onClose: () => void;
+};
+
+const InvoiceSettingsPanel = ({ onClose }: InvoiceSettingsPanelProps) => {
   const [draft, setDraft] = useState(() => draftFrom(peekInvoiceSettings()));
   const [saved, setSaved] = useState(() => draftFrom(peekInvoiceSettings()));
   const [keptItem, setKeptItem] = useState(() => {
@@ -84,12 +89,6 @@ const InvoiceSettingsPanel = () => {
 
   const update = (field: keyof Draft, value: string) => {
     setDraft((current) => ({ ...current, [field]: value }));
-  };
-
-  const revert = () => {
-    if (!dirty || saving) return;
-    setDraft(saved);
-    setConfirmOpen(false);
   };
 
   const requestSave = () => {
@@ -150,6 +149,7 @@ const InvoiceSettingsPanel = () => {
     setSaved(nextDraft);
     setConfirmOpen(false);
     toast.success('Nastavenia faktúry sú uložené.');
+    onClose();
   };
 
   const field = (name: keyof Draft, label: string, maxLength: number) => (
@@ -168,13 +168,27 @@ const InvoiceSettingsPanel = () => {
   const saveClass = dirty
     ? 'bg-emerald-400 text-slate-950 shadow-[0_0_28px_rgba(52,211,153,0.95)] hover:bg-emerald-300 hover:shadow-[0_0_36px_rgba(52,211,153,1)]'
     : 'cursor-default bg-emerald-800/70 text-emerald-50/75 shadow-[0_0_8px_rgba(16,185,129,0.22)]';
-  const cancelClass = dirty
-    ? 'border-slate-300/55 bg-[#121a27] text-slate-100 hover:border-slate-200 hover:bg-[#1a2433]'
-    : 'cursor-default border-white/10 bg-transparent text-slate-600';
 
-  return (
-    <div className="rounded-xl border border-white/10 bg-[#0c121c] p-3">
-      <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-[#5eead4]">Nastavenia faktúry</h2>
+  return createPortal(
+    <div className="admin-invoice-settings-overlay fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/70 p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="invoice-settings-title"
+      className="admin-invoice-settings-dialog w-full max-w-md rounded-xl border border-[#eab308]/45 bg-[#0c121c] p-4 shadow-[0_0_28px_rgba(234,179,8,0.18)]"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="invoice-settings-title" className="text-sm font-bold uppercase tracking-[0.14em] text-[#5eead4]">Nastavenia faktúry</h2>
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={saving}
+          aria-label="Zavrieť"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-none border border-red-400/80 bg-red-500/10 text-xl leading-none text-red-300 shadow-[0_0_12px_rgba(248,113,113,0.45)] transition-shadow hover:bg-red-500/20 disabled:opacity-60"
+        >
+          ×
+        </button>
+      </div>
       <div className="mt-3 grid gap-2">
         {field('supplierName', 'Názov firmy / Meno', 80)}
         {field('supplierAddress', 'Adresa', 120)}
@@ -195,9 +209,9 @@ const InvoiceSettingsPanel = () => {
         </button>
         <button
           type="button"
-          onClick={revert}
-          disabled={!dirty || saving}
-          className={`inline-flex h-9 items-center justify-center rounded-md border px-3 text-xs font-black tracking-wide transition-[background-color,border-color,color] duration-200 disabled:opacity-100 ${cancelClass}`}
+          onClick={onClose}
+          disabled={saving}
+          className="inline-flex h-9 items-center justify-center rounded-md border border-slate-300/55 bg-[#121a27] px-3 text-xs font-black tracking-wide text-slate-100 transition-[background-color,border-color,color] duration-200 hover:border-slate-200 hover:bg-[#1a2433] disabled:opacity-60"
         >
           Zrušiť
         </button>
@@ -246,6 +260,8 @@ const InvoiceSettingsPanel = () => {
         </div>
       ) : null}
     </div>
+    </div>,
+    document.body,
   );
 };
 
