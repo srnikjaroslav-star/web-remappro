@@ -2078,7 +2078,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                     const vehicle = vehiclePowerLine([order.car_brand, order.car_model, order.ecu_type, vehicleYear > 0 ? String(vehicleYear) : '']);
                     const amount = getDisplayAmount(order);
                     const creditValue = Number.isFinite(amount) ? amount : 0;
-                    const priceLabel = `${Number.isInteger(creditValue) ? String(creditValue) : creditValue.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')}Kr`;
+                    const priceLabel = `${Number.isInteger(creditValue) ? String(creditValue) : creditValue.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')}KR`;
                     const documents: { number: string; href: string; title: string }[] = [];
                     if (order.invoice_number) {
                       documents.push({ number: order.invoice_number, href: order.invoice_url || '', title: order.invoice_url ? 'Stiahnuť uloženú faktúru' : 'Faktúra nie je uložená' });

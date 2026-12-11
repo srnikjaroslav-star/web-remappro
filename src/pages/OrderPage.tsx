@@ -21,7 +21,7 @@ import {
   subscribeServiceCatalog,
   type CatalogService,
 } from '@/lib/serviceCatalog';
-import { accountClosedStamp, authErrorIsClosed, rejectClosedSession } from '@/lib/accountAccess';
+import { accountClosedStamp, authErrorIsClosed, readOwnAccountHold, rejectClosedSession } from '@/lib/accountAccess';
 import { emptyBilling, loadClientBilling, orderDisplayName, readCreditBalance, releasePortalVisit, saveClientBilling, trackPortalAuth, type ClientBilling } from '@/lib/clientProfile';
 import { uploadOrderFile } from '@/lib/ecuFile';
 import { joinEnginePower, powerAmount, splitEnginePower } from '@/lib/vehiclePower';
@@ -172,7 +172,7 @@ const formatHeaderCreditLabel = (value: number, language: 'sk' | 'en') => {
   const number = Number.isInteger(amount)
     ? String(amount)
     : amount.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
-  return `${number}${language === 'en' ? 'Cr' : 'Kr'}`;
+  return `${number}${language === 'en' ? 'CR' : 'KR'}`;
 };
 
 const EMPTY_VEHICLE: VehicleData = {
@@ -761,6 +761,11 @@ const OrderPage = () => {
   const openCreditTopUp = () => {
     void (async () => {
       if (await showClosedOrAccount('topup')) return;
+      const hold = await readOwnAccountHold(authUser);
+      if (hold.credits) {
+        toast.error(t('accountRestrictedCredits'));
+        return;
+      }
       setTopUpOpen(true);
     })();
   };
@@ -1187,6 +1192,11 @@ const OrderPage = () => {
       setAuthRequired('order');
       return;
     }
+    const hold = await readOwnAccountHold(authUser);
+    if (hold.orders || hold.credits) {
+      toast.error(t('accountRestricted'));
+      return;
+    }
     let source = billing;
     if (authUser && !profileReady) {
       const loaded = await loadClientBilling(authUser);
@@ -1333,6 +1343,11 @@ const OrderPage = () => {
         }
         if (code === 'OFFLINE') {
           setOperationClosed(true);
+          setIsSubmitting(false);
+          return;
+        }
+        if (code === 'ACCOUNT_RESTRICTED') {
+          toast.error(t('accountRestricted'));
           setIsSubmitting(false);
           return;
         }

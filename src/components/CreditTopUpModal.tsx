@@ -136,6 +136,10 @@ const CreditTopUpModal = ({ onClose, onCredited, onOffline, onAuthRequired, orde
       toast.error(t('topUpNotConfigured'));
       return true;
     }
+    if (data?.code === 'ACCOUNT_RESTRICTED') {
+      toast.error(t('accountRestrictedCredits'));
+      return true;
+    }
     return false;
   };
 

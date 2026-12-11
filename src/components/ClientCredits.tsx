@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Minus, Plus, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { toast } from 'sonner';
+import ClientModerationDialog from '@/components/ClientModerationDialog';
 import ConnectionDot from '@/components/ConnectionDot';
 import { fetchSystemStatusFromDB } from '@/components/SystemStatus';
 import { adjustClientCredits, loadClientBilling, loadCreditClients, loadPortalActivityByClient, portalActivityFromAddress, readPortalActivity, readCreditBalance, type PortalActivity } from '@/lib/clientProfile';
-import { formatCreditUnits } from '@/lib/creditUnits';
 import { clientRecordName, companyFromMetadata, joinProfileName } from '@/lib/profileName';
 import { accountClosedStamp } from '@/lib/accountAccess';
+import { holdFromModeration, type ModerationMode, type ModerationScope } from '@/lib/accountModeration';
 import { supabase } from '@/lib/supabase';
 
 type ClientAccount = {
@@ -17,6 +18,10 @@ type ClientAccount = {
   company?: string;
   balance: number;
   closed?: boolean;
+  moderationStatus: ModerationMode;
+  moderationUntil: string | null;
+  moderationScope: ModerationScope | null;
+  moderationReason: string;
 };
 
 const formatClientBalanceKr = (value: number) => {
@@ -24,30 +29,21 @@ const formatClientBalanceKr = (value: number) => {
   const number = Number.isInteger(amount)
     ? String(amount)
     : amount.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
-  return `${number}Kr`;
+  return `${number} KR`;
 };
 
 const formatActivity = (value: string | null) => {
   if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleString('sk-SK', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const pad = (part: number) => String(part).padStart(2, '0');
+  return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
 
-const sheetGrid = 'grid w-full grid-cols-[minmax(calc(220px+5.5rem),1fr)_minmax(26.25rem,max-content)_minmax(7rem,max-content)_6.75rem_max-content_14.25rem] text-base';
-const nameCell = 'flex min-w-[calc(220px+5.5rem)] items-center whitespace-nowrap border-r border-slate-500 px-3 py-1 text-left';
-const emailCell = 'flex min-w-max items-center whitespace-nowrap border-r border-slate-500 px-3 py-1 text-left';
-const balanceCell = 'flex shrink-0 items-center whitespace-nowrap border-r border-slate-500 py-1 pl-3 pr-2';
-const visitsCell = 'flex shrink-0 items-center justify-center whitespace-nowrap border-r border-slate-500 px-3 py-1 text-center';
-const activityCell = 'flex shrink-0 items-center whitespace-nowrap border-r border-slate-500 px-3 py-1';
-const creditCell = 'flex shrink-0 items-center whitespace-nowrap';
-const headChrome = 'sticky top-0 z-50 border-b border-primary/30 bg-[#0a192f] text-sm font-bold uppercase tracking-wide text-white';
+const headChrome = 'sticky top-0 z-50 h-8 whitespace-nowrap border-b border-primary/30 bg-[#0a192f] px-3 py-1 text-left text-sm font-bold uppercase tracking-wide text-white';
+const activityColumn = 'calc(16ch + 0.5rem + 1px)';
+const emailColumn = 'calc(32% - (16ch + 0.5rem + 1px))';
+const bodyCell = 'h-8 whitespace-nowrap border-b border-r border-slate-500 border-slate-800/60 px-2 py-1 align-middle';
 const visitChecks = [0, 1500, 4000, 7000];
 
 const newerActivity = (current: PortalActivity | undefined, next: PortalActivity) => {
@@ -95,6 +91,10 @@ const loadSignedInClient = async (): Promise<ClientAccount | null> => {
       company: billing?.company || companyFromMetadata(meta),
       balance: Number.isFinite(balance) ? balance : 0,
       closed: accountClosedStamp(user),
+      moderationStatus: 'active',
+      moderationUntil: null,
+      moderationScope: null,
+      moderationReason: '',
     };
   } catch {
     return null;
@@ -107,7 +107,6 @@ const withSignedInClient = (rows: ClientAccount[], self: ClientAccount | null) =
 };
 
 const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCreditsProps) => {
-  const language = 'sk' as const;
   const [clients, setClients] = useState<ClientAccount[]>(clientsCache?.clients ?? []);
   const [loading, setLoading] = useState(!clientsCache);
   const [query, setQuery] = useState('');
@@ -116,6 +115,7 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
   const [pending, setPending] = useState<PendingCredit | null>(null);
   const [adjustingId, setAdjustingId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [moderationId, setModerationId] = useState<string | null>(null);
   const [activity, setActivity] = useState<Record<string, PortalActivity>>(clientsCache?.activity ?? {});
   const shown = useRef(false);
   const seenOnline = useRef<Set<string> | null>(null);
@@ -303,15 +303,6 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
     setAmount('');
   };
 
-  useEffect(() => {
-    if (!pending) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeCredit();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [pending, adjustingId]);
-
   const confirmAdjust = async () => {
     if (!pendingClient || !pending) return;
     const value = Number(amount.trim().replace(',', '.'));
@@ -357,24 +348,21 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
   };
 
   const confirmLabel = pending?.direction === 'subtract' ? 'Odrátať' : 'Pripísať';
+  const moderationClient = clients.find((client) => client.id === moderationId) ?? null;
   const cancelClass = 'inline-flex h-[42px] items-center gap-2 rounded-none border border-primary/80 bg-primary/10 px-4 text-sm font-bold uppercase tracking-wide text-primary shadow-[0_0_14px_rgba(0,242,255,0.32)] transition-colors hover:border-primary hover:bg-primary/16 hover:shadow-[0_0_16px_rgba(0,242,255,0.42)] disabled:opacity-60';
   const confirmClass = pending?.direction === 'subtract'
-    ? 'inline-flex h-[42px] items-center gap-2 rounded-none border border-red-500/80 bg-red-500/10 px-4 text-sm font-bold uppercase tracking-wide text-red-400 shadow-[0_0_14px_rgba(239,68,68,0.32)] transition-colors hover:border-red-400 hover:bg-red-500/16 hover:shadow-[0_0_16px_rgba(239,68,68,0.42)] disabled:opacity-60'
-    : 'inline-flex h-[42px] items-center gap-2 rounded-none border border-emerald-400/80 bg-emerald-500/15 px-4 text-sm font-bold uppercase tracking-wide text-emerald-300 shadow-[0_0_14px_rgba(52,211,153,0.35)] transition-colors hover:border-emerald-300 hover:bg-emerald-500/25 hover:text-emerald-200 hover:shadow-[0_0_16px_rgba(52,211,153,0.5)] disabled:opacity-60';
+    ? 'inline-flex h-[42px] items-center gap-2 rounded-none border border-[rgba(244,63,94,0.45)] bg-[rgba(244,63,94,0.14)] px-4 text-sm font-bold uppercase tracking-wide text-[#fda4af] transition-colors hover:border-[rgba(244,63,94,0.7)] hover:bg-[rgba(244,63,94,0.22)] disabled:opacity-60'
+    : 'inline-flex h-[42px] items-center gap-2 rounded-none border border-[rgba(16,185,129,0.45)] bg-[rgba(16,185,129,0.14)] px-4 text-sm font-bold uppercase tracking-wide text-[#34d399] transition-colors hover:border-[rgba(16,185,129,0.7)] hover:bg-[rgba(16,185,129,0.22)] disabled:opacity-60';
 
   return (
-    <div className="admin-clients h-fit w-full shrink-0 rounded-xl border border-primary/20 bg-background/40 shadow-[0_0_30px_rgba(59,130,246,0.15)] backdrop-blur-xl">
+    <div className="admin-clients h-fit w-full max-w-full shrink-0 overflow-x-hidden rounded-xl border border-primary/20 bg-background/40 shadow-[0_0_30px_rgba(59,130,246,0.15)] backdrop-blur-xl">
       {pendingClient && pending && createPortal(
-        <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"
-          onClick={closeCredit}
-        >
+        <div className="admin-credit-overlay fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4">
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="credit-edit-title"
             className="admin-credit-dialog w-full max-w-md rounded-xl border border-primary/40 bg-[#070d16] p-4 shadow-[0_0_30px_rgba(0,242,255,0.22)]"
-            onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-3 flex items-center justify-between gap-3">
               <h2 id="credit-edit-title" className="text-2xl font-black uppercase leading-none tracking-[0.16em] text-primary">{pending.direction === 'subtract' ? 'Odrátať kredity' : 'Pripísať kredity'}</h2>
@@ -386,7 +374,7 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
               <p className="text-sm font-semibold leading-none text-cyan-400">{clientRecordName(pendingClient) || '—'}</p>
               <p className="mt-1.5 text-sm font-medium leading-none text-white">{pendingClient.email || '—'}</p>
               <p className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Zostatok <span className="ml-2 whitespace-nowrap text-base font-bold normal-case tracking-normal text-primary">{formatCreditUnits(pendingClient.balance, language)}</span>
+                Zostatok <span className="ml-2 whitespace-nowrap text-base font-bold normal-case tracking-normal text-primary">{formatClientBalanceKr(pendingClient.balance)}</span>
               </p>
             </div>
             <label className="block">
@@ -457,81 +445,121 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
           />
         </div>
       </div>
-      <div className="admin-clients-scroll max-h-[calc(100vh-18.5rem)] overflow-auto">
-        <table className={sheetGrid}>
-          <thead className="contents">
-            <tr className="contents">
-              <th className={`${nameCell} ${headChrome}`}>Meno</th>
-              <th className={`${emailCell} ${headChrome}`}>E-mail</th>
-              <th className={`${balanceCell} ${headChrome} justify-center text-center`}>Zostatok</th>
-              <th className={`${visitsCell} ${headChrome}`}>Návštevy</th>
-              <th className={`${activityCell} ${headChrome}`}>Posledná aktivita</th>
-              <th className={`${creditCell} ${headChrome} justify-center px-2 py-1 text-center`}>Úprava kreditov</th>
+      <div className="admin-clients-scroll max-h-[calc(100dvh-13.25rem)] max-w-full overflow-x-hidden overflow-y-auto">
+        <table className="w-full table-fixed text-base">
+          <colgroup>
+            <col style={{ width: '30%' }} />
+            <col style={{ width: emailColumn, fontSize: '0.875rem' }} />
+            <col style={{ width: '10%' }} />
+            <col style={{ width: '9%' }} />
+            <col style={{ width: activityColumn, fontSize: '0.875rem' }} />
+            <col style={{ width: '4%' }} />
+            <col style={{ width: '6%' }} />
+            <col style={{ width: '9%' }} />
+          </colgroup>
+          <thead>
+            <tr>
+              <th className={`${headChrome} border-r border-slate-500`} title="Meno">Meno</th>
+              <th className={`${headChrome} border-r border-slate-500`} style={{ width: emailColumn }} title="E-mail">E-mail</th>
+              <th className={`${headChrome} border-r border-slate-500 text-center`} title="Zostatok">Zostatok</th>
+              <th className={`${headChrome} border-r border-slate-500 text-center`} title="Návštevy">Návštevy</th>
+              <th className={`${headChrome} !px-1 !text-center border-r border-slate-500`} style={{ width: activityColumn, minWidth: activityColumn, maxWidth: activityColumn }} title="Aktivita">Aktivita</th>
+              <th className={`${headChrome} !px-1 border-r border-slate-500 text-center`} title="Stav">Stav</th>
+              <th className={`${headChrome} !px-1 border-r border-slate-500 text-center`} title="Správa">Správa</th>
+              <th className={`${headChrome} !px-1 text-center`} title="Kredity">Kredity</th>
             </tr>
           </thead>
-          <tbody className="contents">
+          <tbody>
             {loading ? (
-              <tr className="contents">
-                <td colSpan={6} className="col-span-6 py-12 text-center text-muted-foreground">Načítavam klientov...</td>
+              <tr>
+                <td colSpan={8} className="py-12 text-center text-muted-foreground">Načítavam klientov...</td>
               </tr>
             ) : visible.length === 0 ? (
-              <tr className="contents">
-                <td colSpan={6} className="col-span-6 py-12 text-center text-muted-foreground">Žiadni klienti</td>
+              <tr>
+                <td colSpan={8} className="py-12 text-center text-muted-foreground">Žiadni klienti</td>
               </tr>
             ) : visible.map((client) => {
               const busy = adjustingId === client.id;
               const active = selectedId === client.id;
               const label = clientRecordName(client);
-              const rowBg = 'cursor-pointer border-b border-slate-800/60';
               const picked = active ? ' bg-[#0b2430] shadow-[inset_0_0_18px_rgba(0,242,255,0.16)]' : '';
-              const actionButton = 'inline-flex h-full min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-1.5 text-sm font-bold uppercase tracking-wide transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60';
+              const hold = client.closed
+                ? { orders: true, credits: true }
+                : holdFromModeration({
+                  moderation_status: client.moderationStatus,
+                  moderation_until: client.moderationUntil,
+                  moderation_scope: client.moderationScope,
+                });
+              const statusTitle = client.closed || client.moderationStatus === 'closed'
+                ? 'Zrušený účet'
+                : hold.orders || hold.credits
+                  ? 'Časové obmedzenie'
+                  : 'Aktívny účet';
+              const statusDot = statusTitle === 'Zrušený účet'
+                ? 'bg-red-400 shadow-[0_0_8px_rgba(248,113,113,0.9)]'
+                : statusTitle === 'Časové obmedzenie'
+                  ? 'bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]'
+                  : 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]';
+              const visits = String(activity[client.id]?.visits ?? 0);
+              const lastVisit = formatActivity(activity[client.id]?.lastVisit ?? null);
+              const balanceLabel = formatClientBalanceKr(client.balance);
+              const actionButton = 'inline-flex h-8 w-[3.15rem] shrink-0 items-center justify-center whitespace-nowrap rounded-md border px-1 text-sm font-bold uppercase tracking-wide transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60';
               return (
-                <tr key={client.id} className="contents" onClick={() => setSelectedId(client.id)}>
-                  <td className={`${nameCell} min-h-8 ${rowBg}${picked}`}>
-                    <ConnectionDot
-                      online={onlineIds.has(client.id)}
-                      size="md"
-                      label={onlineIds.has(client.id) ? 'Prihlásený' : 'Offline'}
-                      className="mr-2"
-                    />
-                    <span className="text-base font-semibold leading-none text-cyan-400">{label || '—'}</span>
-                    {client.closed ? (
-                      <span className="ml-2 inline-flex h-5 items-center rounded border border-red-400/70 bg-red-500/15 px-1.5 text-[10px] font-bold uppercase leading-none tracking-wide text-red-300">
-                        Zrušený
-                      </span>
-                    ) : null}
+                <tr key={client.id} className="cursor-pointer" onClick={() => setSelectedId(client.id)}>
+                  <td className={`${bodyCell}${picked}`} data-label="Meno" title={label || '—'}>
+                    <div className="flex min-w-0 items-center">
+                      <ConnectionDot
+                        online={onlineIds.has(client.id)}
+                        size="md"
+                        label={onlineIds.has(client.id) ? 'Prihlásený' : 'Offline'}
+                        className="mr-2 shrink-0"
+                      />
+                      <span className="min-w-0 text-base font-semibold leading-none text-cyan-400">{label || '—'}</span>
+                    </div>
                   </td>
-                  <td className={`${emailCell} min-h-8 ${rowBg}${picked}`}>
+                  <td className={`${bodyCell}${picked}`} data-label="E-mail" title={client.email || '—'}>
                     <span className="text-base font-medium leading-none text-white">{client.email || '—'}</span>
                   </td>
-                  <td className={`${balanceCell} min-h-8 ${rowBg}${picked} justify-end text-right`}>
-                    <span className="whitespace-nowrap text-base font-bold leading-none tabular-nums text-primary">{formatClientBalanceKr(client.balance)}</span>
+                  <td className={`${bodyCell} text-center${picked}`} data-label="Zostatok" title={balanceLabel}>
+                    <span className="inline-block w-full text-center text-base font-bold leading-none tabular-nums text-primary">{balanceLabel}</span>
                   </td>
-                  <td className={`${visitsCell} min-h-8 ${rowBg}${picked}`}>
-                    <span className="text-base font-bold leading-none tabular-nums text-white">{activity[client.id]?.visits ?? 0}</span>
+                  <td className={`${bodyCell} text-center${picked}`} data-label="Návštevy" title={visits}>
+                    <span className="text-base font-bold leading-none tabular-nums text-white">{visits}</span>
                   </td>
-                  <td className={`${activityCell} min-h-8 ${rowBg}${picked}`}>
-                    <span className="text-sm font-medium leading-none text-white">{formatActivity(activity[client.id]?.lastVisit ?? null)}</span>
+                  <td className={`${bodyCell} !px-1 text-center text-sm${picked}`} data-label="Aktivita" style={{ width: activityColumn, minWidth: activityColumn, maxWidth: activityColumn }} title={lastVisit}>
+                    <span className="text-sm font-medium leading-none tabular-nums text-white">{lastVisit}</span>
                   </td>
-                  <td className={`${creditCell} h-8 min-h-8 ${rowBg} items-stretch self-stretch p-0`} onClick={(event) => event.stopPropagation()}>
-                    <div className="grid h-full min-h-8 w-full grid-cols-2 items-stretch gap-1 px-0.5">
+                  <td className={`${bodyCell} !px-1 !py-0 text-center${picked}`} data-label="Stav" title={statusTitle}>
+                    <span className={`mx-auto inline-block h-2.5 w-2.5 rounded-full ${statusDot}`} />
+                  </td>
+                  <td className={`${bodyCell} !px-1 !py-0 text-center${picked}`} data-label="Správa" onClick={(event) => event.stopPropagation()}>
+                    <button
+                      type="button"
+                      aria-label="Správa účtu"
+                      title="Správa účtu"
+                      onClick={() => setModerationId(client.id)}
+                      className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-primary/70 bg-primary/10 text-sm leading-none text-primary shadow-[0_0_10px_rgba(0,242,255,0.28)] transition-shadow hover:shadow-[0_0_14px_rgba(0,242,255,0.5)]"
+                    >
+                      ⚙
+                    </button>
+                  </td>
+                  <td className={`${bodyCell} !border-r-0 !p-0${picked}`} data-label="Kredity" onClick={(event) => event.stopPropagation()}>
+                    <div className="flex h-8 w-full items-center justify-center gap-1 px-0.5">
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => openCredit(client, 'add')}
-                        className={`${actionButton} border-primary/80 bg-primary/10 text-primary shadow-[0_0_12px_rgba(0,242,255,0.28)] hover:border-primary hover:bg-primary/16 hover:shadow-[0_0_14px_rgba(0,242,255,0.4)]`}
+                        className={`${actionButton} border-[rgba(16,185,129,0.45)] bg-[rgba(16,185,129,0.14)] text-[#34d399] hover:border-[rgba(16,185,129,0.75)] hover:bg-[rgba(16,185,129,0.28)]`}
                       >
-                        <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        Pripísať
+                        + KR
                       </button>
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => openCredit(client, 'subtract')}
-                        className={`${actionButton} border-red-400/70 bg-red-500/10 text-red-400 shadow-[0_0_12px_rgba(248,113,113,0.28)] hover:border-red-400 hover:bg-red-500/16 hover:shadow-[0_0_14px_rgba(248,113,113,0.4)]`}
+                        className={`${actionButton} border-[rgba(244,63,94,0.45)] bg-[rgba(244,63,94,0.14)] text-[#fda4af] hover:border-[rgba(244,63,94,0.75)] hover:bg-[rgba(244,63,94,0.28)]`}
                       >
-                        <Minus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        Odrátať
+                        - KR
                       </button>
                     </div>
                   </td>
@@ -541,6 +569,17 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
           </tbody>
         </table>
       </div>
+      {moderationClient ? (
+        <ClientModerationDialog
+          client={moderationClient}
+          onClose={() => setModerationId(null)}
+          onSaved={(next) => {
+            const apply = (item: ClientAccount) => item.id === next.id ? { ...item, ...next } : item;
+            setClients((current) => current.map(apply));
+            if (clientsCache) clientsCache = { ...clientsCache, clients: clientsCache.clients.map(apply) };
+          }}
+        />
+      ) : null}
     </div>
   );
 };

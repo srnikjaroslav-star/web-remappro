@@ -87,6 +87,8 @@
 
   html,
   body {
+    max-width: 100%;
+    overflow-x: hidden;
     scrollbar-color: #00f2ff #0b0f19;
     scrollbar-width: thin;
   }
@@ -2612,7 +2614,6 @@
   }
 
   .admin-portal .admin-orders-scroll,
-  .admin-portal .admin-clients-scroll,
   .admin-portal .admin-services-scroll,
   .admin-invoices .admin-invoice-frame {
     max-width: 100%;
@@ -2621,10 +2622,16 @@
     -webkit-overflow-scrolling: touch;
   }
 
+  .admin-portal .admin-clients-scroll {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+  }
+
   .admin-portal .admin-clients-scroll table {
-    width: max-content;
-    min-width: max-content;
-    grid-template-columns: minmax(calc(220px + 5.5rem), max-content) max-content minmax(7rem, max-content) 6.75rem max-content 14.25rem;
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
   }
 
   .admin-portal .admin-clients-scroll button,
@@ -2727,3 +2734,239 @@
     min-height: 44px;
   }
 }
+
+.admin-clients,
+.admin-clients-scroll {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.admin-clients-scroll table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+/* Clients tab on phones only. Desktop from 768px keeps its layout. */
+@media (max-width: 767px) {
+  .admin-portal .admin-clients,
+  .admin-portal .admin-clients-toolbar,
+  .admin-portal .admin-clients-scroll {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+  }
+
+  .admin-portal .admin-clients-toolbar {
+    flex-wrap: wrap;
+    align-items: stretch;
+    row-gap: 0.5rem;
+  }
+
+  .admin-portal .admin-clients-toolbar > div:first-child {
+    display: grid;
+    width: 100%;
+    height: auto;
+    margin-right: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .admin-portal .admin-clients-toolbar > div:first-child > button {
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    min-height: 44px;
+    justify-content: center;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .admin-portal .admin-clients-toolbar > .relative,
+  .admin-portal .admin-clients-toolbar input {
+    width: 100%;
+    max-width: 100%;
+    min-height: 44px;
+  }
+
+  .admin-portal .admin-clients-scroll table,
+  .admin-portal .admin-clients-scroll tbody,
+  .admin-portal .admin-clients-scroll tr {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .admin-portal .admin-clients-scroll colgroup,
+  .admin-portal .admin-clients-scroll thead {
+    display: none;
+  }
+
+  .admin-portal .admin-clients-scroll tr {
+    margin: 0.5rem;
+    overflow: hidden;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 0.5rem;
+  }
+
+  .admin-portal .admin-clients-scroll td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto;
+    min-height: 44px;
+    padding: 0.5rem 0.75rem !important;
+    white-space: normal;
+    border-right-width: 0;
+    text-align: right;
+  }
+
+  .admin-portal .admin-clients-scroll td[colspan] {
+    display: block;
+    text-align: center;
+  }
+
+  .admin-portal .admin-clients-scroll td[data-label]::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.72);
+    text-align: left;
+  }
+
+  .admin-portal .admin-clients-scroll td > span,
+  .admin-portal .admin-clients-scroll td > div {
+    width: auto;
+    max-width: calc(100% - 5.5rem);
+    min-width: 0;
+  }
+
+  .admin-portal .admin-clients-scroll td[data-label="Meno"] > div,
+  .admin-portal .admin-clients-scroll td[data-label="E-mail"] > span,
+  .admin-portal .admin-clients-scroll td[data-label="Meno"] span {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .admin-portal .admin-clients-scroll td[data-label="Zostatok"] > span {
+    text-align: right;
+  }
+
+  .admin-portal .admin-clients-scroll td[data-label="Kredity"] > div {
+    display: flex;
+    width: auto;
+    max-width: none;
+    height: auto;
+    margin-left: auto;
+    flex: 0 0 auto;
+    gap: 0.5rem;
+  }
+
+  .admin-portal .admin-clients-scroll button {
+    min-width: 44px;
+    min-height: 44px;
+    height: auto;
+  }
+
+  .admin-credit-overlay,
+  .admin-moderation-overlay {
+    align-items: flex-start;
+    overflow-x: hidden;
+    padding: 0.5rem;
+  }
+
+  .admin-credit-dialog,
+  .admin-moderation-dialog {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .admin-credit-dialog h2,
+  .admin-moderation-dialog h2 {
+    line-height: 1.2;
+    letter-spacing: 0.06em;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .admin-credit-dialog .mt-3,
+  .admin-moderation-dialog .moderation-actions {
+    flex-direction: column;
+  }
+
+  .admin-credit-dialog .mt-3 > button,
+  .admin-moderation-dialog .moderation-actions > button,
+  .admin-moderation-dialog .moderation-mode-grid > button,
+  .admin-moderation-dialog .moderation-time-grid > div > button,
+  .admin-moderation-dialog .mode-panel-slot .relative > button {
+    width: 100%;
+    min-height: 44px;
+    height: auto;
+    justify-content: center;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .admin-credit-dialog > div:first-child > button,
+  .admin-moderation-dialog > div:first-child > button {
+    width: 2.75rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .admin-moderation-dialog .moderation-mode-grid,
+  .admin-moderation-dialog .moderation-time-grid {
+    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-moderation-dialog .moderation-mode-grid > button {
+    overflow: visible;
+    text-overflow: unset;
+    line-height: 1.2;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .admin-moderation-dialog .mode-panel-slot {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .admin-moderation-dialog .moderation-time-grid > div > span {
+    justify-content: flex-start;
+  }
+
+  .admin-moderation-dialog .admin-time-menu,
+  .admin-moderation-dialog .admin-calendar-menu {
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: 100%;
+  }
+
+  .admin-moderation-dialog .admin-time-menu .grid-cols-10 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .admin-moderation-dialog .admin-time-menu button,
+  .admin-moderation-dialog .admin-calendar-menu button {
+    width: auto;
+    min-height: 2.5rem;
+    white-space: nowrap;
+  }
+
+  .admin-moderation-dialog .admin-calendar-menu .mb-2 > button {
+    width: 2.5rem;
+    min-width: 2.5rem;
+  }
+}
+

@@ -157,7 +157,7 @@ const CategorySelect = ({
 const adminCreditLabel = (value: number) => {
   const amount = Number.isFinite(value) ? value : 0;
   const text = Number.isInteger(amount) ? String(amount) : amount.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
-  return `${text}Kr`;
+  return `${text}KR`;
 };
 
 const AdminServices = () => {

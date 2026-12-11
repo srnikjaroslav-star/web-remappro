@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { holdFromFields } from "../_shared/accountHold.ts";
 import { creditPackageByCredits, packageItemName, PACKAGE_ITEM_DESCRIPTION } from "../_shared/creditPackages.ts";
 import { creditPurchasesOpen, isDatabaseAdmin, isFunctionAdmin } from "../_shared/operatingStatus.ts";
 
@@ -125,6 +126,12 @@ Deno.serve(async (req) => {
       .filter(Boolean)
       .join(" ");
     const accountEmail = text(row.email) || text(user.email);
+    const closedAt = text(user.app_metadata?.account_closed_at);
+    const bannedUntil = Date.parse(String(user.banned_until ?? ""));
+    const creditsBlocked = Boolean(closedAt)
+      || (Number.isFinite(bannedUntil) && bannedUntil > Date.now())
+      || (!profile.error && holdFromFields(row).credits);
+    if (creditsBlocked) return json({ ok: false, code: "ACCOUNT_RESTRICTED" }, 403);
 
     if (testCode === TEST_CODE) {
       const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");

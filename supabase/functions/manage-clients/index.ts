@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { clientMailShell, loadEmailSupplierFooter, sendClientEmail } from "../_shared/clientNotice.ts";
 import { isFunctionAdmin } from "../_shared/operatingStatus.ts";
 
 const corsHeaders = {
@@ -87,6 +88,27 @@ Deno.serve(async (req) => {
         .select("id, company_name, address");
       if (profileError) return json({ ok: false, code: "SERVER" }, 500);
 
+      const moderationById = new Map<string, {
+        moderation_status?: string | null;
+        moderation_until?: string | null;
+        moderation_scope?: string | null;
+        moderation_reason?: string | null;
+      }>();
+      const moderationRows = await admin
+        .from("client_profiles")
+        .select("id, moderation_status, moderation_until, moderation_scope, moderation_reason");
+      if (!moderationRows.error) {
+        for (const row of moderationRows.data ?? []) {
+          const id = String((row as { id?: string }).id ?? "");
+          if (id) moderationById.set(id, row as {
+            moderation_status?: string | null;
+            moderation_until?: string | null;
+            moderation_scope?: string | null;
+            moderation_reason?: string | null;
+          });
+        }
+      }
+
       const balances = new Map(
         (accounts ?? []).map((account) => [account.user_id as string, Number(account.balance)]),
       );
@@ -105,7 +127,11 @@ Deno.serve(async (req) => {
           const company = realLabel(row.company_name) || realLabel(meta.company || meta.company_name || meta.firma);
           const closedAt = String(user?.app_metadata?.account_closed_at ?? "").trim();
           const bannedUntil = Date.parse(String(user?.banned_until ?? ""));
-          const closed = Boolean(closedAt) || (Number.isFinite(bannedUntil) && bannedUntil > Date.now());
+          const moderation = moderationById.get(id);
+          const moderationStatus = String(moderation?.moderation_status ?? "").trim();
+          const closed = Boolean(closedAt)
+            || (Number.isFinite(bannedUntil) && bannedUntil > Date.now())
+            || moderationStatus === "closed";
           return {
             id,
             email: String(user?.email ?? packed.email ?? "").trim(),
@@ -114,6 +140,10 @@ Deno.serve(async (req) => {
             balance: balances.get(id) ?? 0,
             createdAt: user?.created_at ?? null,
             closed,
+            moderationStatus: moderationStatus === "limited" || moderationStatus === "closed" ? moderationStatus : "active",
+            moderationUntil: moderation?.moderation_until ?? null,
+            moderationScope: moderation?.moderation_scope ?? null,
+            moderationReason: String(moderation?.moderation_reason ?? ""),
           };
         })
         .filter((client) => /^[0-9a-f-]{36}$/i.test(client.id))
@@ -222,6 +252,87 @@ Deno.serve(async (req) => {
         balance: data?.balance === null || data?.balance === undefined ? null : Number(data.balance),
         userId: data?.user_id ?? null,
       });
+    }
+
+    if (body.action === "set-moderation") {
+      const userId = String(body.userId ?? "");
+      if (!/^[0-9a-f-]{36}$/i.test(userId)) return json({ ok: false, code: "INVALID" });
+      const status = body.status === "limited" || body.status === "closed" ? body.status : body.status === "active" ? "active" : "";
+      if (!status) return json({ ok: false, code: "INVALID" });
+      const scope = body.scope === "orders_credits" ? "orders_credits" : body.scope === "orders" ? "orders" : "";
+      const untilRaw = String(body.until ?? "").trim();
+      const untilMs = Date.parse(untilRaw);
+      if (status === "limited") {
+        if (!scope || !Number.isFinite(untilMs) || untilMs <= Date.now()) {
+          return json({ ok: false, code: "INVALID" });
+        }
+      }
+      const reason = String(body.reason ?? "").replace(/\s+/g, " ").trim().slice(0, 500);
+      const patch = {
+        moderation_status: status,
+        moderation_until: status === "limited" ? new Date(untilMs).toISOString() : null,
+        moderation_scope: status === "limited" ? scope : null,
+        moderation_reason: reason,
+      };
+      const saved = await admin.from("client_profiles").update(patch).eq("id", userId).select("id");
+      if (saved.error || (saved.data?.length ?? 0) === 0) {
+        console.error("[manage-clients] moderation", saved.error?.message ?? "no row");
+        return json({ ok: false, code: saved.error ? "SERVER" : "NOT_FOUND" }, saved.error ? 500 : 200);
+      }
+
+      const target = await admin.auth.admin.getUserById(userId);
+      const account = target.data.user;
+      if (!account) return json({ ok: false, code: "NOT_FOUND" });
+      const previousClosed = String(account.app_metadata?.account_closed_at ?? "").trim();
+      const authUpdate = await admin.auth.admin.updateUserById(userId, {
+        ban_duration: status === "closed" ? "876000h" : "none",
+        app_metadata: {
+          account_closed_at: status === "closed" ? (previousClosed || new Date().toISOString()) : null,
+        },
+      });
+      if (authUpdate.error) {
+        console.error("[manage-clients] moderation auth", authUpdate.error.message);
+        return json({ ok: false, code: "SERVER" }, 500);
+      }
+
+      let emailed = false;
+      if (body.notify === true) {
+        const recipient = String(account.email ?? "").trim();
+        const untilLabel = status === "limited"
+          ? new Intl.DateTimeFormat("sk-SK", {
+            timeZone: "Europe/Bratislava",
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+          }).format(new Date(untilMs))
+          : "";
+        const range = scope === "orders_credits" ? "objednávky a kredity" : "objednávky";
+        let message = "Váš účet REMAPPRO je aktívny. Objednávky aj kredity môžete používať bez obmedzenia.";
+        if (status === "closed") {
+          message = "Váš účet REMAPPRO bol zrušený. Prihlásenie, nové objednávky a používanie kreditov nie sú dostupné.";
+        } else if (status === "limited") {
+          message = `Váš účet REMAPPRO má do ${untilLabel} obmedzené ${range}.`;
+        }
+        const safeReason = reason
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+        const reasonHtml = safeReason ? `<p style="margin:16px 0 0;"><strong>Dôvod:</strong> ${safeReason}</p>` : "";
+        const footer = await loadEmailSupplierFooter(admin);
+        emailed = await sendClientEmail({
+          to: recipient,
+          subject: "Stav účtu REMAPPRO",
+          html: clientMailShell(
+            "Stav účtu REMAPPRO",
+            `<p style="margin:0;">${message}</p>${reasonHtml}`,
+            "SK",
+            footer,
+          ),
+        });
+      }
+      return json({ ok: true, emailed });
     }
 
     return json({ ok: false, code: "INVALID_AMOUNT" });

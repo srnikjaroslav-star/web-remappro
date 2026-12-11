@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { accountHold } from "../_shared/accountHold.ts";
 import { sendCreditOrderEmail } from "../_shared/creditFulfillment.ts";
 import { isFunctionAdmin, operatingOpen } from "../_shared/operatingStatus.ts";
 import { clientPortalLanguage } from "../_shared/statusEmail.ts";
@@ -112,6 +113,8 @@ Deno.serve(async (req) => {
     }
 
     const admin = createClient(supabaseUrl, serviceKey);
+    const hold = await accountHold(admin, user);
+    if (hold.orders || hold.credits) return json({ ok: false, code: "ACCOUNT_RESTRICTED" });
     const { data, error } = await admin.rpc("pay_with_credits", {
       p_user_id: user.id,
       p_amount: amount,

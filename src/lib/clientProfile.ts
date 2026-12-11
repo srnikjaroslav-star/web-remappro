@@ -188,7 +188,12 @@ type CreditLedgerResult = {
     company?: string;
     balance?: number;
     closed?: boolean;
+    moderationStatus?: string;
+    moderationUntil?: string | null;
+    moderationScope?: string | null;
+    moderationReason?: string;
   }>;
+  emailed?: boolean;
 };
 
 const creditWrites = new Map<string, Promise<unknown>>();
@@ -226,6 +231,10 @@ export type CreditClientAccount = {
   company: string;
   balance: number;
   closed: boolean;
+  moderationStatus: 'active' | 'limited' | 'closed';
+  moderationUntil: string | null;
+  moderationScope: 'orders' | 'orders_credits' | null;
+  moderationReason: string;
 };
 
 export const loadCreditClients = async () => {
@@ -235,13 +244,19 @@ export const loadCreditClients = async () => {
     const id = text(client.id);
     if (!USER_ID.test(id)) return [];
     const balance = Number(client.balance);
+    const status = text(client.moderationStatus);
+    const scope = text(client.moderationScope);
     return [{
       id,
       email: text(client.email),
       name: text(client.name),
       company: text(client.company),
       balance: Number.isFinite(balance) ? balance : 0,
-      closed: client.closed === true,
+      closed: client.closed === true || status === 'closed',
+      moderationStatus: status === 'limited' || status === 'closed' ? status : 'active',
+      moderationUntil: text(client.moderationUntil) || null,
+      moderationScope: scope === 'orders' || scope === 'orders_credits' ? scope : null,
+      moderationReason: text(client.moderationReason),
     }];
   });
   return { ok: true as const, clients };
@@ -254,6 +269,29 @@ export const readCreditBalance = async (userId: string) => {
   if (row.error || !row.data) return 0;
   const balance = Number(row.data.balance);
   return Number.isFinite(balance) ? balance : 0;
+};
+
+export const saveClientModeration = async (input: {
+  userId: string;
+  status: 'active' | 'limited' | 'closed';
+  until: string | null;
+  scope: 'orders' | 'orders_credits' | null;
+  reason: string;
+  notify: boolean;
+}) => {
+  const id = input.userId.trim();
+  if (!USER_ID.test(id)) return { ok: false as const, code: 'INVALID' as const, emailed: false };
+  const result = await invokeCreditLedger({
+    action: 'set-moderation',
+    userId: id,
+    status: input.status,
+    until: input.until,
+    scope: input.scope,
+    reason: input.reason,
+    notify: input.notify,
+  });
+  if (!result.ok) return { ok: false as const, code: result.code, emailed: false };
+  return { ok: true as const, emailed: result.data.emailed === true };
 };
 
 export const adjustClientCredits = async (
