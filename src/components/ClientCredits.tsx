@@ -526,7 +526,7 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
                   <td className={`${bodyCell} text-center${picked}`} data-label="Návštevy" title={visits}>
                     <span className="text-base font-bold leading-none tabular-nums text-white">{visits}</span>
                   </td>
-                  <td className={`${bodyCell} !px-1 text-center text-sm${picked}`} data-label="Aktivita" style={{ width: activityColumn, minWidth: activityColumn, maxWidth: activityColumn }} title={lastVisit}>
+                  <td className={`${bodyCell} !px-1 text-center text-sm${picked}`} data-label="Aktivita" style={{ width: activityColumn, minWidth: activityColumn, maxWidth: activityColumn }} title={lastVisit === '—' ? 'Zatiaľ bez aktivity' : lastVisit}>
                     <span className="text-sm font-medium leading-none tabular-nums text-white">{lastVisit}</span>
                   </td>
                   <td className={`${bodyCell} !px-1 !py-0 text-center${picked}`} data-label="Stav" title={statusTitle}>
