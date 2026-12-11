@@ -99,7 +99,9 @@ export const downloadStripeSettlementPdf = async (input: {
   const font = await useRoboto(doc);
   const loaded = input.settlement !== null;
   const settlement = input.settlement;
-  const difference = loaded ? Math.round((input.documentGross - settlement.net) * 100) / 100 : null;
+  const grossGap = loaded
+    ? Math.round((settlement.gross - input.documentGross) * 100) / 100
+    : null;
   doc.setFont(font, 'bold');
   doc.setFontSize(16);
   doc.setTextColor(8, 20, 32);
@@ -113,21 +115,24 @@ export const downloadStripeSettlementPdf = async (input: {
     `Počet vystavených dokladov: ${input.documents.length}`,
     `Hrubé vystavené doklady za dobitie kreditov: ${money(input.documentGross)}`,
     `Stripe hrubé platby vo výplatách: ${stripeValue(settlement?.gross ?? null)}`,
+    ...(grossGap ? [`Rozdiel hrubých platieb a dokladov: ${money(grossGap)}`] : []),
     `Poplatky Stripe: ${stripeValue(settlement?.fee ?? null)}`,
     `Čistá výplata na účet: ${stripeValue(settlement?.net ?? null)}`,
-    `Rozdiel dokladov a výplaty: ${difference === null ? '—' : money(difference)}`,
   ];
   lines.forEach((line, index) => {
     doc.text(line, 14, 36 + index * 6);
   });
-  const note = loaded
-    ? 'Rozdiel medzi hrubými dokladmi a sumou na účte tvoria poplatky Stripe a prípadný posun výplaty mimo obdobia.'
-    : 'Live výplaty a poplatky Stripe zatiaľ neboli načítané zo servera. Prehľad obsahuje vystavené doklady za zvolené obdobie.';
+  const note = !loaded
+    ? 'Live výplaty a poplatky Stripe zatiaľ neboli načítané zo servera. Prehľad obsahuje vystavené doklady za zvolené obdobie.'
+    : grossGap
+      ? 'Rozdiel hrubých platieb a dokladov je položka vo výplate Stripe bez priradeného dokladu. Čistá výplata na účet je hrubé platby mínus poplatky.'
+      : 'Čistá výplata na účet je hrubé platby Stripe mínus poplatky Stripe.';
   doc.setFontSize(9);
   doc.setTextColor(71, 85, 105);
+  const noteY = 36 + lines.length * 6 + 2;
   const noteLines = doc.splitTextToSize(note, 182) as string[];
-  doc.text(noteLines, 14, 74);
-  const tableStart = 78 + noteLines.length * 4;
+  doc.text(noteLines, 14, noteY);
+  const tableStart = noteY + noteLines.length * 4 + 4;
   const tableFont = font === 'Roboto' ? 'Roboto' : 'helvetica';
   autoTable(doc, {
     startY: tableStart,
