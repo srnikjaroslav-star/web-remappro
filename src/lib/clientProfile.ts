@@ -235,6 +235,7 @@ export type CreditClientAccount = {
   moderationUntil: string | null;
   moderationScope: 'orders' | 'orders_credits' | null;
   moderationReason: string;
+  language: 'SK' | 'EN';
 };
 
 export const loadCreditClients = async () => {
@@ -257,6 +258,7 @@ export const loadCreditClients = async () => {
       moderationUntil: text(client.moderationUntil) || null,
       moderationScope: scope === 'orders' || scope === 'orders_credits' ? scope : null,
       moderationReason: text(client.moderationReason),
+      language: String(client.language ?? '').trim().toUpperCase() === 'EN' ? 'EN' : 'SK',
     }];
   });
   return { ok: true as const, clients };

@@ -8,6 +8,7 @@ import { fetchSystemStatusFromDB } from '@/components/SystemStatus';
 import { adjustClientCredits, loadClientBilling, loadCreditClients, loadPortalActivityByClient, portalActivityFromAddress, readPortalActivity, readCreditBalance, type PortalActivity } from '@/lib/clientProfile';
 import { clientRecordName, companyFromMetadata, joinProfileName } from '@/lib/profileName';
 import { accountClosedStamp } from '@/lib/accountAccess';
+import { profileLanguage } from '@/lib/clientLanguage';
 import { holdFromModeration, type ModerationMode, type ModerationScope } from '@/lib/accountModeration';
 import { supabase } from '@/lib/supabase';
 
@@ -22,6 +23,7 @@ type ClientAccount = {
   moderationUntil: string | null;
   moderationScope: ModerationScope | null;
   moderationReason: string;
+  language: 'SK' | 'EN';
 };
 
 const formatClientBalanceKr = (value: number) => {
@@ -95,6 +97,7 @@ const loadSignedInClient = async (): Promise<ClientAccount | null> => {
       moderationUntil: null,
       moderationScope: null,
       moderationReason: '',
+      language: profileLanguage(meta.language) ?? 'SK',
     };
   } catch {
     return null;

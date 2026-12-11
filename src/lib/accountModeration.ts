@@ -21,10 +21,18 @@ export const holdFromModeration = (row: {
   return { orders: false, credits: false };
 };
 
-export const formatModerationUntil = (value: string | null | undefined) => {
+export type ModerationMailLanguage = 'SK' | 'EN';
+
+export const moderationMailLanguage = (value: unknown): ModerationMailLanguage => {
+  const raw = String(value ?? '').trim().toUpperCase();
+  if (raw === 'EN' || raw.startsWith('EN')) return 'EN';
+  return 'SK';
+};
+
+export const formatModerationUntil = (value: string | null | undefined, language: ModerationMailLanguage = 'SK') => {
   const date = new Date(String(value ?? ''));
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleString('sk-SK', {
+  return date.toLocaleString(language === 'EN' ? 'en-GB' : 'sk-SK', {
     timeZone: 'Europe/Bratislava',
     day: '2-digit',
     month: '2-digit',
@@ -52,15 +60,31 @@ export const moderationMail = (input: {
   until: string | null;
   scope: ModerationScope | null;
   reason: string;
+  language?: unknown;
 }) => {
+  const language = moderationMailLanguage(input.language);
   const reason = input.reason.trim();
+  const until = formatModerationUntil(input.until, language);
+  const ordersAndCredits = input.scope === 'orders_credits';
+  let subject = 'Stav účtu REMAPPRO';
   let body = 'Váš účet REMAPPRO je aktívny. Objednávky aj kredity môžete používať bez obmedzenia.';
-  if (input.mode === 'closed') {
+  let reasonLabel = 'Dôvod';
+  if (language === 'EN') {
+    subject = 'REMAPPRO account status';
+    reasonLabel = 'Reason';
+    body = 'Your REMAPPRO account is active. You can place orders and use credits without restriction.';
+    if (input.mode === 'closed') {
+      body = 'Your REMAPPRO account has been closed. Sign-in, new orders and the use of credits are no longer available.';
+    } else if (input.mode === 'limited') {
+      const limit = ordersAndCredits ? 'Limited orders and credits.' : 'Limited orders.';
+      body = `Your REMAPPRO account is limited until ${until}. ${limit}`;
+    }
+  } else if (input.mode === 'closed') {
     body = 'Váš účet REMAPPRO bol zrušený. Prihlásenie, nové objednávky a používanie kreditov nie sú dostupné.';
   } else if (input.mode === 'limited') {
-    const range = input.scope === 'orders_credits' ? 'objednávky a kredity' : 'objednávky';
-    body = `Váš účet REMAPPRO má do ${formatModerationUntil(input.until)} obmedzené ${range}.`;
+    const limit = ordersAndCredits ? 'Obmedzené objednávky a kredity.' : 'Obmedzené objednávky.';
+    body = `Váš účet REMAPPRO má do ${until}. ${limit}`;
   }
-  if (reason) body += `\n\nDôvod: ${reason}`;
-  return { subject: 'Stav účtu REMAPPRO', body };
+  if (reason) body += `\n\n${reasonLabel}: ${reason}`;
+  return { subject, body };
 };

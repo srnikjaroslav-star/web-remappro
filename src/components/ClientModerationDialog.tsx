@@ -22,6 +22,7 @@ type ModerationClient = {
   moderationUntil: string | null;
   moderationScope: ModerationScope | null;
   moderationReason: string;
+  language?: 'SK' | 'EN';
 };
 
 type ClientModerationDialogProps = {
@@ -145,6 +146,7 @@ const ClientModerationDialog = ({ client, onClose, onSaved }: ClientModerationDi
     until: untilIso,
     scope,
     reason,
+    language: client.language,
   });
   const scopeLabel = scope === 'orders_credits' ? 'Objednávky a kredity' : 'Objednávky';
   const label = clientRecordName(client);

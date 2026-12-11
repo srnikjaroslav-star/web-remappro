@@ -32,6 +32,44 @@ const mainAdminLocked = (
   return Boolean(configured) && email === configured;
 };
 
+const mailLanguage = (value: unknown): "SK" | "EN" | null => {
+  const raw = String(value ?? "").trim().toUpperCase();
+  if (!raw) return null;
+  if (raw === "EN" || raw.startsWith("EN")) return "EN";
+  if (raw === "SK" || raw.startsWith("SK")) return "SK";
+  return null;
+};
+
+const accountMailLanguage = (metadata: unknown, profileLanguage: unknown): "SK" | "EN" =>
+  mailLanguage((metadata as { language?: unknown } | null)?.language) || mailLanguage(profileLanguage) || "SK";
+
+const moderationNotice = (input: {
+  language: "SK" | "EN";
+  status: "active" | "limited" | "closed";
+  untilLabel: string;
+  scope: string;
+}) => {
+  const ordersAndCredits = input.scope === "orders_credits";
+  if (input.language === "EN") {
+    let message = "Your REMAPPRO account is active. You can place orders and use credits without restriction.";
+    if (input.status === "closed") {
+      message = "Your REMAPPRO account has been closed. Sign-in, new orders and the use of credits are no longer available.";
+    } else if (input.status === "limited") {
+      const limit = ordersAndCredits ? "Limited orders and credits." : "Limited orders.";
+      message = `Your REMAPPRO account is limited until ${input.untilLabel}. ${limit}`;
+    }
+    return { subject: "REMAPPRO account status", message, reasonLabel: "Reason" };
+  }
+  let message = "Váš účet REMAPPRO je aktívny. Objednávky aj kredity môžete používať bez obmedzenia.";
+  if (input.status === "closed") {
+    message = "Váš účet REMAPPRO bol zrušený. Prihlásenie, nové objednávky a používanie kreditov nie sú dostupné.";
+  } else if (input.status === "limited") {
+    const limit = ordersAndCredits ? "Obmedzené objednávky a kredity." : "Obmedzené objednávky.";
+    message = `Váš účet REMAPPRO má do ${input.untilLabel}. ${limit}`;
+  }
+  return { subject: "Stav účtu REMAPPRO", message, reasonLabel: "Dôvod" };
+};
+
 const orderIdOf = (value: unknown) => {
   const orderId = String(value ?? "").trim();
   return /^[0-9a-f-]{36}$/i.test(orderId) ? orderId : null;
@@ -96,7 +134,7 @@ Deno.serve(async (req) => {
 
       const { data: profiles, error: profileError } = await admin
         .from("client_profiles")
-        .select("id, company_name, address");
+        .select("id, company_name, address, language");
       if (profileError) return json({ ok: false, code: "SERVER" }, 500);
 
       const moderationById = new Map<string, {
@@ -127,7 +165,7 @@ Deno.serve(async (req) => {
 
       const clients = (profiles ?? [])
         .map((profile) => {
-          const row = profile as { id?: string; company_name?: string; address?: string };
+          const row = profile as { id?: string; company_name?: string; address?: string; language?: string | null };
           const id = String(row.id ?? "");
           const user = usersById.get(id);
           const meta = user?.user_metadata ?? {};
@@ -155,6 +193,7 @@ Deno.serve(async (req) => {
             moderationUntil: moderation?.moderation_until ?? null,
             moderationScope: moderation?.moderation_scope ?? null,
             moderationReason: String(moderation?.moderation_reason ?? ""),
+            language: accountMailLanguage(meta, row.language),
           };
         })
         .filter((client) => /^[0-9a-f-]{36}$/i.test(client.id))
@@ -316,8 +355,10 @@ Deno.serve(async (req) => {
       let emailed = false;
       if (body.notify === true) {
         const recipient = String(account.email ?? "").trim();
+        const storedLanguage = await admin.from("client_profiles").select("language").eq("id", userId).maybeSingle();
+        const language = accountMailLanguage(account.user_metadata, storedLanguage.data?.language);
         const untilLabel = status === "limited"
-          ? new Intl.DateTimeFormat("sk-SK", {
+          ? new Intl.DateTimeFormat(language === "EN" ? "en-GB" : "sk-SK", {
             timeZone: "Europe/Bratislava",
             day: "2-digit",
             month: "2-digit",
@@ -326,26 +367,20 @@ Deno.serve(async (req) => {
             minute: "2-digit",
           }).format(new Date(untilMs))
           : "";
-        const range = scope === "orders_credits" ? "objednávky a kredity" : "objednávky";
-        let message = "Váš účet REMAPPRO je aktívny. Objednávky aj kredity môžete používať bez obmedzenia.";
-        if (status === "closed") {
-          message = "Váš účet REMAPPRO bol zrušený. Prihlásenie, nové objednávky a používanie kreditov nie sú dostupné.";
-        } else if (status === "limited") {
-          message = `Váš účet REMAPPRO má do ${untilLabel} obmedzené ${range}.`;
-        }
+        const notice = moderationNotice({ language, status, untilLabel, scope });
         const safeReason = reason
           .replace(/&/g, "&amp;")
           .replace(/</g, "&lt;")
           .replace(/>/g, "&gt;");
-        const reasonHtml = safeReason ? `<p style="margin:16px 0 0;"><strong>Dôvod:</strong> ${safeReason}</p>` : "";
+        const reasonHtml = safeReason ? `<p style="margin:16px 0 0;"><strong>${notice.reasonLabel}:</strong> ${safeReason}</p>` : "";
         const footer = await loadEmailSupplierFooter(admin);
         emailed = await sendClientEmail({
           to: recipient,
-          subject: "Stav účtu REMAPPRO",
+          subject: notice.subject,
           html: clientMailShell(
-            "Stav účtu REMAPPRO",
-            `<p style="margin:0;">${message}</p>${reasonHtml}`,
-            "SK",
+            notice.subject,
+            `<p style="margin:0;">${notice.message}</p>${reasonHtml}`,
+            language,
             footer,
           ),
         });
