@@ -482,7 +482,7 @@ const OpeningHours = () => {
 
       <div className={`h-fit w-full shrink-0 ${panelClass}`}>
         <div className={`flex flex-wrap items-center justify-end gap-2 border-b-2 ${neonRule} bg-[#0a192f] px-4 py-2.5`}>
-          <h2 className="mr-auto whitespace-nowrap text-2xl font-bold uppercase leading-none tracking-[0.16em] text-primary">Otváracie hodiny</h2>
+          <h2 className="mr-auto whitespace-nowrap text-2xl font-bold uppercase leading-none tracking-[0.16em] text-primary">Otváracie hodiny a času</h2>
           <button type="button" aria-pressed={matchesPreset(false)} disabled={!ready} onClick={() => publish(weekday(true), 0)} className={`${weekdayPresetClass(matchesPreset(false))} disabled:opacity-60`}>
             Po–Pi 08:00–20:00
           </button>

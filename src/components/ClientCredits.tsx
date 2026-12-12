@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Globe, Search } from 'lucide-react';
+import { Globe, Search, Settings } from 'lucide-react';
 import { toast } from 'sonner';
 import ClientModerationDialog from '@/components/ClientModerationDialog';
 import ConnectionDot from '@/components/ConnectionDot';
@@ -474,12 +474,14 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
               >
                 <Globe className="mx-auto h-4 w-4" aria-hidden="true" />
               </th>
-              <th className={`${headChrome} border-r border-slate-500 text-center`} title="Zostatok">Zostatok</th>
+              <th className={`${headChrome} border-r border-slate-500 text-center`} title="Kredity">Kredity</th>
               <th className={`${headChrome} border-r border-slate-500 text-center`} title="Návštevy">Návštevy</th>
               <th className={`${headChrome} !px-1 !text-center border-r border-slate-500`} style={{ width: activityColumn, minWidth: activityColumn, maxWidth: activityColumn }} title="Aktivita">Aktivita</th>
               <th className={`${headChrome} !px-1 border-r border-slate-500 text-center`} title="Stav">Stav</th>
-              <th className={`${headChrome} !px-1 border-r border-slate-500 text-center`} title="Správa">Správa</th>
-              <th className={`${headChrome} !px-1 text-center`} title="Kredity">Kredity</th>
+              <th className={`${headChrome} !px-1 border-r border-slate-500 text-center`} title="Správa" aria-label="Správa">
+                <Settings className="mx-auto h-4 w-4" aria-hidden="true" />
+              </th>
+              <th className={`${headChrome} !px-1 text-center`} title="Úprava">Úprava</th>
             </tr>
           </thead>
           <tbody>
@@ -517,7 +519,7 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
               const portalLanguage = client.language === 'EN' ? 'EN' : 'SK';
               const lastVisit = formatActivity(activity[client.id]?.lastVisit ?? null);
               const balanceLabel = formatClientBalanceKr(client.balance);
-              const actionButton = 'inline-flex h-8 w-[3.15rem] shrink-0 items-center justify-center whitespace-nowrap rounded-md border px-1 text-sm font-bold uppercase tracking-wide transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60';
+              const actionButton = 'inline-flex h-8 w-[3.15rem] shrink-0 items-center justify-center whitespace-nowrap rounded-md border px-1 text-sm font-bold uppercase tracking-wide transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60 md:w-auto md:min-w-0 md:flex-1';
               return (
                 <tr key={client.id} className="cursor-pointer" onClick={() => setSelectedId(client.id)}>
                   <td className={`${bodyCell}${picked}`} data-label="Meno" title={label || '—'}>
@@ -544,7 +546,7 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
                       {portalLanguage}
                     </span>
                   </td>
-                  <td className={`${bodyCell} text-center${picked}`} data-label="Zostatok" title={balanceLabel}>
+                  <td className={`${bodyCell} text-center${picked}`} data-label="Kredity" title={balanceLabel}>
                     <span className="inline-block w-full text-center text-base font-bold leading-none tabular-nums text-primary">{balanceLabel}</span>
                   </td>
                   <td className={`${bodyCell} text-center${picked}`} data-label="Návštevy" title={visits}>
@@ -562,13 +564,13 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
                       aria-label="Správa účtu"
                       title="Správa účtu"
                       onClick={() => setModerationId(client.id)}
-                      className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-primary/70 bg-primary/10 text-sm leading-none text-primary shadow-[0_0_10px_rgba(0,242,255,0.28)] transition-shadow hover:shadow-[0_0_14px_rgba(0,242,255,0.5)]"
+                      className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-primary/70 bg-primary/10 text-sm leading-none text-primary shadow-[0_0_10px_rgba(0,242,255,0.28)] transition-shadow hover:shadow-[0_0_14px_rgba(0,242,255,0.5)] md:w-full"
                     >
                       ⚙
                     </button>
                   </td>
-                  <td className={`${bodyCell} !border-r-0 !p-0${picked}`} data-label="Kredity" onClick={(event) => event.stopPropagation()}>
-                    <div className="flex h-8 w-full items-center justify-center gap-1 px-0.5">
+                  <td className={`${bodyCell} !border-r-0 !p-0${picked}`} data-label="Úprava" onClick={(event) => event.stopPropagation()}>
+                    <div className="flex h-8 w-full items-center justify-center gap-0.5 px-0.5">
                       <button
                         type="button"
                         disabled={busy}

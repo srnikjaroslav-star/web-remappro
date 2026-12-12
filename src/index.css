@@ -2981,11 +2981,11 @@
     white-space: normal;
   }
 
-  .admin-portal .admin-clients-scroll td[data-label="Zostatok"] > span {
+  .admin-portal .admin-clients-scroll td[data-label="Kredity"] > span {
     text-align: right;
   }
 
-  .admin-portal .admin-clients-scroll td[data-label="Kredity"] > div {
+  .admin-portal .admin-clients-scroll td[data-label="Úprava"] > div {
     display: flex;
     width: auto;
     max-width: none;
