@@ -7,7 +7,6 @@ import {
   fetchSystemSettings,
   normalizeSchedule,
   saveSystemSettings,
-  setSystemStatusInDB,
   settingsMatch,
   type DayKey,
   type OpeningSchedule,
@@ -67,17 +66,22 @@ const TimeField = ({
   disabled,
   label,
   onChange,
+  onSession,
 }: {
   value: string;
   disabled: boolean;
   label: string;
   onChange: (value: string) => void;
+  onSession?: (active: boolean) => void;
 }) => {
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState({ top: 0, left: 0 });
   const rootRef = useRef<HTMLDivElement>(null);
   const hourRef = useRef<HTMLButtonElement>(null);
   const minuteRef = useRef<HTMLButtonElement>(null);
+  const onSessionRef = useRef(onSession);
+  const wasOpen = useRef(false);
+  onSessionRef.current = onSession;
   const [rawHour = '08', rawMinute = '00'] = value.split(':');
   const hour = rawHour.padStart(2, '0');
   const minute = rawMinute.padStart(2, '0');
@@ -124,6 +128,17 @@ const TimeField = ({
       window.removeEventListener('wheel', onWheel, { capture: true });
       window.removeEventListener('resize', closeMenu);
     };
+  }, [open]);
+
+  useEffect(() => {
+    if (open) {
+      wasOpen.current = true;
+      onSessionRef.current?.(true);
+      return;
+    }
+    if (!wasOpen.current) return;
+    wasOpen.current = false;
+    onSessionRef.current?.(false);
   }, [open]);
 
   const toggle = () => {
@@ -220,58 +235,206 @@ const weekday = (open: boolean, from = '08:00', to = '20:00'): OpeningSchedule =
   return schedule;
 };
 
+const HOURS_SAVED = 'Otváracie hodiny sú uložené.';
+const HOURS_FAILED = 'Otváracie hodiny sa nepodarilo uložiť.';
+const TIME_SAVE_DELAY = 500;
+const SAVE_TOAST = 'opening-hours';
+
+type PendingSave = {
+  settings: SystemSettings;
+  message: string;
+  failure: string;
+};
+
 let hoursCache: SystemSettings | null = null;
+
+const sameSchedule = (left: OpeningSchedule, right: OpeningSchedule) => DAY_KEYS.every((key) => {
+  const day = left[key];
+  const other = right[key];
+  return day.open === other.open && day.from === other.from && day.to === other.to;
+});
+
+const invalidDay = (schedule: OpeningSchedule) => DAY_KEYS.find((key) => (
+  schedule[key].open && schedule[key].from === schedule[key].to
+));
+
+const modeMessage = (mode: SystemStatusMode) => (
+  mode === 'auto'
+    ? 'Prevádzka sa riadi otváracími hodinami.'
+    : mode === 'online'
+      ? 'Portál je vynútene Online.'
+      : 'Portál je vynútene Offline.'
+);
 
 const OpeningHours = () => {
   const [live, setLive] = useState<SystemSettings>(hoursCache ?? { mode: 'auto', schedule: defaultSchedule() });
   const [draft, setDraft] = useState<OpeningSchedule>(hoursCache?.schedule ?? defaultSchedule());
-  const [loading, setLoading] = useState(!hoursCache);
-  const [saving, setSaving] = useState(false);
-  const [modeBusy, setModeBusy] = useState(false);
+  const [ready, setReady] = useState(Boolean(hoursCache));
   const [selectedDay, setSelectedDay] = useState<DayKey | null>(null);
+  const liveRef = useRef(live);
+  const draftRef = useRef(draft);
+  const savedRef = useRef<SystemSettings>(hoursCache ?? { mode: 'auto', schedule: defaultSchedule() });
+  const pendingRef = useRef<PendingSave | null>(null);
+  const timerRef = useRef<number | null>(null);
+  const inflightRef = useRef(false);
+  const editingRef = useRef(0);
+  const mountedRef = useRef(true);
+  const flushRef = useRef<() => Promise<void>>(async () => {});
+  liveRef.current = live;
+  draftRef.current = draft;
+
+  const remember = (settings: SystemSettings) => {
+    const next = { mode: settings.mode, schedule: normalizeSchedule(settings.schedule) };
+    savedRef.current = next;
+    hoursCache = next;
+    liveRef.current = { ...liveRef.current, mode: next.mode };
+    if (!mountedRef.current) return;
+    setLive((current) => (settingsMatch(current, { ...current, mode: next.mode }) ? current : { ...current, mode: next.mode }));
+  };
+
+  const revert = () => {
+    const saved = savedRef.current;
+    draftRef.current = saved.schedule;
+    liveRef.current = saved;
+    if (!mountedRef.current) return;
+    setDraft(saved.schedule);
+    setLive(saved);
+  };
+
+  const flush = async () => {
+    if (inflightRef.current) return;
+    if (timerRef.current) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    inflightRef.current = true;
+    try {
+      while (pendingRef.current) {
+        const job = pendingRef.current;
+        pendingRef.current = null;
+        const latest = { mode: liveRef.current.mode, schedule: job.settings.schedule };
+        if (settingsMatch(savedRef.current, latest)) continue;
+        const invalid = invalidDay(latest.schedule);
+        if (invalid) {
+          if (editingRef.current > 0 && !pendingRef.current) {
+            pendingRef.current = job;
+            return;
+          }
+          if (!pendingRef.current) {
+            toast.error(`Pri dni ${DAY_LABELS[invalid]} nemôže byť čas otvorenia a zatvorenia rovnaký.`, { id: SAVE_TOAST });
+            const savedSchedule = savedRef.current.schedule;
+            draftRef.current = savedSchedule;
+            if (mountedRef.current) setDraft(savedSchedule);
+            if (latest.mode !== savedRef.current.mode) {
+              pendingRef.current = {
+                settings: { mode: latest.mode, schedule: normalizeSchedule(savedSchedule) },
+                message: modeMessage(latest.mode),
+                failure: 'Stav prevádzky sa nepodarilo zmeniť.',
+              };
+            }
+          }
+          continue;
+        }
+        const ok = await saveSystemSettings(latest);
+        if (!ok) {
+          toast.error(latest.mode !== savedRef.current.mode ? 'Stav prevádzky sa nepodarilo zmeniť.' : job.failure, { id: SAVE_TOAST });
+          if (!pendingRef.current) revert();
+          continue;
+        }
+        const notice = latest.mode !== savedRef.current.mode ? modeMessage(latest.mode) : job.message;
+        remember(latest);
+        toast.success(notice, { id: SAVE_TOAST });
+      }
+    } finally {
+      inflightRef.current = false;
+      if (pendingRef.current && editingRef.current === 0) void flushRef.current();
+    }
+  };
+  flushRef.current = flush;
+
+  const arm = (mode: SystemStatusMode, schedule: OpeningSchedule, message: string, failure: string, delay: number) => {
+    pendingRef.current = {
+      settings: { mode, schedule: normalizeSchedule(schedule) },
+      message,
+      failure,
+    };
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => { void flushRef.current(); }, delay);
+  };
+
+  const publish = (schedule: OpeningSchedule, delay: number) => {
+    if (!ready) return;
+    draftRef.current = schedule;
+    setDraft(schedule);
+    arm(liveRef.current.mode, schedule, HOURS_SAVED, HOURS_FAILED, delay);
+  };
 
   useEffect(() => {
+    mountedRef.current = true;
     let active = true;
     fetchSystemSettings().then((settings) => {
       if (!active) return;
       if (settings) {
-        hoursCache = settings;
-        setLive(settings);
-        setDraft(settings.schedule);
+        const next = { mode: settings.mode, schedule: normalizeSchedule(settings.schedule) };
+        if (!pendingRef.current) {
+          savedRef.current = next;
+          hoursCache = next;
+          liveRef.current = next;
+          draftRef.current = next.schedule;
+          setLive(next);
+          setDraft(next.schedule);
+        }
+        setReady(true);
+      } else if (!hoursCache) {
+        toast.error('Aktuálny stav sa nepodarilo načítať.', { id: SAVE_TOAST });
       }
-      setLoading(false);
     });
     const handleChange = (event: Event) => {
       const detail = (event as CustomEvent<SystemSettings>).detail;
       if (!detail?.mode || !detail.schedule) return;
       const next = { mode: detail.mode, schedule: normalizeSchedule(detail.schedule) };
-      setLive((current) => (settingsMatch(current, next) ? current : next));
+      liveRef.current = { ...liveRef.current, mode: next.mode };
+      if (!pendingRef.current && sameSchedule(savedRef.current.schedule, next.schedule)) {
+        savedRef.current = { ...savedRef.current, mode: next.mode };
+        hoursCache = savedRef.current;
+      }
+      setLive((current) => (current.mode === next.mode ? current : { ...current, mode: next.mode }));
     };
     window.addEventListener('systemStatusChange', handleChange);
     return () => {
       active = false;
+      mountedRef.current = false;
+      editingRef.current = 0;
+      if (timerRef.current) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
       window.removeEventListener('systemStatusChange', handleChange);
+      void flushRef.current();
     };
   }, []);
 
-  const chooseMode = async (mode: SystemStatusMode) => {
-    if (mode === live.mode || modeBusy) return;
-    setModeBusy(true);
-    const ok = await setSystemStatusInDB(mode);
-    setModeBusy(false);
-    if (!ok) {
-      toast.error('Stav prevádzky sa nepodarilo zmeniť.');
-      return;
-    }
-    toast.success(mode === 'auto'
-      ? 'Prevádzka sa riadi otváracími hodinami.'
-      : mode === 'online'
-        ? 'Portál je vynútene Online.'
-        : 'Portál je vynútene Offline.');
+  const chooseMode = (mode: SystemStatusMode) => {
+    if (!ready || mode === liveRef.current.mode) return;
+    const next = { ...liveRef.current, mode };
+    liveRef.current = next;
+    setLive(next);
+    arm(mode, draftRef.current, modeMessage(mode), 'Stav prevádzky sa nepodarilo zmeniť.', 0);
   };
 
-  const updateDay = (key: DayKey, patch: Partial<OpeningSchedule[DayKey]>) => {
-    setDraft((current) => ({ ...current, [key]: { ...current[key], ...patch } }));
+  const changeDay = (key: DayKey, patch: Partial<OpeningSchedule[DayKey]>, delay: number) => {
+    const schedule = { ...draftRef.current, [key]: { ...draftRef.current[key], ...patch } };
+    publish(schedule, delay);
+  };
+
+  const onTimeSession = (active: boolean) => {
+    editingRef.current = Math.max(0, editingRef.current + (active ? 1 : -1));
+    if (active || editingRef.current > 0) return;
+    if (timerRef.current) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    void flushRef.current();
   };
 
   const matchesPreset = (weekendOpen: boolean) => DAY_KEYS.every((key) => {
@@ -291,27 +454,6 @@ const OpeningHours = () => {
       : 'border-amber-300/55 bg-[#1a1408] text-amber-200/90 hover:border-amber-300 hover:bg-amber-400/15 hover:text-amber-100'
   }`;
 
-  const saveHours = async () => {
-    const invalid = DAY_KEYS.find((key) => draft[key].open && draft[key].from === draft[key].to);
-    if (invalid) {
-      toast.error(`Pri dni ${DAY_LABELS[invalid]} nemôže byť čas otvorenia a zatvorenia rovnaký.`);
-      return;
-    }
-    const current = await fetchSystemSettings();
-    if (!current) {
-      toast.error('Aktuálny stav sa nepodarilo načítať.');
-      return;
-    }
-    setSaving(true);
-    const ok = await saveSystemSettings({ mode: current.mode, schedule: draft });
-    setSaving(false);
-    if (!ok) {
-      toast.error('Otváracie hodiny sa nepodarilo uložiť.');
-      return;
-    }
-    toast.success('Otváracie hodiny sú uložené.');
-  };
-
   return (
     <div className="admin-hours space-y-3">
       <div className={`${panelClass} p-4`}>
@@ -327,7 +469,7 @@ const OpeningHours = () => {
               <button
                 key={mode.id}
                 type="button"
-                disabled={modeBusy || loading}
+                disabled={!ready}
                 onClick={() => chooseMode(mode.id)}
                 className={`h-[42px] shrink-0 rounded-lg border px-4 text-sm font-medium transition-colors disabled:opacity-60 ${active ? MODE_GLOW[mode.tone].active : MODE_GLOW[mode.tone].idle}`}
               >
@@ -341,14 +483,11 @@ const OpeningHours = () => {
       <div className={`h-fit w-full shrink-0 ${panelClass}`}>
         <div className={`flex flex-wrap items-center justify-end gap-2 border-b-2 ${neonRule} bg-[#0a192f] px-4 py-2.5`}>
           <p className="mr-auto text-sm font-bold uppercase tracking-wide text-white">Otváracie hodiny</p>
-          <button type="button" aria-pressed={matchesPreset(false)} onClick={() => setDraft(weekday(true))} className={weekdayPresetClass(matchesPreset(false))}>
+          <button type="button" aria-pressed={matchesPreset(false)} disabled={!ready} onClick={() => publish(weekday(true), 0)} className={`${weekdayPresetClass(matchesPreset(false))} disabled:opacity-60`}>
             Po–Pi 08:00–20:00
           </button>
-          <button type="button" aria-pressed={matchesPreset(true)} onClick={() => setDraft(defaultSchedule())} className={everydayPresetClass(matchesPreset(true))}>
+          <button type="button" aria-pressed={matchesPreset(true)} disabled={!ready} onClick={() => publish(defaultSchedule(), 0)} className={`${everydayPresetClass(matchesPreset(true))} disabled:opacity-60`}>
             Každý deň 08:00–20:00
-          </button>
-          <button type="button" onClick={saveHours} disabled={saving || loading} className="inline-flex h-11 items-center rounded-md border border-emerald-400 bg-emerald-500/20 px-4 text-sm font-bold uppercase tracking-wide text-emerald-300 shadow-[0_0_18px_rgba(52,211,153,0.55),inset_0_0_12px_rgba(52,211,153,0.28)] transition-colors hover:bg-emerald-500/28 disabled:opacity-60">
-            {saving ? 'Ukladám...' : 'Uložiť hodiny'}
           </button>
         </div>
         <div className="overflow-x-auto">
@@ -374,8 +513,9 @@ const OpeningHours = () => {
                     <td className={`${cell} ${marked ? '' : 'bg-[#101828]'} text-center`}>
                       <button
                         type="button"
-                        onClick={() => updateDay(key, { open: !day.open })}
-                        className={`inline-flex h-10 min-w-[8.5rem] items-center justify-center rounded-md border px-3 text-sm font-bold uppercase ${
+                        disabled={!ready}
+                        onClick={() => changeDay(key, { open: !day.open }, 0)}
+                        className={`inline-flex h-10 min-w-[8.5rem] items-center justify-center rounded-md border px-3 text-sm font-bold uppercase disabled:opacity-60 ${
                           day.open ? MODE_GLOW.online.active : MODE_GLOW.offline.active
                         }`}
                       >
@@ -385,17 +525,19 @@ const OpeningHours = () => {
                     <td className={`${cell} ${marked ? '' : 'bg-[#0e1c28]'} text-center`}>
                       <TimeField
                         value={day.from}
-                        disabled={!day.open}
+                        disabled={!ready || !day.open}
                         label={`${DAY_LABELS[key]} od`}
-                        onChange={(from) => updateDay(key, { from })}
+                        onChange={(from) => changeDay(key, { from }, TIME_SAVE_DELAY)}
+                        onSession={onTimeSession}
                       />
                     </td>
                     <td className={`${cell} ${marked ? '' : 'bg-[#0c1822]'} text-center`}>
                       <TimeField
                         value={day.to}
-                        disabled={!day.open}
+                        disabled={!ready || !day.open}
                         label={`${DAY_LABELS[key]} do`}
-                        onChange={(to) => updateDay(key, { to })}
+                        onChange={(to) => changeDay(key, { to }, TIME_SAVE_DELAY)}
+                        onSession={onTimeSession}
                       />
                     </td>
                   </tr>
