@@ -151,7 +151,6 @@ const ClientProfile = ({
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-primary md:text-3xl">{t('myProfile')}</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">{t('profileSubtitle')}</p>
         </div>
         <button
           type="button"
