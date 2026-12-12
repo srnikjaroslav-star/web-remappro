@@ -450,10 +450,10 @@ const OpeningHours = () => {
       ? 'border-[#cffafe] bg-[#0891b2] text-white shadow-[0_0_16px_rgba(34,211,238,0.7)] hover:bg-[#06b6d4]'
       : 'border-[#22d3ee] bg-[#0e7490] text-white shadow-[0_0_12px_rgba(8,145,178,0.55)] hover:border-[#cffafe] hover:bg-[#0891b2]'
   }`;
-  const everydayPresetClass = (active: boolean) => `h-[38px] shrink-0 rounded-md border px-4 text-sm font-medium transition-colors active:brightness-110 ${
+  const everydayPresetClass = (active: boolean) => `h-[38px] shrink-0 rounded-md border px-4 text-sm font-medium transition-[background-color,border-color,box-shadow] duration-200 active:brightness-110 ${
     active
-      ? 'border-amber-100 bg-amber-400 text-[#1c1404] shadow-[0_0_16px_rgba(251,191,36,0.7)] hover:bg-amber-300'
-      : 'border-amber-300 bg-amber-500 text-[#1c1404] shadow-[0_0_12px_rgba(245,158,11,0.55)] hover:border-amber-100 hover:bg-amber-400'
+      ? 'border-amber-200/80 bg-amber-500 text-[#1c1404] shadow-[0_0_8px_rgba(251,191,36,0.32)] hover:border-amber-200 hover:bg-amber-400 hover:shadow-[0_0_12px_rgba(251,191,36,0.42)]'
+      : 'border-amber-400/55 bg-amber-600 text-[#1c1404] shadow-[0_0_6px_rgba(245,158,11,0.2)] hover:border-amber-300/80 hover:bg-amber-500 hover:shadow-[0_0_10px_rgba(245,158,11,0.34)]'
   }`;
 
   return (
