@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   DAY_KEYS,
@@ -175,9 +176,10 @@ const TimeField = ({
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={toggle}
-        className="inline-flex h-10 w-[151.9px] items-center justify-center rounded-md border border-primary/45 bg-transparent px-3 text-lg font-bold tabular-nums text-primary disabled:opacity-40"
+        className="relative inline-flex h-10 w-[151.9px] items-center justify-center rounded-md border border-primary/55 bg-primary/10 px-3 text-lg font-bold tabular-nums text-primary shadow-[0_0_8px_rgba(0,242,255,0.22)] transition-[box-shadow,background-color,border-color] duration-200 hover:border-primary hover:bg-primary/20 hover:shadow-[0_0_16px_rgba(0,242,255,0.55)] disabled:opacity-40"
       >
         {hour}:{minute}
+        <ChevronDown className="pointer-events-none absolute right-2 h-4 w-4" aria-hidden="true" />
       </button>
       {open && createPortal(
         <div
@@ -482,7 +484,6 @@ const OpeningHours = () => {
 
       <div className={`h-fit w-full shrink-0 ${panelClass}`}>
         <div className={`flex flex-wrap items-center justify-end gap-2 border-b-2 ${neonRule} bg-[#0a192f] px-4 py-2.5`}>
-          <h2 className="mr-auto whitespace-nowrap text-2xl font-bold uppercase leading-none tracking-[0.16em] text-primary">Otváracie hodiny a času</h2>
           <button type="button" aria-pressed={matchesPreset(false)} disabled={!ready} onClick={() => publish(weekday(true), 0)} className={`${weekdayPresetClass(matchesPreset(false))} disabled:opacity-60`}>
             Po–Pi 08:00–20:00
           </button>
@@ -515,8 +516,10 @@ const OpeningHours = () => {
                         type="button"
                         disabled={!ready}
                         onClick={() => changeDay(key, { open: !day.open }, 0)}
-                        className={`inline-flex h-10 min-w-[8.5rem] items-center justify-center rounded-md border px-3 text-sm font-bold uppercase disabled:opacity-60 ${
-                          day.open ? MODE_GLOW.online.active : MODE_GLOW.offline.active
+                        className={`inline-flex h-10 min-w-[8.5rem] items-center justify-center rounded-md border px-3 text-sm font-bold uppercase transition-[box-shadow,background-color,border-color] duration-200 disabled:opacity-60 ${
+                          day.open
+                            ? 'border-emerald-400/50 bg-emerald-500/10 text-emerald-300 shadow-[0_0_8px_rgba(52,211,153,0.2)] hover:border-emerald-300 hover:bg-emerald-500/22 hover:shadow-[0_0_18px_rgba(52,211,153,0.65),inset_0_0_10px_rgba(52,211,153,0.28)]'
+                            : 'border-red-400/50 bg-red-500/10 text-red-300 shadow-[0_0_8px_rgba(248,113,113,0.18)] hover:border-red-300 hover:bg-red-500/22 hover:shadow-[0_0_18px_rgba(248,113,113,0.6),inset_0_0_10px_rgba(248,113,113,0.26)]'
                         }`}
                       >
                         {day.open ? 'Otvorené' : 'Zatvorené'}
