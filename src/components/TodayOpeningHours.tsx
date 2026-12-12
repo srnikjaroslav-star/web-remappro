@@ -83,11 +83,12 @@ const TodayOpeningHours = () => {
   const clock = bratislavaClock();
   const remaining = mode === 'offline' || !day.open ? null : minutesUntilClose(day.from, day.to, clock.now);
   const tone = remaining === null ? 'closed' : remaining > 60 ? 'open' : 'closing';
-  const hours = day.open ? `${day.from} – ${day.to}` : t('openingClosed');
   const dayName = t(DAY_LABEL[key]);
+  const closedLabel = `${t('openingClosed')} — ${dayName}`;
+  const hours = `${day.from} – ${day.to}`;
   const closingNote = language === 'en' ? `Closes in 1h · ${dayName}` : `Zatvára o 1h · ${dayName}`;
   const status = tone === 'closing' ? closingNote : dayName;
-  const label = tone === 'closing' ? closingNote : t('openingToday', { day: dayName, hours });
+  const label = tone === 'closed' ? closedLabel : tone === 'closing' ? closingNote : t('openingToday', { day: dayName, hours });
   const toneClass = tone === 'open'
     ? 'border-emerald-400 bg-emerald-400/10 text-emerald-300'
     : tone === 'closing'
@@ -101,8 +102,14 @@ const TodayOpeningHours = () => {
     >
       <ClockFace hour={clock.hour} minute={clock.minute} />
       <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-current" aria-hidden="true" />
-      <span className="text-xl font-bold leading-none tabular-nums">{hours}</span>
-      <span className="text-base font-semibold leading-none">{status}</span>
+      {tone === 'closed' ? (
+        <span className="text-base font-semibold leading-none">{closedLabel}</span>
+      ) : (
+        <>
+          <span className="text-xl font-bold leading-none tabular-nums">{hours}</span>
+          <span className="text-base font-semibold leading-none">{status}</span>
+        </>
+      )}
     </p>
   );
 };

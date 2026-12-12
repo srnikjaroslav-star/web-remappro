@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Search } from 'lucide-react';
+import { Globe, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import ClientModerationDialog from '@/components/ClientModerationDialog';
 import ConnectionDot from '@/components/ConnectionDot';
@@ -44,7 +44,8 @@ const formatActivity = (value: string | null) => {
 
 const headChrome = 'sticky top-0 z-50 h-8 whitespace-nowrap border-b border-primary/30 bg-[#0a192f] px-3 py-1 text-left text-sm font-bold uppercase tracking-wide text-white';
 const activityColumn = 'calc(16ch + 0.5rem + 1px)';
-const emailColumn = 'calc(32% - (16ch + 0.5rem + 1px))';
+const languageColumn = '3.4rem';
+const emailColumn = 'calc(32% - (16ch + 0.5rem + 1px) - 3.4rem)';
 const bodyCell = 'h-8 whitespace-nowrap border-b border-r border-slate-500 border-slate-800/60 px-2 py-1 align-middle';
 const visitChecks = [0, 1500, 4000, 7000];
 
@@ -453,6 +454,7 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
           <colgroup>
             <col style={{ width: '30%' }} />
             <col style={{ width: emailColumn, fontSize: '0.875rem' }} />
+            <col style={{ width: languageColumn }} />
             <col style={{ width: '10%' }} />
             <col style={{ width: '9%' }} />
             <col style={{ width: activityColumn, fontSize: '0.875rem' }} />
@@ -464,6 +466,14 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
             <tr>
               <th className={`${headChrome} border-r border-slate-500`} title="Meno">Meno</th>
               <th className={`${headChrome} border-r border-slate-500`} style={{ width: emailColumn }} title="E-mail">E-mail</th>
+              <th
+                className={`${headChrome} !px-1 border-r border-slate-500 text-center`}
+                style={{ width: languageColumn, minWidth: languageColumn, maxWidth: languageColumn }}
+                title="Jazyk nastavený na Klientskom Portáli (SK / EN)"
+                aria-label="Jazyk nastavený na Klientskom Portáli (SK / EN)"
+              >
+                <Globe className="mx-auto h-4 w-4" aria-hidden="true" />
+              </th>
               <th className={`${headChrome} border-r border-slate-500 text-center`} title="Zostatok">Zostatok</th>
               <th className={`${headChrome} border-r border-slate-500 text-center`} title="Návštevy">Návštevy</th>
               <th className={`${headChrome} !px-1 !text-center border-r border-slate-500`} style={{ width: activityColumn, minWidth: activityColumn, maxWidth: activityColumn }} title="Aktivita">Aktivita</th>
@@ -475,11 +485,11 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={8} className="py-12 text-center text-muted-foreground">Načítavam klientov...</td>
+                <td colSpan={9} className="py-12 text-center text-muted-foreground">Načítavam klientov...</td>
               </tr>
             ) : visible.length === 0 ? (
               <tr>
-                <td colSpan={8} className="py-12 text-center text-muted-foreground">Žiadni klienti</td>
+                <td colSpan={9} className="py-12 text-center text-muted-foreground">Žiadni klienti</td>
               </tr>
             ) : visible.map((client) => {
               const busy = adjustingId === client.id;
@@ -504,6 +514,7 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
                   ? 'bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]'
                   : 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]';
               const visits = String(activity[client.id]?.visits ?? 0);
+              const portalLanguage = client.language === 'EN' ? 'EN' : 'SK';
               const lastVisit = formatActivity(activity[client.id]?.lastVisit ?? null);
               const balanceLabel = formatClientBalanceKr(client.balance);
               const actionButton = 'inline-flex h-8 w-[3.15rem] shrink-0 items-center justify-center whitespace-nowrap rounded-md border px-1 text-sm font-bold uppercase tracking-wide transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60';
@@ -522,6 +533,16 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
                   </td>
                   <td className={`${bodyCell}${picked}`} data-label="E-mail" title={client.email || '—'}>
                     <span className="text-base font-medium leading-none text-white">{client.email || '—'}</span>
+                  </td>
+                  <td
+                    className={`${bodyCell} !px-1 text-center${picked}`}
+                    data-label="Jazyk"
+                    style={{ width: languageColumn, minWidth: languageColumn, maxWidth: languageColumn }}
+                    title={portalLanguage === 'EN' ? 'Klientsky portál: EN' : 'Klientsky portál: SK'}
+                  >
+                    <span className={`inline-flex h-5 items-center rounded px-1.5 text-xs font-bold leading-none tracking-wide ${portalLanguage === 'EN' ? 'border border-amber-300/75 bg-amber-300/15 text-amber-200' : 'border border-sky-400/75 bg-sky-400/15 text-sky-300'}`}>
+                      {portalLanguage}
+                    </span>
                   </td>
                   <td className={`${bodyCell} text-center${picked}`} data-label="Zostatok" title={balanceLabel}>
                     <span className="inline-block w-full text-center text-base font-bold leading-none tabular-nums text-primary">{balanceLabel}</span>
