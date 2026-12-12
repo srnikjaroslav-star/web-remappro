@@ -483,7 +483,7 @@ const OpeningHours = () => {
       </div>
 
       <div className={`h-fit w-full shrink-0 ${panelClass}`}>
-        <div className={`flex flex-wrap items-center justify-end gap-2 border-b-2 ${neonRule} bg-[#0a192f] px-4 py-2.5`}>
+        <div className={`flex flex-wrap items-center justify-start gap-2 border-b-2 ${neonRule} bg-[#0a192f] px-4 py-2.5`}>
           <button type="button" aria-pressed={matchesPreset(false)} disabled={!ready} onClick={() => publish(weekday(true), 0)} className={`${weekdayPresetClass(matchesPreset(false))} disabled:opacity-60`}>
             Po–Pi 08:00–20:00
           </button>
