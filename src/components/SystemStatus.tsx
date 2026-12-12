@@ -183,7 +183,7 @@ const applyDetail = (current: SystemSettings, detail: unknown): SystemSettings =
 export const useSystemOnline = () => {
   const [settings, setSettings] = useState<SystemSettings>(fallbackSettings);
   const [ready, setReady] = useState(false);
-  const [clock, setClock] = useState(0);
+  const [online, setOnline] = useState(() => isSystemOnline('auto', defaultSchedule()));
 
   useEffect(() => {
     let active = true;
@@ -233,13 +233,16 @@ export const useSystemOnline = () => {
   }, []);
 
   useEffect(() => {
+    const sync = () => {
+      const next = isSystemOnline(settings.mode, settings.schedule);
+      setOnline((current) => (current === next ? current : next));
+    };
+    sync();
     if (settings.mode !== 'auto') return;
-    const interval = window.setInterval(() => setClock((value) => value + 1), 60000);
+    const interval = window.setInterval(sync, 1000);
     return () => window.clearInterval(interval);
-  }, [settings.mode]);
+  }, [settings]);
 
-  const online = isSystemOnline(settings.mode, settings.schedule);
-  void clock;
   return { online, ready, mode: settings.mode, schedule: settings.schedule };
 };
 
