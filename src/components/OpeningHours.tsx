@@ -445,15 +445,15 @@ const OpeningHours = () => {
     return day.open === (weekend ? weekendOpen : true) && day.from === '08:00' && day.to === '20:00';
   });
 
-  const weekdayPresetClass = (active: boolean) => `h-[38px] shrink-0 rounded-md border px-4 text-sm font-medium transition-colors active:brightness-110 ${
+  const weekdayPresetClass = (active: boolean) => `h-[38px] shrink-0 rounded-md border px-4 text-sm font-medium transition-[background-color,border-color,box-shadow,color] duration-200 ${
     active
-      ? 'border-[#cffafe] bg-[#0891b2] text-white shadow-[0_0_16px_rgba(34,211,238,0.7)] hover:bg-[#06b6d4]'
-      : 'border-[#22d3ee] bg-[#0e7490] text-white shadow-[0_0_12px_rgba(8,145,178,0.55)] hover:border-[#cffafe] hover:bg-[#0891b2]'
+      ? 'border-[#00e5ff] bg-[#00e5ff]/20 text-[#67e8f9] shadow-[0_0_20px_rgba(0,229,255,0.62),inset_0_0_14px_rgba(0,229,255,0.32)] hover:bg-[#00e5ff]/28'
+      : 'border-[#22d3ee]/60 bg-[#22d3ee]/12 text-[#67e8f9] shadow-[0_0_8px_rgba(34,211,238,0.18)] hover:border-[#22d3ee]/80 hover:bg-[#22d3ee]/18'
   }`;
-  const everydayPresetClass = (active: boolean) => `h-[38px] shrink-0 rounded-md border px-4 text-sm font-medium transition-[background-color,border-color,box-shadow] duration-200 active:brightness-110 ${
+  const everydayPresetClass = (active: boolean) => `h-[38px] shrink-0 rounded-md border px-4 text-sm font-medium transition-[background-color,border-color,box-shadow,color] duration-200 ${
     active
-      ? 'border-amber-200/80 bg-amber-500 text-[#1c1404] shadow-[0_0_8px_rgba(251,191,36,0.32)] hover:border-amber-200 hover:bg-amber-400 hover:shadow-[0_0_12px_rgba(251,191,36,0.42)]'
-      : 'border-amber-400/55 bg-amber-600 text-[#1c1404] shadow-[0_0_6px_rgba(245,158,11,0.2)] hover:border-amber-300/80 hover:bg-amber-500 hover:shadow-[0_0_10px_rgba(245,158,11,0.34)]'
+      ? 'border-amber-300 bg-amber-400/20 text-amber-200 shadow-[0_0_20px_rgba(251,191,36,0.55),inset_0_0_14px_rgba(251,191,36,0.28)] hover:bg-amber-400/28'
+      : 'border-amber-400/50 bg-amber-400/10 text-amber-200/80 shadow-[0_0_6px_rgba(251,191,36,0.12)] hover:border-amber-300/70 hover:bg-amber-400/16 hover:text-amber-200'
   }`;
 
   return (
