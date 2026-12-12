@@ -558,13 +558,13 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
                   <td className={`${bodyCell} !px-1 !py-0 text-center${picked}`} data-label="Stav" title={statusTitle}>
                     <span className={`mx-auto inline-block h-2.5 w-2.5 rounded-full ${statusDot}`} />
                   </td>
-                  <td className={`${bodyCell} !px-0 !py-0 text-center${picked}`} data-label="Správa" onClick={(event) => event.stopPropagation()}>
+                  <td className={`${bodyCell} relative !px-0 !py-0 text-center${picked}`} data-label="Správa" onClick={(event) => event.stopPropagation()}>
                     <button
                       type="button"
                       aria-label="Správa účtu"
                       title="Správa účtu"
                       onClick={() => setModerationId(client.id)}
-                      className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-primary/70 bg-primary/10 text-sm leading-none text-primary shadow-[0_0_10px_rgba(0,242,255,0.28)] transition-shadow hover:shadow-[0_0_14px_rgba(0,242,255,0.5)] md:w-full"
+                      className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-primary/70 bg-primary/10 text-sm leading-none text-primary shadow-[0_0_10px_rgba(0,242,255,0.28)] transition-shadow hover:shadow-[0_0_14px_rgba(0,242,255,0.5)] md:absolute md:inset-y-0 md:h-auto md:w-full"
                     >
                       <Settings className="h-5 w-5" aria-hidden="true" />
                     </button>
