@@ -724,11 +724,11 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                               event.stopPropagation();
                               setPendingDelete(row);
                             }}
-                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center self-center rounded-md border border-rose-400/50 bg-rose-950/40 text-xs leading-none text-rose-200 hover:bg-rose-900/50 disabled:opacity-50"
+                            className="ml-[6px] -mr-[6px] inline-flex h-8 w-8 shrink-0 items-center justify-center self-center rounded-md border border-rose-400/70 bg-rose-950/40 text-xs leading-none text-rose-200 shadow-[0_0_8px_rgba(251,113,133,0.4)] transition-[box-shadow,background-color,border-color] duration-200 hover:border-rose-300 hover:bg-rose-900/55 hover:shadow-[0_0_16px_rgba(251,113,133,0.8)] hover:[&_svg]:drop-shadow-[0_0_5px_rgba(251,113,133,0.95)] disabled:opacity-50"
                             aria-label={t('packageInvoiceDelete')}
                             title={t('packageInvoiceDelete')}
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-3.5 w-3.5 drop-shadow-[0_0_2px_rgba(251,113,133,0.65)] transition-[filter] duration-200" />
                           </button>
                         ) : (
                           <span aria-hidden="true" className="invoice-action-reserve inline-flex h-8 w-8 shrink-0 self-center" />
