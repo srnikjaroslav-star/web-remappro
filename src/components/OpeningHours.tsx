@@ -443,15 +443,15 @@ const OpeningHours = () => {
     return day.open === (weekend ? weekendOpen : true) && day.from === '08:00' && day.to === '20:00';
   });
 
-  const weekdayPresetClass = (active: boolean) => `h-[38px] shrink-0 rounded-full border px-4 text-sm font-medium transition-colors ${
+  const weekdayPresetClass = (active: boolean) => `h-[38px] shrink-0 rounded-md border px-4 text-sm font-medium transition-colors active:brightness-110 ${
     active
-      ? 'border-[#22d3ee] bg-[#22d3ee]/20 text-[#67e8f9] shadow-[0_0_16px_rgba(34,211,238,0.5)]'
-      : 'border-[#22d3ee]/55 bg-[#071820] text-[#67e8f9]/90 hover:border-[#22d3ee] hover:bg-[#22d3ee]/15 hover:text-[#67e8f9]'
+      ? 'border-[#cffafe] bg-[#0891b2] text-white shadow-[0_0_16px_rgba(34,211,238,0.7)] hover:bg-[#06b6d4]'
+      : 'border-[#22d3ee] bg-[#0e7490] text-white shadow-[0_0_12px_rgba(8,145,178,0.55)] hover:border-[#cffafe] hover:bg-[#0891b2]'
   }`;
-  const everydayPresetClass = (active: boolean) => `h-[38px] shrink-0 rounded-full border px-4 text-sm font-medium transition-colors ${
+  const everydayPresetClass = (active: boolean) => `h-[38px] shrink-0 rounded-md border px-4 text-sm font-medium transition-colors active:brightness-110 ${
     active
-      ? 'border-amber-300 bg-amber-400/20 text-amber-200 shadow-[0_0_16px_rgba(251,191,36,0.5)]'
-      : 'border-amber-300/55 bg-[#1a1408] text-amber-200/90 hover:border-amber-300 hover:bg-amber-400/15 hover:text-amber-100'
+      ? 'border-amber-100 bg-amber-400 text-[#1c1404] shadow-[0_0_16px_rgba(251,191,36,0.7)] hover:bg-amber-300'
+      : 'border-amber-300 bg-amber-500 text-[#1c1404] shadow-[0_0_12px_rgba(245,158,11,0.55)] hover:border-amber-100 hover:bg-amber-400'
   }`;
 
   return (
@@ -482,7 +482,7 @@ const OpeningHours = () => {
 
       <div className={`h-fit w-full shrink-0 ${panelClass}`}>
         <div className={`flex flex-wrap items-center justify-end gap-2 border-b-2 ${neonRule} bg-[#0a192f] px-4 py-2.5`}>
-          <p className="mr-auto text-sm font-bold uppercase tracking-wide text-white">Otváracie hodiny</p>
+          <h2 className="mr-auto whitespace-nowrap text-2xl font-bold uppercase leading-none tracking-[0.16em] text-primary">Otváracie hodiny</h2>
           <button type="button" aria-pressed={matchesPreset(false)} disabled={!ready} onClick={() => publish(weekday(true), 0)} className={`${weekdayPresetClass(matchesPreset(false))} disabled:opacity-60`}>
             Po–Pi 08:00–20:00
           </button>
