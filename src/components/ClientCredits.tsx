@@ -564,9 +564,9 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
                       aria-label="Správa účtu"
                       title="Správa účtu"
                       onClick={() => setModerationId(client.id)}
-                      className="inline-flex h-6 w-6 min-w-0 max-w-full box-border items-center justify-center overflow-hidden rounded-md border border-primary/70 bg-primary/10 text-sm leading-none text-primary shadow-[0_0_10px_rgba(0,242,255,0.28)] transition-shadow hover:shadow-[0_0_14px_rgba(0,242,255,0.5)] md:absolute md:inset-0 md:h-auto md:w-auto"
+                      className="inline-flex h-6 w-6 min-w-0 max-w-full box-border items-center justify-center overflow-hidden rounded-md border border-primary/80 bg-primary/15 text-sm leading-none text-primary shadow-[inset_0_0_8px_rgba(0,242,255,0.45)] transition-[box-shadow,background-color,border-color] duration-200 hover:border-primary hover:bg-primary/30 hover:shadow-[inset_0_0_16px_rgba(0,242,255,0.9)] hover:[&_svg]:drop-shadow-[0_0_6px_rgba(0,242,255,0.95)] md:absolute md:inset-0 md:h-auto md:w-auto"
                     >
-                      <Settings className="h-5 w-5 max-h-full max-w-full" aria-hidden="true" />
+                      <Settings className="h-5 w-5 max-h-full max-w-full drop-shadow-[0_0_3px_rgba(0,242,255,0.7)] transition-[filter] duration-200" aria-hidden="true" />
                     </button>
                   </td>
                   <td className={`${bodyCell} !border-r-0 !p-0${picked}`} data-label="Úprava" onClick={(event) => event.stopPropagation()}>
