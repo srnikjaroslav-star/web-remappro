@@ -494,10 +494,10 @@ const OpeningHours = () => {
           <table className="w-full border-collapse text-base">
             <thead>
               <tr className={`border-b-2 ${neonRule} bg-[#0a192f]`}>
-                <th className={`w-full whitespace-nowrap border-r ${neonRule} p-2.5 text-left text-sm font-bold uppercase tracking-wide text-white`}>Deň</th>
-                <th className={`whitespace-nowrap border-r ${neonRule} p-2.5 text-center text-sm font-bold uppercase tracking-wide text-white`}>Prevádzka</th>
-                <th className={`whitespace-nowrap border-r ${neonRule} p-2.5 text-center text-sm font-bold uppercase tracking-wide text-white`}>Od</th>
-                <th className={`whitespace-nowrap border-r ${neonRule} p-2.5 text-center text-sm font-bold uppercase tracking-wide text-white`}>Do</th>
+                <th className={`w-full whitespace-nowrap border-r ${neonRule} p-2.5 text-left text-sm font-extrabold uppercase tracking-wide text-white`}>Deň otváracích hodín</th>
+                <th className={`whitespace-nowrap border-r ${neonRule} p-2.5 text-center text-sm font-extrabold uppercase tracking-wide text-white`}>Prevádzka</th>
+                <th className={`whitespace-nowrap border-r ${neonRule} p-2.5 text-center text-sm font-extrabold uppercase tracking-wide text-cyan-100`}>Čas — Od</th>
+                <th className={`whitespace-nowrap border-r ${neonRule} p-2.5 text-center text-sm font-extrabold uppercase tracking-wide text-cyan-100`}>Čas — Do</th>
               </tr>
             </thead>
             <tbody>
