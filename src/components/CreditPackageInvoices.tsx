@@ -633,7 +633,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
           <div className="grid grid-cols-3 gap-2">
             <div className="min-w-0 rounded-md border border-[#06b6d4]/45 bg-[#071018] px-2 py-1.5">
               <p className="truncate text-sm font-bold uppercase tracking-wide text-[#67e8f9]">Doklady (hrubé)</p>
-              <p className="truncate text-sm font-bold tabular-nums text-white" title={money(documentGross, language)}>{money(documentGross, language)}</p>
+              <p className="truncate text-sm font-bold tabular-nums text-[#67e8f9]" title={money(documentGross, language)}>{money(documentGross, language)}</p>
             </div>
             <div className="min-w-0 rounded-md border border-[#eab308]/45 bg-[#141106] px-2 py-1.5">
               <p className="truncate text-sm font-bold uppercase tracking-wide text-[#fde047]">Poplatky Stripe</p>
@@ -641,7 +641,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
             </div>
             <div className="min-w-0 rounded-md border border-[#22c55e]/40 bg-[#07140f] px-2 py-1.5">
               <p className="truncate text-sm font-bold uppercase tracking-wide text-[#86efac]">Výplata na účet</p>
-              <p className="truncate text-sm font-bold tabular-nums text-white" title={settlementState === 'ready' ? money(settlement?.net ?? 0, language) : ''}>{settlementState === 'ready' ? money(settlement?.net ?? 0, language) : '—'}</p>
+              <p className="truncate text-sm font-bold tabular-nums text-[#86efac]" title={settlementState === 'ready' ? money(settlement?.net ?? 0, language) : ''}>{settlementState === 'ready' ? money(settlement?.net ?? 0, language) : '—'}</p>
             </div>
           </div>
         </div>
