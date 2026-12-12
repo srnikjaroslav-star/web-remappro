@@ -472,7 +472,7 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
                 title="Jazyk nastavený na Klientskom Portáli (SK / EN)"
                 aria-label="Jazyk nastavený na Klientskom Portáli (SK / EN)"
               >
-                <Globe className="mx-auto h-4 w-4" aria-hidden="true" />
+                <Globe className="mx-auto h-4 w-4 text-[#38bdf8]" aria-hidden="true" />
               </th>
               <th className={`${headChrome} border-r border-slate-500 text-center`} title="Kredity">Kredity</th>
               <th className={`${headChrome} border-r border-slate-500 text-center`} title="Návštevy">Návštevy</th>
