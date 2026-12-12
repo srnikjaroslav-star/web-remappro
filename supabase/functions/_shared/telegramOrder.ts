@@ -508,26 +508,30 @@ export const notifyAccountClosed = async (input: {
 };
 
 export const notifyCreditTopUp = async (input: {
-  customer: string;
+  topupRef: string;
   credits: number;
   price: number;
+  email: string;
+  name: string;
+  company: string;
   invoiceNumber: string;
-  paymentId: string;
+  balance: number;
 }): Promise<void> => {
-  const credits = Number.isInteger(input.credits)
-    ? String(input.credits)
-    : input.credits.toLocaleString("sk-SK", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   const money = `${input.price.toLocaleString("sk-SK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
-  const lines = [
-    "💳 Dobitie kreditu REMAPPRO",
-    "",
-    `Zákazník: ${input.customer || "—"}`,
-    `Kredity: +${credits} kreditov`,
-    `Suma: ${money}`,
-  ];
-  if (input.invoiceNumber) lines.push(`Faktúra: ${input.invoiceNumber}`);
-  lines.push("Stav: Uhradené (Stripe)", `ID platby: ${input.paymentId || "—"}`);
-  await sendTelegram(lines.join("\n"));
+  const credits = `${input.credits.toLocaleString("sk-SK", { maximumFractionDigits: 0 })} kreditov`;
+  const balance = `${input.balance.toLocaleString("sk-SK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kreditov`;
+  const text = [
+    "💳 Dobitie kreditov",
+    `ID dobitia: ${input.topupRef || "—"}`,
+    `Klient: ${input.name || "—"}`,
+    `Firma: ${input.company || "—"}`,
+    `E-mail: ${input.email || "—"}`,
+    `Balík: ${credits}`,
+    `Uhradené: ${money}`,
+    `Faktúra: ${input.invoiceNumber || "—"}`,
+    `Zostatok: ${balance}`,
+  ].join("\n");
+  await sendTelegram(text);
 };
 
 export const notifyOrderById = async (admin: AdminClient, orderId: string): Promise<void> => {

@@ -117,44 +117,53 @@ const notifyAdminOnce = async (
   buyer?: Buyer,
   recipient?: string,
 ) => {
-  if (!sessionId.startsWith("cs_") || sessionId.startsWith("cs_admtest")) return;
+  if (!sessionId.startsWith("cs_")) return;
 
   const claimed = await admin
     .from("credit_topups")
     .update({ notified_at: new Date().toISOString() })
     .eq("stripe_session_id", sessionId)
     .is("notified_at", null)
-    .select("payment_intent_id, credits, amount, invoice_number, account_name, account_email, user_id");
+    .select("credits, amount, invoice_number, account_name, account_email, company, topup_ref, user_id");
   if (claimed.error) {
     console.error("[credit-invoice] telegram claim", claimed.error.message);
     return;
   }
   const row = (Array.isArray(claimed.data) ? claimed.data[0] : null) as {
-    payment_intent_id?: string | null;
     credits?: number | string | null;
     amount?: number | string | null;
     invoice_number?: string | null;
     account_name?: string | null;
     account_email?: string | null;
+    company?: string | null;
+    topup_ref?: string | null;
     user_id?: string | null;
   } | null;
   if (!row) return;
 
-  let customer = text(buyer?.name) || text(row.account_name);
+  let name = text(buyer?.name) || text(row.account_name);
+  let company = text(buyer?.company) || text(row.company);
   let email = text(recipient) || text(row.account_email);
   const userId = text(row.user_id);
-  if ((!customer || !email) && userId) {
+  if ((!name || !company || !email) && userId) {
     const profile = await loadBuyer(admin, userId);
-    customer = customer || profile.name;
+    name = name || profile.name;
+    company = company || profile.company;
     email = email || profile.email;
   }
+  const balanceRow = userId
+    ? await admin.from("credit_accounts").select("balance").eq("user_id", userId).maybeSingle()
+    : null;
 
   dispatchTelegram(notifyCreditTopUp({
-    customer: customer || email,
+    topupRef: text(row.topup_ref),
     credits: num(row.credits),
     price: num(row.amount),
+    email,
+    name,
+    company,
     invoiceNumber: text(row.invoice_number),
-    paymentId: text(row.payment_intent_id) || sessionId,
+    balance: num((balanceRow?.data as { balance?: unknown } | null)?.balance),
   }));
 };
 
