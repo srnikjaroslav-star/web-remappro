@@ -661,7 +661,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
         <div className={`admin-invoice-frame mt-3 flex min-h-0 flex-col ${scope === 'client' ? 'min-w-0 flex-1 overflow-x-auto' : ''}`} role="table">
           <div className={`shrink-0 ${scope === 'client' ? 'w-full min-w-[44.5rem]' : ''}`} style={{ paddingRight: scrollbarWidth }}>
             <div className="grid" style={gridStyle} role="row">
-              <div className={`${headCell}${scope === 'admin' ? ' border-l border-[#155e75]' : ''}`} role="columnheader">{t('packageInvoiceNumber')}</div>
+              <div className={`${headCell} border-l border-[#155e75]`} role="columnheader">{t('packageInvoiceNumber')}</div>
               <div className={`${headCell}${scope === 'admin' ? ' justify-center text-center' : ''}`} role="columnheader">{t('packageInvoiceDate')}</div>
               {scope === 'admin' ? <div className={headCell} role="columnheader">{t('packageInvoiceClient')}</div> : null}
               <div className={headCell} role="columnheader">{t('packageInvoiceCredits')}</div>
@@ -694,7 +694,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                   className="group grid cursor-pointer text-slate-100"
                   style={gridStyle}
                 >
-                  <div className={`${bodyCell} whitespace-nowrap font-mono font-bold text-cyan-200 ${lead}${scope === 'admin' ? ' border-l border-[#155e75]/80' : ''}`} role="cell" data-label={t('packageInvoiceNumber')}>{row.invoiceNumber}</div>
+                  <div className={`${bodyCell} whitespace-nowrap border-l border-[#155e75]/80 font-mono font-bold text-cyan-200 ${lead}`} role="cell" data-label={t('packageInvoiceNumber')}>{row.invoiceNumber}</div>
                   <div className={`${bodyCell} whitespace-nowrap text-slate-300 ${tone}${scope === 'admin' ? ' justify-center text-center' : ''}`} role="cell" data-label={t('packageInvoiceDate')}>{when(row.issuedAt)}</div>
                   {scope === 'admin' ? (
                     <div className={`${bodyCell} truncate ${tone}`} role="cell" data-label={t('packageInvoiceClient')} title={row.accountEmail}>
