@@ -707,7 +707,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                         {creditsBadge(row.credits, true)}
                       </span>
                     ) : (
-                      <span className="whitespace-nowrap text-xs font-bold text-emerald-400">
+                      <span className="whitespace-nowrap text-sm font-bold text-emerald-400">
                         {creditsBadge(row.credits, true)}
                       </span>
                     )}
