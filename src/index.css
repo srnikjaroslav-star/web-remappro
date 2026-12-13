@@ -2806,6 +2806,7 @@
     gap: 0.75rem;
     white-space: normal;
     border-right-width: 0;
+    border-left-width: 0;
   }
 
   .admin-invoices .admin-invoice-frame [role="cell"]::before {
