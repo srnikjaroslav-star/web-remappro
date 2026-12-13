@@ -133,7 +133,7 @@ const minutes = (value: string) => {
 export const creditTopUpOpen = (
   mode: SystemStatusMode,
   schedule: OpeningSchedule = defaultSchedule(),
-) => mode === 'offline' || isSystemOnline(mode, schedule);
+) => isSystemOnline(mode, schedule);
 
 export const isSystemOnline = (
   mode: SystemStatusMode,

@@ -182,6 +182,11 @@ const CreditTopUpModal = ({ onClose, onCredited, onOffline, onAuthRequired, orde
       const user = data.user ?? null;
       setAdminTest(isDatabaseAdmin(user));
       if (user) {
+        if (!isPortalAdmin(user) && await purchasesClosed()) {
+          if (!active) return;
+          onOfflineRef.current?.();
+          return;
+        }
         const listed = await checkoutCall({ action: 'cards' });
         if (!active) return;
         if (Array.isArray(listed?.cards)) setCards(listed.cards);

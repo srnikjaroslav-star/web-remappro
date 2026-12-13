@@ -94,10 +94,5 @@ const loadSystemStatus = async () => {
 
 export const operatingOpen = async (): Promise<boolean> => isOperatingOpen(await loadSystemStatus());
 
-// Manual Force OFFLINE blocks service orders only. Credit purchases stay available.
-export const creditPurchasesOpen = async (): Promise<boolean> => {
-  const value = await loadSystemStatus();
-  const mode = value && typeof value === "object" ? (value as { mode?: unknown }).mode : null;
-  if (mode === "offline") return true;
-  return isOperatingOpen(value);
-};
+// Force OFFLINE and closed opening hours block credit purchases for non-admins.
+export const creditPurchasesOpen = async (): Promise<boolean> => operatingOpen();

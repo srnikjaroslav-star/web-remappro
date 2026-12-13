@@ -740,16 +740,8 @@ const OrderPage = () => {
   const showClosedOrAccount = async (purpose: 'order' | 'topup') => {
     const open = await shopIsOpen();
     if (!open && !isPortalAdmin(authUser)) {
-      if (purpose === 'topup') {
-        const settings = await fetchSystemSettings();
-        if (settings?.mode !== 'offline') {
-          setOperationClosed(true);
-          return true;
-        }
-      } else {
-        setOperationClosed(true);
-        return true;
-      }
+      setOperationClosed(true);
+      return true;
     }
     if (!authUser) {
       setAuthRequired(purpose);
