@@ -36,14 +36,24 @@ const DAY_LABELS: Record<DayKey, string> = {
   sun: 'Nedeľa',
 };
 
-const todayWindow: Record<DayKey, string> = {
-  mon: '!bg-primary/15 text-primary shadow-[inset_0_0_16px_rgba(0,242,255,0.35)]',
-  tue: '!bg-primary/15 text-primary shadow-[inset_0_0_16px_rgba(0,242,255,0.35)]',
-  wed: '!bg-primary/15 text-primary shadow-[inset_0_0_16px_rgba(0,242,255,0.35)]',
-  thu: '!bg-primary/15 text-primary shadow-[inset_0_0_16px_rgba(0,242,255,0.35)]',
-  fri: '!bg-primary/15 text-primary shadow-[inset_0_0_16px_rgba(0,242,255,0.35)]',
-  sat: '!bg-yellow-300/15 text-yellow-300 shadow-[inset_0_0_16px_rgba(253,224,71,0.35)]',
-  sun: '!bg-red-400/15 text-red-400 shadow-[inset_0_0_16px_rgba(248,113,113,0.32)]',
+const todayFill: Record<DayKey, string> = {
+  mon: '!bg-primary/15 shadow-[inset_0_0_16px_rgba(0,242,255,0.35)]',
+  tue: '!bg-primary/15 shadow-[inset_0_0_16px_rgba(0,242,255,0.35)]',
+  wed: '!bg-primary/15 shadow-[inset_0_0_16px_rgba(0,242,255,0.35)]',
+  thu: '!bg-primary/15 shadow-[inset_0_0_16px_rgba(0,242,255,0.35)]',
+  fri: '!bg-primary/15 shadow-[inset_0_0_16px_rgba(0,242,255,0.35)]',
+  sat: '!bg-yellow-300/15 shadow-[inset_0_0_16px_rgba(253,224,71,0.35)]',
+  sun: '!bg-red-400/15 shadow-[inset_0_0_16px_rgba(248,113,113,0.32)]',
+};
+
+const dayNameText: Record<DayKey, string> = {
+  mon: 'text-primary',
+  tue: 'text-primary',
+  wed: 'text-primary',
+  thu: 'text-primary',
+  fri: 'text-primary',
+  sat: 'text-yellow-300',
+  sun: 'text-red-400',
 };
 
 const DayMark = () => (
@@ -539,13 +549,15 @@ const OpeningHours = () => {
                     <td className={`border-b ${neonRule} border-r px-4 py-2 align-middle ${marked ? 'bg-[#083044] text-[#67e8f9] shadow-[inset_3px_0_0_#00e5ff,inset_0_0_16px_rgba(0,229,255,0.18)]' : dayTone[key]}`}>
                       <p className="text-lg font-bold leading-none">{DAY_LABELS[key]}</p>
                     </td>
-                    <td className={`w-[1%] whitespace-nowrap border-b border-r ${neonRule} px-2 py-2 align-middle text-center ${today ? todayWindow[key] : marked ? 'bg-[#083044] shadow-[inset_0_0_16px_rgba(0,229,255,0.16)]' : 'bg-[#101828]'}`}>
+                    <td className={`w-[1%] whitespace-nowrap border-b border-r ${neonRule} px-2 py-2 align-middle text-center ${todayFill[key]} ${today || !marked ? dayNameText[key] : 'text-[#67e8f9]'}`}>
                       {today ? (
                         <span className="inline-flex items-center justify-center gap-1 text-sm font-bold leading-none" title="Dnes">
                           <DayMark />
                           DNES
                         </span>
-                      ) : null}
+                      ) : (
+                        <span className="text-sm font-bold leading-none">{DAY_LABELS[key]}</span>
+                      )}
                     </td>
                     <td className={`${cell} ${marked ? '' : 'bg-[#101828]'} text-center`}>
                       <button
