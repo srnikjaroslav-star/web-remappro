@@ -701,14 +701,14 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                       {(clientNames[row.userId] || '').trim() || row.company || row.accountName || row.accountEmail || '—'}
                     </div>
                   ) : null}
-                  <div className={`${bodyCell}${scope === 'admin' ? ' !p-0' : ''} ${tone}`} role="cell" data-label={t('packageInvoiceCredits')}>
+                  <div className={`${bodyCell}${scope === 'admin' ? ' !p-0' : ' !bg-emerald-500/15'} ${tone}`} role="cell" data-label={t('packageInvoiceCredits')}>
                     {scope === 'admin' ? (
                       <span className="flex flex-1 items-center self-stretch whitespace-nowrap bg-emerald-500/15 px-2 text-sm font-bold leading-none text-emerald-400">
                         {creditsBadge(row.credits, true)}
                       </span>
                     ) : (
-                      <span className="inline-flex rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-bold text-emerald-400">
-                        {creditsBadge(row.credits)}
+                      <span className="whitespace-nowrap text-xs font-bold text-emerald-400">
+                        {creditsBadge(row.credits, true)}
                       </span>
                     )}
                   </div>
