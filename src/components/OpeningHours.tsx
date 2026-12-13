@@ -4,6 +4,7 @@ import { ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   DAY_KEYS,
+  currentDayKey,
   defaultSchedule,
   fetchSystemSettings,
   normalizeSchedule,
@@ -34,6 +35,22 @@ const DAY_LABELS: Record<DayKey, string> = {
   sat: 'Sobota',
   sun: 'Nedeľa',
 };
+
+const todayWindow: Record<DayKey, string> = {
+  mon: '!bg-primary/15 text-primary shadow-[inset_0_0_16px_rgba(0,242,255,0.35)]',
+  tue: '!bg-primary/15 text-primary shadow-[inset_0_0_16px_rgba(0,242,255,0.35)]',
+  wed: '!bg-primary/15 text-primary shadow-[inset_0_0_16px_rgba(0,242,255,0.35)]',
+  thu: '!bg-primary/15 text-primary shadow-[inset_0_0_16px_rgba(0,242,255,0.35)]',
+  fri: '!bg-primary/15 text-primary shadow-[inset_0_0_16px_rgba(0,242,255,0.35)]',
+  sat: '!bg-yellow-300/15 text-yellow-300 shadow-[inset_0_0_16px_rgba(253,224,71,0.35)]',
+  sun: '!bg-red-400/15 text-red-400 shadow-[inset_0_0_16px_rgba(248,113,113,0.32)]',
+};
+
+const DayMark = () => (
+  <span className="inline-flex h-4 shrink-0 items-center rounded-[3px] border border-current px-0.5 text-[9px] font-black leading-none tracking-tight" aria-hidden="true">
+    RP
+  </span>
+);
 
 const MODE_GLOW = {
   auto: {
@@ -273,6 +290,7 @@ const OpeningHours = () => {
   const [draft, setDraft] = useState<OpeningSchedule>(hoursCache?.schedule ?? defaultSchedule());
   const [ready, setReady] = useState(Boolean(hoursCache));
   const [selectedDay, setSelectedDay] = useState<DayKey | null>(null);
+  const [todayKey, setTodayKey] = useState<DayKey>(() => currentDayKey());
   const liveRef = useRef(live);
   const draftRef = useRef(draft);
   const savedRef = useRef<SystemSettings>(hoursCache ?? { mode: 'auto', schedule: defaultSchedule() });
@@ -284,6 +302,16 @@ const OpeningHours = () => {
   const flushRef = useRef<() => Promise<void>>(async () => {});
   liveRef.current = live;
   draftRef.current = draft;
+
+  useEffect(() => {
+    const syncToday = () => {
+      const next = currentDayKey();
+      setTodayKey((current) => (current === next ? current : next));
+    };
+    syncToday();
+    const timer = window.setInterval(syncToday, 30000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const remember = (settings: SystemSettings) => {
     const next = { mode: settings.mode, schedule: normalizeSchedule(settings.schedule) };
@@ -496,6 +524,7 @@ const OpeningHours = () => {
             <thead>
               <tr className={`border-b-2 ${neonRule} bg-[#0a192f]`}>
                 <th className={`w-full whitespace-nowrap border-r ${neonRule} p-2.5 text-left text-sm font-extrabold uppercase tracking-wide text-white`}>Deň otváracích hodín</th>
+                <th className={`w-[1%] whitespace-nowrap border-r ${neonRule} p-2.5 text-center text-sm font-extrabold uppercase tracking-wide text-white`}>Aktuálny deň</th>
                 <th className={`whitespace-nowrap border-r ${neonRule} p-2.5 text-center text-sm font-extrabold uppercase tracking-wide text-white`}>Prevádzka</th>
                 <th className={`whitespace-nowrap border-r ${neonRule} p-2.5 text-center text-sm font-extrabold uppercase tracking-wide text-cyan-100`}>Čas — Od</th>
                 <th className={`whitespace-nowrap border-r ${neonRule} p-2.5 text-center text-sm font-extrabold uppercase tracking-wide text-cyan-100`}>Čas — Do</th>
@@ -505,11 +534,20 @@ const OpeningHours = () => {
               {DAY_KEYS.map((key) => {
                 const day = draft[key];
                 const marked = selectedDay === key;
+                const today = key === todayKey;
                 const cell = `border-r ${neonRule} px-4 py-2 align-middle ${marked ? 'bg-[#083044] shadow-[inset_0_0_16px_rgba(0,229,255,0.16)]' : ''}`;
                 return (
                   <tr key={key} onClick={() => setSelectedDay(key)} className={`cursor-pointer border-b ${neonRule}`}>
                     <td className={`border-b ${neonRule} border-r px-4 py-2 align-middle ${marked ? 'bg-[#083044] text-[#67e8f9] shadow-[inset_3px_0_0_#00e5ff,inset_0_0_16px_rgba(0,229,255,0.18)]' : dayTone[key]}`}>
                       <p className="text-lg font-bold leading-none">{DAY_LABELS[key]}</p>
+                    </td>
+                    <td className={`w-[1%] whitespace-nowrap border-b border-r ${neonRule} px-2 py-2 align-middle text-center ${today ? todayWindow[key] : marked ? 'bg-[#083044] shadow-[inset_0_0_16px_rgba(0,229,255,0.16)]' : 'bg-[#101828]'}`}>
+                      {today ? (
+                        <span className="inline-flex items-center justify-center gap-1 text-sm font-bold leading-none" title="Dnes">
+                          <DayMark />
+                          DNES
+                        </span>
+                      ) : null}
                     </td>
                     <td className={`${cell} ${marked ? '' : 'bg-[#101828]'} text-center`}>
                       <button
