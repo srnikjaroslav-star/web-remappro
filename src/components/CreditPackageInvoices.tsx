@@ -521,11 +521,18 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
     }
   };
 
+  const documentFees = useMemo(() => {
+    const map = new Map<string, { fee: number; net: number }>();
+    for (const entry of settlement?.documentFees ?? []) {
+      if (entry.invoiceNumber) map.set(entry.invoiceNumber, entry);
+    }
+    return map;
+  }, [settlement]);
   const columns = scope === 'admin'
-    ? 'minmax(0,max(0px,calc((100% - 18.5rem) * 25 / 97))) minmax(0,max(0px,calc((100% - 18.5rem) * 21 / 97))) minmax(0,1fr) minmax(0,max(0px,calc((100% - 18.5rem) * 14 / 97))) minmax(0,max(0px,calc((100% - 18.5rem) * 14 / 97))) 14.25rem'
+    ? '8.75rem 8.375rem minmax(0,1fr) 5.75rem 6.625rem 9.75rem 7rem 12.125rem'
     : 'minmax(8.75rem,1.45fr) minmax(8.25rem,1.15fr) minmax(5.5rem,0.75fr) minmax(5.75rem,0.75fr) 15.5rem';
   const gridStyle = { gridTemplateColumns: columns };
-  const headCell = 'flex min-w-0 items-center border-y-2 border-[#22d3ee] border-r border-[#155e75] bg-[#0b1929] px-2 py-3 text-sm font-bold uppercase tracking-wide text-[#fef08a]';
+  const headCell = 'flex min-w-0 items-center whitespace-nowrap border-y-2 border-[#22d3ee] border-r border-[#155e75] bg-[#0b1929] px-2 py-3 text-sm font-bold uppercase tracking-wide text-[#fef08a]';
   const bodyCell = scope === 'admin'
     ? 'flex min-h-8 min-w-0 items-center border-b border-r border-[#155e75]/80 px-2 py-1 text-sm leading-none'
     : 'flex min-w-0 items-center border-b border-r border-[#155e75]/80 px-2 py-[3px] text-sm';
@@ -659,7 +666,9 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
               {scope === 'admin' ? <div className={headCell} role="columnheader">{t('packageInvoiceClient')}</div> : null}
               <div className={headCell} role="columnheader">{t('packageInvoiceCredits')}</div>
               <div className={headCell} role="columnheader">{t('packageInvoiceAmount')}</div>
-              <div className={`${headCell} justify-center text-center`} role="columnheader">{t('packageInvoiceActions')}</div>
+              {scope === 'admin' ? <div className={headCell} role="columnheader">{t('packageInvoiceStripeFee')}</div> : null}
+              {scope === 'admin' ? <div className={headCell} role="columnheader">{t('packageInvoiceNetAmount')}</div> : null}
+              <div className={`${headCell} ${scope === 'admin' ? 'justify-start' : 'justify-center text-center'}`} role="columnheader">{t('packageInvoiceActions')}</div>
             </div>
           </div>
           <div
@@ -675,6 +684,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
               const lead = selected
                 ? 'bg-[#072636] shadow-[inset_3px_0_0_#22d3ee,inset_0_0_16px_rgba(0,242,255,0.2)]'
                 : 'group-hover:bg-primary/10';
+              const linkedFee = settlementState === 'ready' ? documentFees.get(row.invoiceNumber) : undefined;
               return (
                 <div
                   key={key}
@@ -684,7 +694,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                   className="group grid cursor-pointer text-slate-100"
                   style={gridStyle}
                 >
-                  <div className={`${bodyCell} font-mono font-bold text-cyan-200 ${lead}`} role="cell" data-label={t('packageInvoiceNumber')}>{row.invoiceNumber}</div>
+                  <div className={`${bodyCell} whitespace-nowrap font-mono font-bold text-cyan-200 ${lead}`} role="cell" data-label={t('packageInvoiceNumber')}>{row.invoiceNumber}</div>
                   <div className={`${bodyCell} whitespace-nowrap text-slate-300 ${tone}`} role="cell" data-label={t('packageInvoiceDate')}>{when(row.issuedAt)}</div>
                   {scope === 'admin' ? (
                     <div className={`${bodyCell} truncate ${tone}`} role="cell" data-label={t('packageInvoiceClient')} title={row.accountEmail}>
@@ -697,8 +707,18 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                     </span>
                   </div>
                   <div className={`${bodyCell} whitespace-nowrap tabular-nums ${tone}`} role="cell" data-label={t('packageInvoiceAmount')}>{money(row.amount, language)}</div>
+                  {scope === 'admin' ? (
+                    <div className={`${bodyCell} whitespace-nowrap tabular-nums text-[#fde047] ${tone}`} role="cell" data-label={t('packageInvoiceStripeFee')}>
+                      {linkedFee ? money(linkedFee.fee, language) : '—'}
+                    </div>
+                  ) : null}
+                  {scope === 'admin' ? (
+                    <div className={`${bodyCell} whitespace-nowrap tabular-nums text-[#86efac] ${tone}`} role="cell" data-label={t('packageInvoiceNetAmount')}>
+                      {linkedFee ? money(linkedFee.net, language) : '—'}
+                    </div>
+                  ) : null}
                   <div className={scope === 'admin' ? `flex min-h-8 min-w-0 items-center self-stretch border-b border-r border-[#155e75]/80 p-0 text-sm leading-none ${tone}` : `${bodyCell} justify-center ${tone}`} role="cell" data-label={t('packageInvoiceActions')}>
-                    <div className={scope === 'admin' ? 'invoice-action-row flex h-8 min-h-8 w-full items-center justify-center gap-0' : 'flex justify-center gap-2'}>
+                    <div className={scope === 'admin' ? 'invoice-action-row flex h-8 min-h-8 w-full items-center justify-start gap-0' : 'flex justify-center gap-2'}>
                       <button
                         type="button"
                         disabled={busyId === row.id}
@@ -731,7 +751,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                             <Trash2 className="h-3.5 w-3.5 drop-shadow-[0_0_2px_rgba(251,113,133,0.65)] transition-[filter] duration-200" />
                           </button>
                         ) : (
-                          <span aria-hidden="true" className="invoice-action-reserve inline-flex h-8 w-8 shrink-0 self-center" />
+                          <span aria-hidden="true" className="invoice-action-reserve ml-[6px] -mr-[6px] inline-flex h-8 w-8 shrink-0 self-center" />
                         )
                       ) : null}
                     </div>
