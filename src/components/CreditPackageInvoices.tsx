@@ -69,10 +69,10 @@ const when = (value: string) => {
   return `${day}.${month}.${pick('year')} ${hour}:${minute}`;
 };
 
-const creditsBadge = (value: number) => {
+const creditsBadge = (value: number, plain = false) => {
   const rounded = Math.round(value);
   const label = Math.abs(value - rounded) < 0.001 ? String(rounded) : value.toLocaleString('sk-SK');
-  return `+${label} kr.`;
+  return plain ? `+${label}KR` : `+${label} kr.`;
 };
 
 const PdfCanvasPreview = ({ preview, onClose }: { preview: Preview; onClose: () => void }) => {
@@ -701,10 +701,16 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                       {(clientNames[row.userId] || '').trim() || row.company || row.accountName || row.accountEmail || '—'}
                     </div>
                   ) : null}
-                  <div className={`${bodyCell} ${tone}`} role="cell" data-label={t('packageInvoiceCredits')}>
-                    <span className={`inline-flex rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-bold text-emerald-400 ${scope === 'admin' ? 'items-center self-center leading-none' : ''}`}>
-                      {creditsBadge(row.credits)}
-                    </span>
+                  <div className={`${bodyCell}${scope === 'admin' ? ' !p-0' : ''} ${tone}`} role="cell" data-label={t('packageInvoiceCredits')}>
+                    {scope === 'admin' ? (
+                      <span className="flex flex-1 items-center self-stretch whitespace-nowrap bg-emerald-500/15 px-2 text-sm font-bold leading-none text-emerald-400">
+                        {creditsBadge(row.credits, true)}
+                      </span>
+                    ) : (
+                      <span className="inline-flex rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-bold text-emerald-400">
+                        {creditsBadge(row.credits)}
+                      </span>
+                    )}
                   </div>
                   <div className={`${bodyCell} whitespace-nowrap tabular-nums ${tone}`} role="cell" data-label={t('packageInvoiceAmount')}>{money(row.amount, language)}</div>
                   {scope === 'admin' ? (
