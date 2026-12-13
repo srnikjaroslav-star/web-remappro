@@ -537,12 +537,12 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
                     <span className="text-base font-medium leading-none text-white">{client.email || '—'}</span>
                   </td>
                   <td
-                    className={`${bodyCell} !px-1 text-center${picked}`}
+                    className={`${bodyCell} !px-1 text-center ${portalLanguage === 'EN' ? '!bg-amber-300/15' : '!bg-sky-400/15'}${picked}`}
                     data-label="Jazyk"
                     style={{ width: languageColumn, minWidth: languageColumn, maxWidth: languageColumn }}
                     title={portalLanguage === 'EN' ? 'Klientsky portál: EN' : 'Klientsky portál: SK'}
                   >
-                    <span className={`flex h-5 w-full max-w-full items-center justify-center rounded px-1 text-xs font-bold leading-none tracking-wide md:h-full ${portalLanguage === 'EN' ? 'border border-amber-300/75 bg-amber-300/15 text-amber-200' : 'border border-sky-400/75 bg-sky-400/15 text-sky-300'}`}>
+                    <span className={`flex h-5 w-full max-w-full items-center justify-center px-1 text-xs font-bold leading-none tracking-wide md:h-full ${portalLanguage === 'EN' ? 'text-amber-200' : 'text-sky-300'}`}>
                       {portalLanguage}
                     </span>
                   </td>
