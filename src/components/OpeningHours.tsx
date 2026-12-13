@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown } from 'lucide-react';
+import { Calendar, ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   DAY_KEYS,
@@ -47,9 +47,7 @@ const todayWindow: Record<DayKey, string> = {
 };
 
 const DayMark = () => (
-  <span className="inline-flex h-4 shrink-0 items-center rounded-[3px] border border-current px-0.5 text-[9px] font-black leading-none tracking-tight" aria-hidden="true">
-    RP
-  </span>
+  <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" strokeWidth={2} />
 );
 
 const MODE_GLOW = {
