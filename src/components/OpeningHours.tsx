@@ -36,26 +36,6 @@ const DAY_LABELS: Record<DayKey, string> = {
   sun: 'Nedeľa',
 };
 
-const todayFill: Record<DayKey, string> = {
-  mon: '!bg-primary/15 shadow-[inset_0_0_16px_rgba(0,242,255,0.35)]',
-  tue: '!bg-primary/15 shadow-[inset_0_0_16px_rgba(0,242,255,0.35)]',
-  wed: '!bg-primary/15 shadow-[inset_0_0_16px_rgba(0,242,255,0.35)]',
-  thu: '!bg-primary/15 shadow-[inset_0_0_16px_rgba(0,242,255,0.35)]',
-  fri: '!bg-primary/15 shadow-[inset_0_0_16px_rgba(0,242,255,0.35)]',
-  sat: '!bg-yellow-300/15 shadow-[inset_0_0_16px_rgba(253,224,71,0.35)]',
-  sun: '!bg-red-400/15 shadow-[inset_0_0_16px_rgba(248,113,113,0.32)]',
-};
-
-const dayNameText: Record<DayKey, string> = {
-  mon: 'text-primary',
-  tue: 'text-primary',
-  wed: 'text-primary',
-  thu: 'text-primary',
-  fri: 'text-primary',
-  sat: 'text-yellow-300',
-  sun: 'text-red-400',
-};
-
 const DayMark = () => (
   <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" strokeWidth={2} />
 );
@@ -532,7 +512,7 @@ const OpeningHours = () => {
             <thead>
               <tr className={`border-b-2 ${neonRule} bg-[#0a192f]`}>
                 <th className={`w-full whitespace-nowrap border-r ${neonRule} p-2.5 text-left text-sm font-extrabold uppercase tracking-wide text-white`}>Deň otváracích hodín</th>
-                <th className={`w-[1%] whitespace-nowrap border-r ${neonRule} p-2.5 text-center text-sm font-extrabold uppercase tracking-wide text-white`}>Aktuálny deň</th>
+                <th className={`w-[1%] whitespace-nowrap border-r ${neonRule} p-2.5 text-left text-sm font-extrabold uppercase tracking-wide text-white`}>Stav dňa</th>
                 <th className={`whitespace-nowrap border-r ${neonRule} p-2.5 text-center text-sm font-extrabold uppercase tracking-wide text-white`}>Prevádzka</th>
                 <th className={`whitespace-nowrap border-r ${neonRule} p-2.5 text-center text-sm font-extrabold uppercase tracking-wide text-cyan-100`}>Čas — Od</th>
                 <th className={`whitespace-nowrap border-r ${neonRule} p-2.5 text-center text-sm font-extrabold uppercase tracking-wide text-cyan-100`}>Čas — Do</th>
@@ -547,17 +527,20 @@ const OpeningHours = () => {
                 return (
                   <tr key={key} onClick={() => setSelectedDay(key)} className={`cursor-pointer border-b ${neonRule}`}>
                     <td className={`border-b ${neonRule} border-r px-4 py-2 align-middle ${marked ? 'bg-[#083044] text-[#67e8f9] shadow-[inset_3px_0_0_#00e5ff,inset_0_0_16px_rgba(0,229,255,0.18)]' : dayTone[key]}`}>
-                      <p className="text-lg font-bold leading-none">{DAY_LABELS[key]}</p>
+                      <p className="flex items-center gap-2 text-lg font-bold leading-none">
+                        <span>{DAY_LABELS[key]}</span>
+                        {today ? (
+                          <span className="inline-flex items-center gap-1 text-sm font-bold leading-none" title="Dnes">
+                            <DayMark />
+                            DNES
+                          </span>
+                        ) : null}
+                      </p>
                     </td>
-                    <td className={`w-[1%] whitespace-nowrap border-b border-r ${neonRule} px-2 py-2 align-middle text-center ${todayFill[key]} ${today || !marked ? dayNameText[key] : 'text-[#67e8f9]'}`}>
-                      {today ? (
-                        <span className="inline-flex items-center justify-center gap-1 text-sm font-bold leading-none" title="Dnes">
-                          <DayMark />
-                          DNES
-                        </span>
-                      ) : (
-                        <span className="text-sm font-bold leading-none">{DAY_LABELS[key]}</span>
-                      )}
+                    <td className={`${cell} ${marked ? '' : 'bg-[#101828]'} whitespace-nowrap`}>
+                      <span className={`text-sm font-bold leading-none ${day.open ? 'text-emerald-300' : 'text-red-300'}`}>
+                        {day.open ? 'Povoľuje objednávky a kredity' : 'Blokuje objednávky a kredity'}
+                      </span>
                     </td>
                     <td className={`${cell} ${marked ? '' : 'bg-[#101828]'} text-center`}>
                       <button
