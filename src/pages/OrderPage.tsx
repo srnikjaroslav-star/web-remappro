@@ -1441,7 +1441,7 @@ const OrderPage = () => {
                 )}
               </div>
               {authUser ? (
-                <div className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-primary/50 bg-secondary px-2 py-0.5 text-primary shadow-[0_0_16px_rgba(0,242,255,0.35)]">
+                <div className="order-header-account inline-flex shrink-0 items-center gap-2 rounded-lg border border-primary/50 bg-secondary px-2 py-0.5 text-primary shadow-[0_0_16px_rgba(0,242,255,0.35)]">
                   <ConnectionDot
                     online={connected}
                     label={connected ? t('connectionOnline') : t('connectionOffline')}

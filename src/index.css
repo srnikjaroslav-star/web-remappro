@@ -2749,11 +2749,17 @@
 /* Admin invoices on phones only. Desktop from 768px keeps its layout. */
 @media (max-width: 767px) {
   .admin-invoices,
-  .admin-invoices .admin-invoice-frame,
   .admin-invoices .admin-invoice-settlement {
     max-width: 100%;
     min-width: 0;
     overflow-x: hidden;
+  }
+
+  .admin-invoices .admin-invoice-frame {
+    max-width: 100%;
+    min-width: 0;
+    max-height: none;
+    overflow: visible;
   }
 
   .admin-invoices > div:first-child {
@@ -2776,12 +2782,20 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .admin-invoices .admin-invoice-frame > .shrink-0,
+  .admin-invoices .admin-invoice-frame > .shrink-0 {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100%;
+  }
+
   .admin-invoices .admin-invoice-frame .invoice-doc-scroll {
     width: 100% !important;
     min-width: 0 !important;
     max-width: 100%;
-    overflow-x: hidden;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0.75rem 0.25rem 1rem;
   }
 
   .admin-invoices .admin-invoice-frame > .shrink-0 {
@@ -2791,8 +2805,11 @@
   .admin-invoices .admin-invoice-frame .group.grid {
     display: flex !important;
     flex-direction: column;
-    margin: 0.5rem;
-    overflow: hidden;
+    flex-shrink: 0;
+    height: auto;
+    max-height: none;
+    margin: 0.75rem 0.25rem;
+    overflow: visible;
     border: 1px solid rgba(21, 94, 117, 0.8);
     border-radius: 0.5rem;
   }
@@ -2870,6 +2887,46 @@
   .admin-accounting-dialog > div:first-child > button {
     width: 2.75rem;
     min-width: 2.75rem;
+  }
+}
+
+/* Client portal header below 768px only. Desktop layout stays unchanged. */
+@media (max-width: 767px) {
+  .order-header-bar {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    row-gap: 0.5rem;
+  }
+
+  .order-header-actions {
+    flex-basis: 100%;
+    flex-shrink: 1 !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-start;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-left: 0;
+    column-gap: 0.5rem;
+    row-gap: 0.5rem;
+  }
+
+  .order-header-account {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    justify-content: flex-start;
+    row-gap: 0.375rem;
+  }
+
+  .order-header-actions > button,
+  .order-header-account > button,
+  .order-lang-btn,
+  .order-signin-btn {
+    min-height: 44px;
+    height: auto;
   }
 }
 
