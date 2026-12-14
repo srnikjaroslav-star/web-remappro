@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, Copy, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { loadServiceCatalog, notifyServiceCatalogChanged, peekServiceCatalog, subscribeServiceCatalog, type CatalogService } from '@/lib/serviceCatalog';
 import { useLanguage } from '@/i18n/LanguageContext';
@@ -160,6 +160,38 @@ const adminCreditLabel = (value: number) => {
   return `${text}KR`;
 };
 
+const SERVICE_NOTES_KEY = 'remappro-service-important-notes';
+
+const readServiceNotes = (): Record<string, string> => {
+  try {
+    const raw = localStorage.getItem(SERVICE_NOTES_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const notes: Record<string, string> = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      if (typeof value === 'string' && value.trim()) notes[key] = value;
+    }
+    return notes;
+  } catch {
+    return {};
+  }
+};
+
+const NoteEmptyIcon = () => (
+  <svg viewBox="0 0 16 16" aria-hidden="true" className="h-4 w-4 shrink-0">
+    <path d="M3.4 2.2h6.05L12.6 5.15V13.8H3.4z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+    <path d="M9.15 2.35V5.25h3.2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+  </svg>
+);
+
+const NoteSavedIcon = () => (
+  <svg viewBox="0 0 16 16" aria-hidden="true" className="h-4 w-4 shrink-0">
+    <path d="M3.4 2.2h6.05L12.6 5.15V13.8H3.4z" fill="currentColor" fillOpacity="0.35" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+    <path d="M5.5 8.05h4.7M5.5 10.35h3.15" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+  </svg>
+);
+
 const AdminServices = () => {
   const { t } = useLanguage();
   const knownCatalog = peekServiceCatalog();
@@ -193,6 +225,70 @@ const AdminServices = () => {
   const [editDraft, setEditDraft] = useState<Draft>(emptyDraft);
   const [busy, setBusy] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<CatalogService | null>(null);
+  const [notes, setNotes] = useState<Record<string, string>>(readServiceNotes);
+  const [noteService, setNoteService] = useState<CatalogService | null>(null);
+  const [noteDraft, setNoteDraft] = useState('');
+  const [noteCopied, setNoteCopied] = useState(false);
+
+  useEffect(() => {
+    if (!noteService) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setNoteService(null);
+      setNoteCopied(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [noteService]);
+
+  const openNote = (service: CatalogService) => {
+    setNoteCopied(false);
+    setNoteDraft(notes[service.id] ?? '');
+    setNoteService(service);
+  };
+
+  const closeNote = () => {
+    setNoteService(null);
+    setNoteCopied(false);
+  };
+
+  const saveNote = () => {
+    if (!noteService) return;
+    const text = noteDraft.trim();
+    const next = { ...notes };
+    if (text) next[noteService.id] = text;
+    else delete next[noteService.id];
+    localStorage.setItem(SERVICE_NOTES_KEY, JSON.stringify(next));
+    setNotes(next);
+    setNoteService(null);
+    setNoteCopied(false);
+  };
+
+  const copyNote = async () => {
+    const text = noteDraft;
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    } catch {
+      const helper = document.createElement('textarea');
+      helper.value = text;
+      helper.setAttribute('readonly', '');
+      helper.style.position = 'fixed';
+      helper.style.left = '-9999px';
+      document.body.appendChild(helper);
+      helper.select();
+      copied = document.execCommand('copy');
+      helper.remove();
+    }
+    if (!copied) {
+      toast.error('Text sa nepodarilo skopírovať.');
+      return;
+    }
+    setNoteCopied(true);
+    window.setTimeout(() => setNoteCopied(false), 1500);
+  };
 
   const reload = async () => {
     try {
@@ -447,6 +543,45 @@ const AdminServices = () => {
         </div>,
         document.body,
       )}
+      {noteService && createPortal(
+        <div className="service-note-overlay fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="service-note-title"
+            className="service-note-dialog w-full max-w-lg rounded-xl border-2 border-[#eab308] bg-[#2a2108] p-4 shadow-[0_0_28px_rgba(234,179,8,0.35)]"
+          >
+            <div className="mb-3 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#fde68a]">Dôležité</p>
+                <h2 id="service-note-title" className="mt-1 break-words text-lg font-bold leading-tight" style={{ color: choiceColor(visualGroup(noteService)) }}>{noteService.name}</h2>
+                <p className="mt-1 break-words text-sm font-normal leading-snug" style={{ color: choiceColor(visualGroup(noteService)) }}>{choiceLabel(visualGroup(noteService), t)}</p>
+              </div>
+              <button type="button" onClick={closeNote} aria-label="Zavrieť" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-none border border-[#eab308] bg-[#eab308]/15 text-xl leading-none text-[#fde68a]">
+                ×
+              </button>
+            </div>
+            <textarea
+              value={noteDraft}
+              onChange={(event) => setNoteDraft(event.target.value)}
+              rows={6}
+              autoFocus
+              placeholder="Poznámka pre klienta, napríklad dlhé pokyny pri SCR/AdBlue"
+              className="service-note-field w-full resize-y rounded-md border border-[#eab308] bg-black/35 px-3 py-2 text-sm leading-relaxed text-white placeholder:text-[#fde68a]/45 focus:outline-none"
+            />
+            <div className="service-note-actions mt-3 flex items-center justify-end gap-2">
+              <button type="button" onClick={() => { void copyNote(); }} aria-label="Kopírovať text" title="Kopírovať text" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#eab308] bg-[#eab308]/15 text-[#fde68a]">
+                {noteCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+              </button>
+              <button type="button" onClick={saveNote} className="inline-flex h-[42px] items-center gap-2 rounded-none border border-green-400/80 bg-green-500/10 px-4 text-sm font-bold uppercase tracking-wide text-green-400 shadow-[0_0_14px_rgba(74,222,128,0.32)] transition-colors hover:border-green-400 hover:bg-green-500/16 hover:shadow-[0_0_16px_rgba(74,222,128,0.42)]">
+                <Check className="h-4 w-4" />
+                Uložiť
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
 
       <div className="h-fit w-full shrink-0 rounded-xl border border-primary/20 bg-background/40 shadow-[0_0_30px_rgba(59,130,246,0.15)] backdrop-blur-xl lg:flex lg:h-auto lg:min-h-0 lg:flex-1 lg:shrink lg:flex-col lg:overflow-hidden">
         <div className="admin-services-toolbar flex items-center justify-end gap-3 border-b border-primary/30 bg-[#0a192f] py-2.5 pl-4 pr-4">
@@ -567,14 +702,15 @@ const AdminServices = () => {
                 <th className="sticky top-0 z-20 w-full min-w-[18rem] whitespace-nowrap border-r border-slate-500 bg-[#0a192f] p-2.5 text-left align-middle text-sm font-bold uppercase tracking-wide text-white">Služba</th>
                 <th className="sticky top-0 z-20 whitespace-nowrap border-r border-slate-500 bg-[#0a192f] p-2.5 text-left align-middle text-sm font-bold uppercase tracking-wide text-white">Kategória</th>
                 <th className="sticky top-0 z-20 min-w-[8.5rem] whitespace-nowrap border-r border-slate-500 bg-[#0a192f] p-4 text-center align-middle text-sm font-bold uppercase tracking-wide text-white">Kredity</th>
-                <th className="sticky top-0 right-0 z-30 min-w-[16.690625rem] whitespace-nowrap border-r border-slate-500 bg-[#0a192f] p-2.5 text-center align-middle text-sm font-bold uppercase tracking-wide text-white">Akcie</th>
+                <th className="sticky top-0 z-20 w-px whitespace-nowrap border-r border-slate-500 bg-[#0a192f] p-2.5 text-center align-middle text-sm font-bold uppercase tracking-wide text-white">Dôležité</th>
+                <th className="sticky top-0 right-0 z-30 w-px whitespace-nowrap border-r border-slate-500 bg-[#0a192f] p-2.5 text-center align-middle text-sm font-bold uppercase tracking-wide text-white">Akcie</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={4} className="py-12 text-center text-muted-foreground">Načítavam služby...</td></tr>
+                <tr><td colSpan={5} className="py-12 text-center text-muted-foreground">Načítavam služby...</td></tr>
               ) : visible.length === 0 ? (
-                <tr><td colSpan={4} className="py-12 text-center text-muted-foreground">Žiadne služby</td></tr>
+                <tr><td colSpan={5} className="py-12 text-center text-muted-foreground">Žiadne služby</td></tr>
               ) : visible.map((service) => {
                 const picked = selectedId === service.id
                   ? ' bg-[#0b2430] shadow-[inset_0_0_18px_rgba(0,242,255,0.16)]'
@@ -583,7 +719,7 @@ const AdminServices = () => {
                 return (
                   <tr key={service.id} onClick={() => setSelectedId(service.id)} className="cursor-pointer border-b border-slate-800/60">
                     <td className={cell}>
-                      <p className="text-lg font-bold leading-none text-cyan-400">{service.name}</p>
+                      <p className="text-lg font-bold leading-none" style={{ color: choiceColor(visualGroup(service)) }}>{service.name}</p>
                       {service.description && <p className="mt-1 text-xs text-white/70">{service.description}</p>}
                     </td>
                     <td className={`border-r border-slate-800/60 px-4 py-0 align-middle text-sm font-normal text-white${picked}`}>
@@ -592,13 +728,23 @@ const AdminServices = () => {
                     <td className={`${cell} text-center`}>
                       <p className="whitespace-nowrap text-xl font-bold leading-none text-primary">{adminCreditLabel(service.price)}</p>
                     </td>
-                    <td className="sticky right-0 z-10 border-r border-slate-800/60 bg-[#070d16] px-0 py-0 align-middle">
-                      <div className="flex h-8 w-full gap-1.5">
-                        <button type="button" onClick={(event) => { event.stopPropagation(); beginEdit(service); }} className="service-action-breathe-green inline-flex h-full min-w-0 flex-1 items-center justify-center gap-2 rounded-md border border-[#22c55e] bg-[rgba(34,197,94,0.16)] px-3 text-sm font-bold uppercase tracking-wide text-[#4ade80] shadow-[0_0_16px_rgba(34,197,94,0.45)] transition-[background-color,border-color,color] duration-200 hover:border-[#86efac] hover:bg-[rgba(34,197,94,0.28)]">
+                    <td className={`${cell} w-px whitespace-nowrap text-center`}>
+                      <button
+                        type="button"
+                        onClick={(event) => { event.stopPropagation(); openNote(service); }}
+                        className="inline-flex h-8 w-auto shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-[#eab308] bg-[#eab308]/15 px-2.5 text-sm font-bold uppercase tracking-wide text-[#fde68a]"
+                      >
+                        {notes[service.id] ? <NoteSavedIcon /> : <NoteEmptyIcon />}
+                        Dôležité
+                      </button>
+                    </td>
+                    <td className="sticky right-0 z-10 w-px whitespace-nowrap border-r border-slate-800/60 bg-[#070d16] px-1.5 py-0 align-middle">
+                      <div className="inline-flex h-8 w-auto items-center gap-1.5">
+                        <button type="button" onClick={(event) => { event.stopPropagation(); beginEdit(service); }} className="service-action-breathe-green inline-flex h-full w-auto shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-[#22c55e] bg-[rgba(34,197,94,0.16)] px-3 text-sm font-bold uppercase tracking-wide text-[#4ade80] shadow-[0_0_16px_rgba(34,197,94,0.45)] transition-[background-color,border-color,color] duration-200 hover:border-[#86efac] hover:bg-[rgba(34,197,94,0.28)]">
                           <Pencil className="h-4 w-4 shrink-0" />
                           Upraviť
                         </button>
-                        <button type="button" disabled={busy} onClick={() => setPendingDelete(service)} className="service-action-breathe-red inline-flex h-full min-w-0 flex-1 items-center justify-center gap-2 rounded-md border border-[#f87171] bg-[rgba(239,68,68,0.16)] px-3 text-sm font-bold uppercase tracking-wide text-[#fca5a5] shadow-[0_0_16px_rgba(248,113,113,0.45)] transition-[background-color,border-color,color] duration-200 hover:border-[#fb923c] hover:bg-[rgba(251,146,60,0.22)] disabled:opacity-60">
+                        <button type="button" disabled={busy} onClick={() => setPendingDelete(service)} className="service-action-breathe-red inline-flex h-full w-auto shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-[#f87171] bg-[rgba(239,68,68,0.16)] px-3 text-sm font-bold uppercase tracking-wide text-[#fca5a5] shadow-[0_0_16px_rgba(248,113,113,0.45)] transition-[background-color,border-color,color] duration-200 hover:border-[#fb923c] hover:bg-[rgba(251,146,60,0.22)] disabled:opacity-60">
                           <Trash2 className="h-4 w-4 shrink-0" />
                           Zmazať
                         </button>
