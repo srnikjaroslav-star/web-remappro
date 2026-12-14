@@ -552,7 +552,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
 
   return (
     <section className={`rounded-xl border border-primary/45 bg-[#050910] p-3 shadow-[0_0_28px_rgba(0,242,255,0.14)] ${scope === 'admin' ? 'admin-invoices' : ''} ${scope === 'client' ? 'client-invoices-panel flex min-h-0 min-w-0 flex-1 flex-col' : ''}`}>
-      <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className={`${scope === 'client' ? 'client-invoice-head ' : ''}flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between`}>
         <h2 className={`text-sm font-bold uppercase tracking-[0.12em] ${scope === 'client' ? 'border-b border-[#22d3ee] pb-1 text-[#22d3ee]' : 'text-[#5eead4]'}`}>{t('packageInvoicesTitle')}</h2>
         {headerAction ? (
           <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
@@ -614,7 +614,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
           </div>
         ) : (
           <div className="client-export-row flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-            <label className="group relative block w-full min-w-0 max-w-[11.75rem] sm:w-[11.75rem] sm:max-w-[11.75rem] sm:basis-[11.75rem] sm:shrink-0">
+            <label className="client-invoice-search group relative block w-full min-w-0 max-w-[11.75rem] sm:w-[11.75rem] sm:max-w-[11.75rem] sm:basis-[11.75rem] sm:shrink-0">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8fdfff]/65 transition-[color,filter] duration-200 group-focus-within:text-[#e7fbff] group-focus-within:drop-shadow-[0_0_6px_rgba(0,242,255,0.75)] group-[&:has(input:not(:placeholder-shown))]:text-[#e7fbff] group-[&:has(input:not(:placeholder-shown))]:drop-shadow-[0_0_6px_rgba(0,242,255,0.75)]" />
               <input
                 value={query}
