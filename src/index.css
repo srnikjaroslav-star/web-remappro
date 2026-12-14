@@ -3462,9 +3462,11 @@
     min-height: 44px;
   }
 
-  .service-note-dialog .service-note-actions button:first-child {
+  .service-note-dialog .service-note-actions button:first-child,
+  .service-note-dialog button[aria-label='Zavrieť'] {
     width: 44px;
     min-width: 44px;
+    height: 44px;
   }
 }
 
