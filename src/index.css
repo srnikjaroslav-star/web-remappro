@@ -3192,8 +3192,26 @@
   }
 }
 
-/* Admin orders ID column on phones only. Desktop column widths stay as they are. */
+/* Admin orders on phones only. Desktop cards and column widths stay as they are. */
 @media (max-width: 767px) {
+  .admin-portal .admin-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .admin-portal .admin-stats > div {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .admin-portal .admin-stats p {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .admin-portal .admin-orders-scroll {
     max-width: 100%;
     min-width: 0;
@@ -3202,18 +3220,18 @@
   }
 
   .admin-portal .admin-orders-scroll table {
-    width: 98.75rem;
-    min-width: 98.75rem;
+    width: 97.25rem;
+    min-width: 97.25rem;
   }
 
   .admin-portal .admin-orders-scroll col:first-child {
-    width: 11.5rem !important;
+    width: 10rem !important;
   }
 
   .admin-portal .admin-orders-scroll th:first-child,
   .admin-portal .admin-orders-scroll td:first-child {
-    width: 11.5rem;
-    min-width: 11.5rem;
+    width: 10rem;
+    min-width: 10rem;
   }
 }
 
