@@ -3405,3 +3405,26 @@
   }
 }
 
+/* Admin client cards on Android under 768px. iPhone and desktop keep their padding. */
+@media (max-width: 767px) {
+  html[data-platform="android"] .admin-portal .admin-clients-scroll tr {
+    box-sizing: border-box;
+    width: calc(100% - 1rem);
+    max-width: calc(100% - 1rem);
+  }
+
+  html[data-platform="android"] .admin-portal .admin-clients-scroll td {
+    box-sizing: border-box;
+    min-width: 0 !important;
+    padding-right: 16px !important;
+    overflow: hidden;
+  }
+
+  html[data-platform="android"] .admin-portal .admin-clients-scroll td > span,
+  html[data-platform="android"] .admin-portal .admin-clients-scroll td > div {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+}
+
