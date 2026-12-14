@@ -2836,13 +2836,38 @@
     color: rgba(254, 240, 138, 0.9);
   }
 
+  .admin-invoices .admin-invoice-frame [role="cell"]:has(.invoice-action-row) {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding-right: 0.75rem;
+    padding-left: 0.625rem;
+  }
+
   .admin-invoices .admin-invoice-frame .invoice-action-row {
     width: auto;
+    max-width: 100%;
+    min-width: 0;
+    flex: 1 1 auto;
     height: auto;
     margin-left: auto;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 0.5rem;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  .admin-invoices .admin-invoice-frame .invoice-action-row > button,
+  .admin-invoices .admin-invoice-frame .invoice-action-reserve {
+    margin-left: 0;
+    margin-right: 0;
+    max-width: 100%;
+  }
+
+  .admin-invoices .admin-invoice-frame .invoice-action-row > button:not([aria-label]) {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+    min-width: 0;
   }
 
   .admin-invoices .admin-invoice-frame button {
