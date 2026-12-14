@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Copy, Plus, Search, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { loadServiceCatalog, notifyServiceCatalogChanged, peekServiceCatalog, subscribeServiceCatalog, type CatalogService } from '@/lib/serviceCatalog';
+import { loadSharedServiceNotes, readCachedServiceNotes, saveServiceNote, subscribeServiceNotes, type ServiceNotes } from '@/lib/serviceNotes';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { supabase } from '@/lib/supabase';
 
@@ -160,24 +161,6 @@ const adminCreditLabel = (value: number) => {
   return `${text}KR`;
 };
 
-const SERVICE_NOTES_KEY = 'remappro-service-important-notes';
-
-const readServiceNotes = (): Record<string, string> => {
-  try {
-    const raw = localStorage.getItem(SERVICE_NOTES_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as unknown;
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-    const notes: Record<string, string> = {};
-    for (const [key, value] of Object.entries(parsed)) {
-      if (typeof value === 'string' && value.trim()) notes[key] = value;
-    }
-    return notes;
-  } catch {
-    return {};
-  }
-};
-
 const NoteEmptyIcon = () => (
   <svg viewBox="0 0 16 16" aria-hidden="true" className="h-4 w-4 shrink-0">
     <path d="M3.4 2.2h6.05L12.6 5.15V13.8H3.4z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
@@ -225,10 +208,27 @@ const AdminServices = () => {
   const [editDraft, setEditDraft] = useState<Draft>(emptyDraft);
   const [busy, setBusy] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<CatalogService | null>(null);
-  const [notes, setNotes] = useState<Record<string, string>>(readServiceNotes);
+  const [notes, setNotes] = useState<ServiceNotes>(readCachedServiceNotes);
   const [noteService, setNoteService] = useState<CatalogService | null>(null);
   const [noteDraft, setNoteDraft] = useState('');
   const [noteCopied, setNoteCopied] = useState(false);
+  const [noteSaving, setNoteSaving] = useState(false);
+  const notesRef = useRef(notes);
+  const noteServiceRef = useRef(noteService);
+  const noteDraftRef = useRef(noteDraft);
+  notesRef.current = notes;
+  noteServiceRef.current = noteService;
+  noteDraftRef.current = noteDraft;
+  const applySharedNotes = useCallback((next: ServiceNotes) => {
+    const open = noteServiceRef.current;
+    if (open && noteDraftRef.current === (notesRef.current[open.id] ?? '')) {
+      const fresh = next[open.id] ?? '';
+      noteDraftRef.current = fresh;
+      setNoteDraft(fresh);
+    }
+    notesRef.current = next;
+    setNotes(next);
+  }, []);
 
   useEffect(() => {
     if (!noteService) return;
@@ -243,24 +243,31 @@ const AdminServices = () => {
   }, [noteService]);
 
   const openNote = (service: CatalogService) => {
+    const draft = notesRef.current[service.id] ?? '';
+    noteDraftRef.current = draft;
+    noteServiceRef.current = service;
     setNoteCopied(false);
-    setNoteDraft(notes[service.id] ?? '');
+    setNoteDraft(draft);
     setNoteService(service);
   };
 
   const closeNote = () => {
+    noteServiceRef.current = null;
     setNoteService(null);
     setNoteCopied(false);
   };
 
-  const saveNote = () => {
-    if (!noteService) return;
-    const text = noteDraft.trim();
-    const next = { ...notes };
-    if (text) next[noteService.id] = text;
-    else delete next[noteService.id];
-    localStorage.setItem(SERVICE_NOTES_KEY, JSON.stringify(next));
-    setNotes(next);
+  const saveNote = async () => {
+    if (!noteService || noteSaving) return;
+    setNoteSaving(true);
+    const saved = await saveServiceNote(noteService.id, noteDraft);
+    setNoteSaving(false);
+    if (!saved) {
+      toast.error('Poznámku sa nepodarilo uložiť.');
+      return;
+    }
+    applySharedNotes(saved);
+    noteServiceRef.current = null;
     setNoteService(null);
     setNoteCopied(false);
   };
@@ -306,6 +313,20 @@ const AdminServices = () => {
       reload();
     });
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    loadSharedServiceNotes().then((next) => {
+      if (active) applySharedNotes(next);
+    });
+    const stop = subscribeServiceNotes((next) => {
+      if (active) applySharedNotes(next);
+    });
+    return () => {
+      active = false;
+      stop();
+    };
+  }, [applySharedNotes]);
 
   useEffect(() => {
     if (!categoryMenuOpen) return;
@@ -573,7 +594,7 @@ const AdminServices = () => {
               <button type="button" onClick={() => { void copyNote(); }} aria-label="Kopírovať text" title="Kopírovať text" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#eab308] bg-[#eab308]/15 text-[#fde68a]">
                 {noteCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               </button>
-              <button type="button" onClick={saveNote} className="inline-flex h-[42px] items-center gap-2 rounded-none border border-green-400/80 bg-green-500/10 px-4 text-sm font-bold uppercase tracking-wide text-green-400 shadow-[0_0_14px_rgba(74,222,128,0.32)] transition-colors hover:border-green-400 hover:bg-green-500/16 hover:shadow-[0_0_16px_rgba(74,222,128,0.42)]">
+              <button type="button" onClick={() => { void saveNote(); }} disabled={noteSaving} className="inline-flex h-[42px] items-center gap-2 rounded-none border border-green-400/80 bg-green-500/10 px-4 text-sm font-bold uppercase tracking-wide text-green-400 shadow-[0_0_14px_rgba(74,222,128,0.32)] transition-colors hover:border-green-400 hover:bg-green-500/16 hover:shadow-[0_0_16px_rgba(74,222,128,0.42)] disabled:opacity-60">
                 <Check className="h-4 w-4" />
                 Uložiť
               </button>
