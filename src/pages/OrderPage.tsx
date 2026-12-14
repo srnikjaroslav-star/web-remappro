@@ -1408,7 +1408,7 @@ const OrderPage = () => {
                   <div
                     role="listbox"
                     aria-label={t('language')}
-                    className="absolute right-0 top-[calc(100%+0.375rem)] z-50 min-w-full overflow-hidden rounded-lg border border-primary/50 bg-secondary py-1 shadow-[0_0_16px_rgba(0,242,255,0.35)]"
+                    className="order-lang-menu absolute right-0 top-[calc(100%+0.375rem)] z-50 min-w-full overflow-hidden rounded-lg border border-primary/50 bg-secondary py-1 shadow-[0_0_16px_rgba(0,242,255,0.35)]"
                   >
                     {([
                       ['sk', 'Slovenčina'],

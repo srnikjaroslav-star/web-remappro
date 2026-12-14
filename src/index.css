@@ -2953,6 +2953,19 @@
     min-height: 44px;
     height: auto;
   }
+
+  .order-lang-menu {
+    left: 0;
+    right: auto;
+    z-index: 80;
+    width: max-content;
+    min-width: 12rem;
+    max-width: calc(100vw - 1.5rem);
+  }
+
+  .order-lang-menu > button {
+    min-height: 44px;
+  }
 }
 
 /* Clients tab on phones only. Desktop from 768px keeps its layout. */
