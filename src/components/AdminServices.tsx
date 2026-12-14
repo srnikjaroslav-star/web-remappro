@@ -732,7 +732,7 @@ const AdminServices = () => {
                       <button
                         type="button"
                         onClick={(event) => { event.stopPropagation(); openNote(service); }}
-                        className="inline-flex h-8 w-auto shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-[#eab308] bg-[#eab308]/15 px-2.5 text-sm font-bold uppercase tracking-wide text-[#fde68a]"
+                        className="inline-flex h-8 w-auto shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-[#eab308] bg-[#eab308]/15 px-2.5 text-sm font-bold normal-case tracking-normal text-[#fde68a]"
                       >
                         {notes[service.id] ? <NoteSavedIcon /> : <NoteEmptyIcon />}
                         Dôležité
@@ -740,10 +740,10 @@ const AdminServices = () => {
                     </td>
                     <td className="sticky right-0 z-10 w-px whitespace-nowrap border-r border-slate-800/60 bg-[#070d16] px-1 py-0 align-middle">
                       <div className="inline-flex h-8 w-auto items-center gap-1.5">
-                        <button type="button" onClick={(event) => { event.stopPropagation(); beginEdit(service); }} className="service-action-breathe-green inline-flex h-full w-auto shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-[#22c55e] bg-[rgba(34,197,94,0.16)] px-2.5 text-sm font-bold uppercase tracking-wide text-[#4ade80] shadow-[0_0_16px_rgba(34,197,94,0.45)] transition-[background-color,border-color,color] duration-200 hover:border-[#86efac] hover:bg-[rgba(34,197,94,0.28)]">
+                        <button type="button" onClick={(event) => { event.stopPropagation(); beginEdit(service); }} className="service-action-breathe-green inline-flex h-full w-auto shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-[#22c55e] bg-[rgba(34,197,94,0.16)] px-2.5 text-sm font-bold normal-case tracking-normal text-[#4ade80] shadow-[0_0_16px_rgba(34,197,94,0.45)] transition-[background-color,border-color,color] duration-200 hover:border-[#86efac] hover:bg-[rgba(34,197,94,0.28)]">
                           Upraviť
                         </button>
-                        <button type="button" disabled={busy} onClick={() => setPendingDelete(service)} className="service-action-breathe-red inline-flex h-full w-auto shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-[#f87171] bg-[rgba(239,68,68,0.16)] px-2.5 text-sm font-bold uppercase tracking-wide text-[#fca5a5] shadow-[0_0_16px_rgba(248,113,113,0.45)] transition-[background-color,border-color,color] duration-200 hover:border-[#fb923c] hover:bg-[rgba(251,146,60,0.22)] disabled:opacity-60">
+                        <button type="button" disabled={busy} onClick={() => setPendingDelete(service)} className="service-action-breathe-red inline-flex h-full w-auto shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-[#f87171] bg-[rgba(239,68,68,0.16)] px-2.5 text-sm font-bold normal-case tracking-normal text-[#fca5a5] shadow-[0_0_16px_rgba(248,113,113,0.45)] transition-[background-color,border-color,color] duration-200 hover:border-[#fb923c] hover:bg-[rgba(251,146,60,0.22)] disabled:opacity-60">
                           Zmazať
                         </button>
                       </div>
