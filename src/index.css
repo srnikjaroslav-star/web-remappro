@@ -3192,6 +3192,31 @@
   }
 }
 
+/* Admin orders ID column on phones only. Desktop column widths stay as they are. */
+@media (max-width: 767px) {
+  .admin-portal .admin-orders-scroll {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .admin-portal .admin-orders-scroll table {
+    width: 98.75rem;
+    min-width: 98.75rem;
+  }
+
+  .admin-portal .admin-orders-scroll col:first-child {
+    width: 11.5rem !important;
+  }
+
+  .admin-portal .admin-orders-scroll th:first-child,
+  .admin-portal .admin-orders-scroll td:first-child {
+    width: 11.5rem;
+    min-width: 11.5rem;
+  }
+}
+
 /* Client invoices below 768px. iOS Safari collapses the dvh flex scrollport to 0. Desktop stays locked to the viewport. */
 @media (max-width: 767px) {
   .client-invoices-shell {
@@ -3277,6 +3302,31 @@
   .client-invoices-panel .admin-invoice-frame button {
     min-height: 44px;
     height: auto;
+  }
+}
+
+/* Admin orders ID column on phones only. Desktop column widths stay as they are. */
+@media (max-width: 767px) {
+  .admin-portal .admin-orders-scroll {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .admin-portal .admin-orders-scroll table {
+    width: 98.75rem;
+    min-width: 98.75rem;
+  }
+
+  .admin-portal .admin-orders-scroll col:first-child {
+    width: 11.5rem !important;
+  }
+
+  .admin-portal .admin-orders-scroll th:first-child,
+  .admin-portal .admin-orders-scroll td:first-child {
+    width: 11.5rem;
+    min-width: 11.5rem;
   }
 }
 
