@@ -3468,3 +3468,29 @@
   }
 }
 
+/* Tablet widths only. Phones already stack this bar, and from 1024px the desktop row stays unchanged. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .admin-portal .admin-services-toolbar {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    row-gap: 0.5rem;
+    max-width: 100%;
+    min-width: 0;
+    overflow: visible;
+  }
+
+  .admin-portal .admin-services-toolbar > button {
+    flex-shrink: 0;
+    max-width: 100%;
+    min-width: fit-content;
+  }
+
+  .admin-portal .admin-services-toolbar > .relative,
+  .admin-portal .admin-services-toolbar > span,
+  .admin-portal .admin-services-toolbar > div {
+    flex-shrink: 0;
+    max-width: 100%;
+  }
+}
+
