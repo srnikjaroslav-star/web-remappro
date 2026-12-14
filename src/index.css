@@ -3179,3 +3179,91 @@
   }
 }
 
+/* Client invoices below 768px. iOS Safari collapses the dvh flex scrollport to 0. Desktop stays locked to the viewport. */
+@media (max-width: 767px) {
+  .client-invoices-shell {
+    height: auto;
+    min-height: 100%;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .client-invoices-shell > main,
+  .client-invoices-page,
+  .client-invoices-fit,
+  .client-invoices-panel,
+  .client-invoices-panel .admin-invoice-frame,
+  .client-invoices-panel .invoice-doc-scroll {
+    height: auto;
+    max-height: none;
+    min-height: auto;
+    flex: none;
+    overflow: visible;
+  }
+
+  .client-invoices-panel {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .client-invoices-panel .admin-invoice-frame > .shrink-0,
+  .client-invoices-panel .invoice-doc-scroll {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .client-invoices-panel .admin-invoice-frame > .shrink-0 {
+    display: none;
+  }
+
+  .client-invoices-panel .admin-invoice-frame .group.grid {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    max-height: none;
+    margin: 0.75rem 0.25rem;
+    overflow: visible;
+    border: 1px solid rgba(21, 94, 117, 0.8);
+    border-radius: 0.5rem;
+  }
+
+  .client-invoices-panel .admin-invoice-frame [role="cell"] {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    height: auto;
+    justify-content: space-between;
+    gap: 0.75rem;
+    white-space: normal;
+    border-right-width: 0;
+    border-left-width: 0;
+  }
+
+  .client-invoices-panel .admin-invoice-frame [role="cell"]::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgba(254, 240, 138, 0.9);
+  }
+
+  .client-invoices-panel .admin-invoice-frame [role="cell"] > div {
+    display: flex;
+    max-width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.375rem;
+  }
+
+  .client-invoices-panel .admin-invoice-frame button {
+    min-height: 44px;
+    height: auto;
+  }
+}
+
