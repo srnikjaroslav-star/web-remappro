@@ -613,7 +613,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
             {headerAction}
           </div>
         ) : (
-          <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+          <div className="client-export-row flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
             <label className="group relative block w-full min-w-0 max-w-[11.75rem] sm:w-[11.75rem] sm:max-w-[11.75rem] sm:basis-[11.75rem] sm:shrink-0">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8fdfff]/65 transition-[color,filter] duration-200 group-focus-within:text-[#e7fbff] group-focus-within:drop-shadow-[0_0_6px_rgba(0,242,255,0.75)] group-[&:has(input:not(:placeholder-shown))]:text-[#e7fbff] group-[&:has(input:not(:placeholder-shown))]:drop-shadow-[0_0_6px_rgba(0,242,255,0.75)]" />
               <input
@@ -627,7 +627,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
               <button
                 type="button"
                 onClick={openAccounting}
-                className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-md border border-[#06b6d4] bg-[rgba(6,182,212,0.14)] px-3 text-sm font-bold text-[#00eaff] shadow-[0_0_16px_rgba(6,182,212,0.38)] transition-[background-color,border-color,color] duration-200 hover:border-[#00eaff] hover:bg-[rgba(6,182,212,0.26)]"
+                className="client-export-btn inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-md border border-[#06b6d4] bg-[rgba(6,182,212,0.14)] px-3 text-sm font-bold text-[#00eaff] shadow-[0_0_16px_rgba(6,182,212,0.38)] transition-[background-color,border-color,color] duration-200 hover:border-[#00eaff] hover:bg-[rgba(6,182,212,0.26)]"
               >
                 {t('accountingExport')}
               </button>

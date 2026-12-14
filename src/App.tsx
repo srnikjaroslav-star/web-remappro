@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { HashRouter, Routes, Route, useLocation } from "react-router-dom";
 import Footer from "@/components/Footer";
 import PasswordRecovery from "@/components/PasswordRecovery";
@@ -31,6 +31,11 @@ const isRecoveryLink = () => {
 const AppShell = () => {
   const [recovery, setRecovery] = useState(isRecoveryLink);
   const { pathname } = useLocation();
+  useEffect(() => {
+    const root = document.documentElement;
+    if (/Android/i.test(navigator.userAgent)) root.dataset.platform = 'android';
+    else delete root.dataset.platform;
+  }, []);
   const showFooter = pathname !== "/login" && pathname !== "/track" && pathname !== "/sprava-29-vk";
   const invoicesFit = pathname === "/faktury";
 
