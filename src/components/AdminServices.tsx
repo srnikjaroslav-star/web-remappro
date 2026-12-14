@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown, Copy, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, Copy, Plus, Search, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { loadServiceCatalog, notifyServiceCatalogChanged, peekServiceCatalog, subscribeServiceCatalog, type CatalogService } from '@/lib/serviceCatalog';
 import { useLanguage } from '@/i18n/LanguageContext';
@@ -702,8 +702,8 @@ const AdminServices = () => {
                 <th className="sticky top-0 z-20 w-full min-w-[18rem] whitespace-nowrap border-r border-slate-500 bg-[#0a192f] p-2.5 text-left align-middle text-sm font-bold uppercase tracking-wide text-white">Služba</th>
                 <th className="sticky top-0 z-20 whitespace-nowrap border-r border-slate-500 bg-[#0a192f] p-2.5 text-left align-middle text-sm font-bold uppercase tracking-wide text-white">Kategória</th>
                 <th className="sticky top-0 z-20 min-w-[8.5rem] whitespace-nowrap border-r border-slate-500 bg-[#0a192f] p-4 text-center align-middle text-sm font-bold uppercase tracking-wide text-white">Kredity</th>
-                <th className="sticky top-0 z-20 w-px whitespace-nowrap border-r border-slate-500 bg-[#0a192f] p-2.5 text-center align-middle text-sm font-bold uppercase tracking-wide text-white">Dôležité</th>
-                <th className="sticky top-0 right-0 z-30 w-px whitespace-nowrap border-r border-slate-500 bg-[#0a192f] p-2.5 text-center align-middle text-sm font-bold uppercase tracking-wide text-white">Akcie</th>
+                <th className="sticky top-0 z-20 w-px whitespace-nowrap border-r border-slate-500 bg-[#0a192f] px-1 py-2.5 text-center align-middle text-sm font-bold uppercase tracking-wide text-white">Dôležité</th>
+                <th className="sticky top-0 right-0 z-30 w-px whitespace-nowrap border-r border-slate-500 bg-[#0a192f] px-1 py-2.5 text-center align-middle text-sm font-bold uppercase tracking-wide text-white">Akcie</th>
               </tr>
             </thead>
             <tbody>
@@ -719,7 +719,7 @@ const AdminServices = () => {
                 return (
                   <tr key={service.id} onClick={() => setSelectedId(service.id)} className="cursor-pointer border-b border-slate-800/60">
                     <td className={cell}>
-                      <p className="text-lg font-bold leading-none" style={{ color: choiceColor(visualGroup(service)) }}>{service.name}</p>
+                      <p className="whitespace-nowrap text-lg font-bold leading-none" style={{ color: choiceColor(visualGroup(service)) }}>{service.name}</p>
                       {service.description && <p className="mt-1 text-xs text-white/70">{service.description}</p>}
                     </td>
                     <td className={`border-r border-slate-800/60 px-4 py-0 align-middle text-sm font-normal text-white${picked}`}>
@@ -728,7 +728,7 @@ const AdminServices = () => {
                     <td className={`${cell} text-center`}>
                       <p className="whitespace-nowrap text-xl font-bold leading-none text-primary">{adminCreditLabel(service.price)}</p>
                     </td>
-                    <td className={`${cell} w-px whitespace-nowrap text-center`}>
+                    <td className={`w-px whitespace-nowrap border-r border-slate-800/60 px-1 py-0 text-center align-middle${picked}`}>
                       <button
                         type="button"
                         onClick={(event) => { event.stopPropagation(); openNote(service); }}
@@ -738,14 +738,12 @@ const AdminServices = () => {
                         Dôležité
                       </button>
                     </td>
-                    <td className="sticky right-0 z-10 w-px whitespace-nowrap border-r border-slate-800/60 bg-[#070d16] px-1.5 py-0 align-middle">
+                    <td className="sticky right-0 z-10 w-px whitespace-nowrap border-r border-slate-800/60 bg-[#070d16] px-1 py-0 align-middle">
                       <div className="inline-flex h-8 w-auto items-center gap-1.5">
-                        <button type="button" onClick={(event) => { event.stopPropagation(); beginEdit(service); }} className="service-action-breathe-green inline-flex h-full w-auto shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-[#22c55e] bg-[rgba(34,197,94,0.16)] px-3 text-sm font-bold uppercase tracking-wide text-[#4ade80] shadow-[0_0_16px_rgba(34,197,94,0.45)] transition-[background-color,border-color,color] duration-200 hover:border-[#86efac] hover:bg-[rgba(34,197,94,0.28)]">
-                          <Pencil className="h-4 w-4 shrink-0" />
+                        <button type="button" onClick={(event) => { event.stopPropagation(); beginEdit(service); }} className="service-action-breathe-green inline-flex h-full w-auto shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-[#22c55e] bg-[rgba(34,197,94,0.16)] px-2.5 text-sm font-bold uppercase tracking-wide text-[#4ade80] shadow-[0_0_16px_rgba(34,197,94,0.45)] transition-[background-color,border-color,color] duration-200 hover:border-[#86efac] hover:bg-[rgba(34,197,94,0.28)]">
                           Upraviť
                         </button>
-                        <button type="button" disabled={busy} onClick={() => setPendingDelete(service)} className="service-action-breathe-red inline-flex h-full w-auto shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-[#f87171] bg-[rgba(239,68,68,0.16)] px-3 text-sm font-bold uppercase tracking-wide text-[#fca5a5] shadow-[0_0_16px_rgba(248,113,113,0.45)] transition-[background-color,border-color,color] duration-200 hover:border-[#fb923c] hover:bg-[rgba(251,146,60,0.22)] disabled:opacity-60">
-                          <Trash2 className="h-4 w-4 shrink-0" />
+                        <button type="button" disabled={busy} onClick={() => setPendingDelete(service)} className="service-action-breathe-red inline-flex h-full w-auto shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-[#f87171] bg-[rgba(239,68,68,0.16)] px-2.5 text-sm font-bold uppercase tracking-wide text-[#fca5a5] shadow-[0_0_16px_rgba(248,113,113,0.45)] transition-[background-color,border-color,color] duration-200 hover:border-[#fb923c] hover:bg-[rgba(251,146,60,0.22)] disabled:opacity-60">
                           Zmazať
                         </button>
                       </div>
