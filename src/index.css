@@ -3630,13 +3630,16 @@
   }
 
   html:not([data-platform="android"]) .service-note-overlay .service-note-dialog {
-    width: calc(100% - 24px);
-    max-width: calc(100% - 24px);
+    width: calc(100% - 32px);
+    max-width: calc(100% - 32px);
+    max-height: calc(100% - 16px);
     min-width: 0;
-    margin: auto 12px;
+    margin: auto 16px;
+    padding: 12px;
     flex: 0 1 auto;
     align-self: center;
     overflow-x: hidden;
+    overflow-y: auto;
     box-sizing: border-box;
   }
 
@@ -3645,7 +3648,14 @@
     width: 100%;
     max-width: 100%;
     min-width: 0;
+    max-height: 140px;
+    font-size: 16px;
     box-sizing: border-box;
+  }
+
+  html:not([data-platform="android"]) .service-note-overlay .service-note-actions {
+    max-width: 100%;
+    flex-wrap: wrap;
   }
 
   html:not([data-platform="android"]):has(.admin-portal) {
