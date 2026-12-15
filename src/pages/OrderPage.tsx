@@ -2133,8 +2133,13 @@ const OrderPage = () => {
               {t('confirmGateTitle')}
             </h2>
             <div className="mt-3 space-y-2 text-sm leading-relaxed text-[#f8f1dc]">
-              <p>{t('confirmGateBody')}</p>
-              {confirmGate.emission && <p>{t('confirmGateEmission')}</p>}
+              <p>
+                {confirmGate.consent && confirmGate.emission
+                  ? t('confirmGateBoth')
+                  : confirmGate.emission
+                    ? t('confirmGateEmission')
+                    : t('confirmGateBody')}
+              </p>
             </div>
             <button
               type="button"
