@@ -353,10 +353,10 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
 
   const confirmLabel = pending?.direction === 'subtract' ? 'Odrátať' : 'Pripísať';
   const moderationClient = clients.find((client) => client.id === moderationId) ?? null;
-  const cancelClass = 'inline-flex h-[42px] items-center gap-2 rounded-none border border-primary/80 bg-primary/10 px-4 text-sm font-bold uppercase tracking-wide text-primary shadow-[0_0_14px_rgba(0,242,255,0.32)] transition-colors hover:border-primary hover:bg-primary/16 hover:shadow-[0_0_16px_rgba(0,242,255,0.42)] disabled:opacity-60';
+  const cancelClass = 'inline-flex h-[42px] items-center gap-2 rounded-[10px] border border-primary/80 bg-primary/10 px-4 text-sm font-bold uppercase tracking-wide text-primary shadow-[0_0_14px_rgba(0,242,255,0.32)] transition-colors hover:border-primary hover:bg-primary/16 hover:shadow-[0_0_16px_rgba(0,242,255,0.42)] disabled:opacity-60';
   const confirmClass = pending?.direction === 'subtract'
-    ? 'inline-flex h-[42px] items-center gap-2 rounded-none border border-[rgba(244,63,94,0.45)] bg-[rgba(244,63,94,0.14)] px-4 text-sm font-bold uppercase tracking-wide text-[#fda4af] transition-colors hover:border-[rgba(244,63,94,0.7)] hover:bg-[rgba(244,63,94,0.22)] disabled:opacity-60'
-    : 'inline-flex h-[42px] items-center gap-2 rounded-none border border-[rgba(16,185,129,0.45)] bg-[rgba(16,185,129,0.14)] px-4 text-sm font-bold uppercase tracking-wide text-[#34d399] transition-colors hover:border-[rgba(16,185,129,0.7)] hover:bg-[rgba(16,185,129,0.22)] disabled:opacity-60';
+    ? 'inline-flex h-[42px] items-center gap-2 rounded-[10px] border border-[rgba(244,63,94,0.45)] bg-[rgba(244,63,94,0.14)] px-4 text-sm font-bold uppercase tracking-wide text-[#fda4af] transition-colors hover:border-[rgba(244,63,94,0.7)] hover:bg-[rgba(244,63,94,0.22)] disabled:opacity-60'
+    : 'inline-flex h-[42px] items-center gap-2 rounded-[10px] border border-[rgba(16,185,129,0.45)] bg-[rgba(16,185,129,0.14)] px-4 text-sm font-bold uppercase tracking-wide text-[#34d399] transition-colors hover:border-[rgba(16,185,129,0.7)] hover:bg-[rgba(16,185,129,0.22)] disabled:opacity-60';
 
   return (
     <div className="admin-clients h-fit w-full max-w-full shrink-0 overflow-x-hidden rounded-xl border border-primary/20 bg-background/40 shadow-[0_0_30px_rgba(59,130,246,0.15)] backdrop-blur-xl">
@@ -370,7 +370,7 @@ const ClientCredits = ({ onlineIds, reloadKey = 0, active = true }: ClientCredit
           >
             <div className="mb-3 flex items-center justify-between gap-3">
               <h2 id="credit-edit-title" className="text-2xl font-black uppercase leading-none tracking-[0.16em] text-primary">{pending.direction === 'subtract' ? 'Odrátať kredity' : 'Pripísať kredity'}</h2>
-              <button type="button" onClick={closeCredit} aria-label="Zavrieť" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-none border border-red-400/70 bg-red-500/10 text-xl leading-none text-red-400 shadow-[0_0_12px_rgba(248,113,113,0.32)] transition-colors hover:border-red-400 hover:bg-red-500/15 hover:shadow-[0_0_16px_rgba(248,113,113,0.45)]">
+              <button type="button" onClick={closeCredit} aria-label="Zavrieť" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-red-400/70 bg-red-500/10 text-xl leading-none text-red-400 shadow-[0_0_12px_rgba(248,113,113,0.32)] transition-colors hover:border-red-400 hover:bg-red-500/15 hover:shadow-[0_0_16px_rgba(248,113,113,0.45)]">
                 ×
               </button>
             </div>

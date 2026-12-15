@@ -215,7 +215,7 @@ const ClientModerationDialog = ({ client, onClose, onSaved }: ClientModerationDi
             onClick={onClose}
             disabled={saving}
             aria-label="Zavrieť"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-none border border-red-400/80 bg-red-500/10 text-xl leading-none text-red-300 shadow-[0_0_12px_rgba(248,113,113,0.45)] transition-shadow hover:border-red-300 hover:bg-red-500/20 hover:shadow-[0_0_18px_rgba(248,113,113,0.7)] disabled:opacity-60"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-red-400/80 bg-red-500/10 text-xl leading-none text-red-300 shadow-[0_0_12px_rgba(248,113,113,0.45)] transition-shadow hover:border-red-300 hover:bg-red-500/20 hover:shadow-[0_0_18px_rgba(248,113,113,0.7)] disabled:opacity-60"
           >
             ×
           </button>
