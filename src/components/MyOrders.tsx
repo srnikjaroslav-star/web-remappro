@@ -68,7 +68,7 @@ const STATUS_CLASS: Record<string, string> = {
 const STATUS_SEAM = 'shadow-[inset_0_2px_0_#070d16,inset_0_-2px_0_#070d16]';
 
 const STATUS_BOX: Record<string, string> = {
-  pending: `bg-yellow-500/10 shadow-[inset_0_2px_0_#070d16,inset_0_-2px_0_#070d16,0_0_12px_rgba(250,204,21,0.28)]`,
+  pending: `bg-yellow-500/20 ${STATUS_SEAM}`,
   processing: `bg-cyan-500/20 ${STATUS_SEAM}`,
   completed: `bg-green-500/20 ${STATUS_SEAM}`,
   cancelled: `bg-red-500/25 ${STATUS_SEAM}`,
