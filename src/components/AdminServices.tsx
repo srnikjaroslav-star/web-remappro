@@ -567,7 +567,7 @@ const AdminServices = () => {
             <div className="grid gap-3">
               <label className="block">
                 <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Názov</span>
-                <input value={editDraft.name} onChange={(event) => setEditDraft((current) => ({ ...current, name: event.target.value }))} className={fieldClass} maxLength={120} />
+                <input value={editDraft.name} onChange={(event) => setEditDraft((current) => ({ ...current, name: event.target.value }))} className={fieldClass} style={{ color: choiceColor(editDraft.category) }} maxLength={120} />
               </label>
               <label className="block">
                 <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Kategória</span>
@@ -602,7 +602,7 @@ const AdminServices = () => {
           >
             <h2 id="delete-service-title" className="text-sm font-bold uppercase tracking-[0.14em] text-primary">Zmazať službu</h2>
             <p className="mt-3 text-sm leading-relaxed text-foreground">
-              Naozaj chcete zmazať službu <span className="font-semibold text-cyan-400">{pendingDelete.name}</span>?
+              Naozaj chcete zmazať službu <span className="font-semibold" style={{ color: choiceColor(visualGroup(pendingDelete)) }}>{pendingDelete.name}</span>?
             </p>
             <div className="mt-4 flex flex-wrap justify-end gap-3">
               <button type="button" onClick={closeDelete} disabled={busy} className="inline-flex h-[42px] items-center gap-2 rounded-none border border-primary/80 bg-primary/10 px-4 text-sm font-bold uppercase tracking-wide text-primary shadow-[0_0_14px_rgba(0,242,255,0.32)] transition-colors hover:border-primary hover:bg-primary/16 hover:shadow-[0_0_16px_rgba(0,242,255,0.42)] disabled:opacity-60">
