@@ -477,7 +477,7 @@ const ClientModerationDialog = ({ client, onClose, onSaved }: ClientModerationDi
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="inline-flex h-9 items-center rounded-md border border-red-400/80 bg-red-500/10 px-4 text-sm font-bold uppercase tracking-wide text-red-200 shadow-[0_0_12px_rgba(248,113,113,0.35)] transition-shadow hover:shadow-[0_0_18px_rgba(248,113,113,0.6)] disabled:opacity-60"
+            className="inline-flex h-9 items-center rounded-md border border-primary/80 bg-primary/10 px-4 text-sm font-bold uppercase tracking-wide text-primary shadow-[0_0_12px_rgba(0,242,255,0.32)] transition-colors hover:border-primary hover:bg-primary/16 hover:shadow-[0_0_18px_rgba(0,242,255,0.42)] disabled:opacity-60"
           >
             Zrušiť
           </button>
