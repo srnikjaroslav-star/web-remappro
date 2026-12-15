@@ -307,7 +307,18 @@ const inlineDownload = (stored: string, fallbackName: string) => {
   return href.startsWith('data:') ? { href, filename: filename || fallbackName } : null;
 };
 
-const suggestedClientDownloadName = (order: Order) => {
+const stripForbiddenFileChars = (value: string) =>
+  value.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/[ \t]{2,}/g, ' ').trim();
+
+const clientFileExtension = (name: string) => {
+  const base = name.split(/[\\/]/).pop() || '';
+  const dot = base.lastIndexOf('.');
+  if (dot <= 0) return '';
+  const ext = base.slice(dot);
+  return /^\.[A-Za-z0-9]{1,8}$/.test(ext) ? ext : '';
+};
+
+const storedClientDownloadName = (order: Order) => {
   const fallback = `client-${order.order_number || order.id.slice(0, 8)}`;
   const hinted = [order.client_file_path, order.file_url]
     .map((value) => String(value ?? '').trim())
@@ -319,6 +330,23 @@ const suggestedClientDownloadName = (order: Order) => {
   if (located && 'href' in located) return located.filename || fallback;
   if (located && 'path' in located && located.path) return located.path.split('/').pop() || fallback;
   return String(order.client_file_name ?? '').trim() || fallback;
+};
+
+const orderVehicleFileLabel = (order: Order) => {
+  const year = Number(order.year);
+  return stripForbiddenFileChars(vehiclePowerLine([
+    order.car_brand,
+    order.car_model,
+    order.ecu_type,
+    year > 0 ? String(year) : '',
+  ]));
+};
+
+const suggestedClientDownloadName = (order: Order) => {
+  const ext = clientFileExtension(storedClientDownloadName(order)) || '.bin';
+  const id = stripForbiddenFileChars(order.order_number || order.id.slice(0, 8)) || 'objednavka';
+  const vehicle = orderVehicleFileLabel(order);
+  return vehicle ? `${vehicle}_${id}${ext}` : `${id}${ext}`;
 };
 
 const downloadOrderPart = async (
@@ -1501,10 +1529,11 @@ const ManagementPortal = () => {
       setClientDownloadProgress((current) => ({ ...current, [order.id]: percent }));
     };
     const fallbackName = `client-${order.order_number || order.id.slice(0, 8)}`;
+    const downloadName = suggestedClientDownloadName(order);
     let saveHandle: FileSystemFileHandle | null = null;
     let savedToDisk = false;
     try {
-      const picked = await pickSaveFile(suggestedClientDownloadName(order));
+      const picked = await pickSaveFile(downloadName);
       if (picked.kind === 'handle') saveHandle = picked.handle;
       if (picked.kind === 'cancel' || clientDownloadGen.current[order.id] !== generation) return;
       setClientDownloadProgress((current) => ({ ...current, [order.id]: 0 }));
@@ -1522,7 +1551,7 @@ const ManagementPortal = () => {
         savedToDisk = true;
         await rememberSavedFile(saveHandle);
       } else {
-        saveBlob(loaded.blob, loaded.filename);
+        saveBlob(loaded.blob, downloadName);
         savedToDisk = true;
       }
       if (order.status === 'pending' && !returnedCredit(order)) {
