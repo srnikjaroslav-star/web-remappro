@@ -242,6 +242,31 @@ const AdminServices = () => {
     return () => document.removeEventListener('keydown', onKey);
   }, [noteService]);
 
+  useEffect(() => {
+    if (!noteService) return;
+    const root = document.documentElement;
+    if (window.innerWidth > 480 || root.dataset.platform === 'android') return;
+    const body = document.body;
+    const previousRoot = root.style.overflowX;
+    const previousBody = body.style.overflowX;
+    const pin = () => {
+      root.scrollLeft = 0;
+      body.scrollLeft = 0;
+    };
+    root.style.overflowX = 'clip';
+    body.style.overflowX = 'clip';
+    pin();
+    window.addEventListener('scroll', pin);
+    return () => {
+      window.removeEventListener('scroll', pin);
+      root.style.overflowX = previousRoot;
+      body.style.overflowX = previousBody;
+      const top = window.scrollY;
+      pin();
+      window.scrollTo(0, top);
+    };
+  }, [noteService]);
+
   const openNote = (service: CatalogService) => {
     const draft = notesRef.current[service.id] ?? '';
     noteDraftRef.current = draft;

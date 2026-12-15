@@ -3596,8 +3596,7 @@
     padding: max(0.75rem, env(safe-area-inset-top, 0px)) 0.75rem max(0.75rem, env(safe-area-inset-bottom, 0px));
   }
 
-  html:not([data-platform="android"]) .admin-service-modal .admin-sheet-dialog,
-  html:not([data-platform="android"]) .admin-service-modal .service-note-dialog {
+  html:not([data-platform="android"]) .admin-service-modal .admin-sheet-dialog {
     width: 100%;
     max-width: min(100%, calc(100vw - 24px));
     max-width: min(100%, calc(100dvw - 24px));
@@ -3605,6 +3604,50 @@
     margin-bottom: auto;
     flex: 0 0 auto;
     box-sizing: border-box;
+  }
+
+  /* The note window is portaled onto body. A 100vw/100dvw width there widens the page on iPhone and the shift stays after the window closes. */
+  html:not([data-platform="android"]) .admin-service-modal.service-note-overlay {
+    inset: 0;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 100%;
+    margin: 0;
+    overflow-x: clip;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    align-items: center;
+    justify-content: flex-start;
+    padding: max(0.75rem, env(safe-area-inset-top, 0px)) 0 max(0.75rem, env(safe-area-inset-bottom, 0px));
+  }
+
+  html:not([data-platform="android"]) .admin-service-modal.service-note-overlay .service-note-dialog {
+    width: calc(100% - 24px);
+    max-width: calc(100dvw - 24px);
+    min-width: 0;
+    margin: auto;
+    flex: 0 1 auto;
+    overflow-x: clip;
+    box-sizing: border-box;
+  }
+
+  html:not([data-platform="android"]) .service-note-dialog .service-note-field {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  html:not([data-platform="android"]):has(.admin-portal) {
+    overflow-x: clip;
+    max-width: 100%;
+  }
+
+  html:not([data-platform="android"]):has(.admin-portal) body {
+    overflow-x: clip;
+    max-width: 100%;
   }
 }
 
