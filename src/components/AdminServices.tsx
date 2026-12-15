@@ -519,7 +519,7 @@ const AdminServices = () => {
           >
             <div className="mb-3 flex items-center justify-between gap-3">
               <h2 id="new-service-title" className="text-2xl font-black uppercase leading-none tracking-[0.16em] text-primary">Nová služba</h2>
-              <button type="button" onClick={closeCreate} aria-label="Zavrieť" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-none border border-red-400/70 bg-red-500/10 text-xl leading-none text-red-400 shadow-[0_0_12px_rgba(248,113,113,0.32)] transition-colors hover:border-red-400 hover:bg-red-500/15 hover:shadow-[0_0_16px_rgba(248,113,113,0.45)]">
+              <button type="button" onClick={closeCreate} aria-label="Zavrieť" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-red-400/70 bg-red-500/10 text-xl leading-none text-red-400 shadow-[0_0_12px_rgba(248,113,113,0.32)] transition-colors hover:border-red-400 hover:bg-red-500/15 hover:shadow-[0_0_16px_rgba(248,113,113,0.45)]">
                 ×
               </button>
             </div>
@@ -579,10 +579,10 @@ const AdminServices = () => {
               </label>
             </div>
             <div className="mt-3 flex justify-end gap-3">
-              <button type="button" onClick={cancelEdit} className="inline-flex h-[42px] items-center gap-2 rounded-none border border-primary/80 bg-primary/10 px-4 text-sm font-bold uppercase tracking-wide text-primary shadow-[0_0_14px_rgba(0,242,255,0.32)] transition-colors hover:border-primary hover:bg-primary/16 hover:shadow-[0_0_16px_rgba(0,242,255,0.42)]">
+              <button type="button" onClick={cancelEdit} className="inline-flex h-[42px] items-center gap-2 rounded-md border border-primary/80 bg-primary/10 px-4 text-sm font-bold uppercase tracking-wide text-primary shadow-[0_0_14px_rgba(0,242,255,0.32)] transition-colors hover:border-primary hover:bg-primary/16 hover:shadow-[0_0_16px_rgba(0,242,255,0.42)]">
                 Zrušiť
               </button>
-              <button type="button" onClick={() => save(editDraft)} disabled={busy} className="inline-flex h-[42px] items-center gap-2 rounded-none border border-green-400/80 bg-green-500/10 px-4 text-sm font-bold uppercase tracking-wide text-green-400 shadow-[0_0_14px_rgba(74,222,128,0.32)] transition-colors hover:border-green-400 hover:bg-green-500/16 hover:shadow-[0_0_16px_rgba(74,222,128,0.42)] disabled:opacity-60">
+              <button type="button" onClick={() => save(editDraft)} disabled={busy} className="inline-flex h-[42px] items-center gap-2 rounded-md border border-green-400/80 bg-green-500/10 px-4 text-sm font-bold uppercase tracking-wide text-green-400 shadow-[0_0_14px_rgba(74,222,128,0.32)] transition-colors hover:border-green-400 hover:bg-green-500/16 hover:shadow-[0_0_16px_rgba(74,222,128,0.42)] disabled:opacity-60">
                 <Check className="h-4 w-4" />
                 Uložiť
               </button>
@@ -605,10 +605,10 @@ const AdminServices = () => {
               Naozaj chcete zmazať službu <span className="font-semibold" style={{ color: choiceColor(visualGroup(pendingDelete)) }}>{pendingDelete.name}</span>?
             </p>
             <div className="mt-4 flex flex-wrap justify-end gap-3">
-              <button type="button" onClick={closeDelete} disabled={busy} className="inline-flex h-[42px] items-center gap-2 rounded-none border border-primary/80 bg-primary/10 px-4 text-sm font-bold uppercase tracking-wide text-primary shadow-[0_0_14px_rgba(0,242,255,0.32)] transition-colors hover:border-primary hover:bg-primary/16 hover:shadow-[0_0_16px_rgba(0,242,255,0.42)] disabled:opacity-60">
+              <button type="button" onClick={closeDelete} disabled={busy} className="inline-flex h-[42px] items-center gap-2 rounded-md border border-primary/80 bg-primary/10 px-4 text-sm font-bold uppercase tracking-wide text-primary shadow-[0_0_14px_rgba(0,242,255,0.32)] transition-colors hover:border-primary hover:bg-primary/16 hover:shadow-[0_0_16px_rgba(0,242,255,0.42)] disabled:opacity-60">
                 Zrušiť
               </button>
-              <button type="button" onClick={confirmRemove} disabled={busy} className="inline-flex h-[42px] items-center gap-2 rounded-none border border-red-500/80 bg-red-500/10 px-4 text-sm font-bold uppercase tracking-wide text-red-400 shadow-[0_0_14px_rgba(239,68,68,0.32)] transition-colors hover:border-red-400 hover:bg-red-500/16 hover:shadow-[0_0_16px_rgba(239,68,68,0.42)] disabled:opacity-60">
+              <button type="button" onClick={confirmRemove} disabled={busy} className="inline-flex h-[42px] items-center gap-2 rounded-md border border-red-500/80 bg-red-500/10 px-4 text-sm font-bold uppercase tracking-wide text-red-400 shadow-[0_0_14px_rgba(239,68,68,0.32)] transition-colors hover:border-red-400 hover:bg-red-500/16 hover:shadow-[0_0_16px_rgba(239,68,68,0.42)] disabled:opacity-60">
                 <Trash2 className="h-4 w-4" />
                 Zmazať
               </button>
@@ -631,7 +631,7 @@ const AdminServices = () => {
                 <h2 id="service-note-title" className="mt-1 break-words text-lg font-bold leading-tight" style={{ color: choiceColor(visualGroup(noteService)) }}>{noteService.name}</h2>
                 <p className="mt-1 break-words text-sm font-normal leading-snug" style={{ color: choiceColor(visualGroup(noteService)) }}>{choiceLabel(visualGroup(noteService), t)}</p>
               </div>
-              <button type="button" onClick={closeNote} aria-label="Zavrieť" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[3px] border border-red-400/80 bg-red-500/15 text-xl leading-none text-red-300 shadow-[0_0_12px_rgba(248,113,113,0.45)] transition-[background-color,border-color,box-shadow,color] duration-200 hover:border-red-300 hover:bg-red-500/30 hover:text-red-200 hover:shadow-[0_0_22px_rgba(248,113,113,0.75)] focus-visible:border-red-300 focus-visible:bg-red-500/30 focus-visible:text-red-200 focus-visible:shadow-[0_0_22px_rgba(248,113,113,0.75)] focus-visible:outline-none">
+              <button type="button" onClick={closeNote} aria-label="Zavrieť" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-red-400/80 bg-red-500/15 text-xl leading-none text-red-300 shadow-[0_0_12px_rgba(248,113,113,0.45)] transition-[background-color,border-color,box-shadow,color] duration-200 hover:border-red-300 hover:bg-red-500/30 hover:text-red-200 hover:shadow-[0_0_22px_rgba(248,113,113,0.75)] focus-visible:border-red-300 focus-visible:bg-red-500/30 focus-visible:text-red-200 focus-visible:shadow-[0_0_22px_rgba(248,113,113,0.75)] focus-visible:outline-none">
                 ×
               </button>
             </div>
@@ -644,10 +644,10 @@ const AdminServices = () => {
               className="service-note-field w-full resize-y rounded-md border border-[#eab308] bg-black/35 px-3 py-2 text-sm leading-relaxed text-white placeholder:text-[#fde68a]/45 focus:outline-none"
             />
             <div className="service-note-actions mt-3 flex items-center justify-end gap-2">
-              <button type="button" onClick={() => { void copyNote(); }} aria-label="Kopírovať text" title="Kopírovať text" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[3px] border border-[#eab308] bg-[#eab308]/15 text-[#fde68a] shadow-[0_0_12px_rgba(234,179,8,0.45)] transition-[background-color,border-color,box-shadow,color] duration-200 hover:border-[#fde047] hover:bg-[#eab308]/35 hover:text-[#fef9c3] hover:shadow-[0_0_22px_rgba(234,179,8,0.75)] focus-visible:border-[#fde047] focus-visible:bg-[#eab308]/35 focus-visible:text-[#fef9c3] focus-visible:shadow-[0_0_22px_rgba(234,179,8,0.75)] focus-visible:outline-none">
+              <button type="button" onClick={() => { void copyNote(); }} aria-label="Kopírovať text" title="Kopírovať text" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#eab308] bg-[#eab308]/15 text-[#fde68a] shadow-[0_0_12px_rgba(234,179,8,0.45)] transition-[background-color,border-color,box-shadow,color] duration-200 hover:border-[#fde047] hover:bg-[#eab308]/35 hover:text-[#fef9c3] hover:shadow-[0_0_22px_rgba(234,179,8,0.75)] focus-visible:border-[#fde047] focus-visible:bg-[#eab308]/35 focus-visible:text-[#fef9c3] focus-visible:shadow-[0_0_22px_rgba(234,179,8,0.75)] focus-visible:outline-none">
                 {noteCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               </button>
-              <button type="button" onClick={() => { void saveNote(); }} disabled={noteSaving} className="inline-flex h-[42px] items-center gap-2 rounded-none border border-green-400/80 bg-green-500/10 px-4 text-sm font-bold uppercase tracking-wide text-green-400 shadow-[0_0_14px_rgba(74,222,128,0.4)] transition-[background-color,border-color,box-shadow,color] duration-200 hover:border-[#86efac] hover:bg-green-400/25 hover:text-[#bbf7d0] hover:shadow-[0_0_22px_rgba(74,222,128,0.72)] focus-visible:border-[#86efac] focus-visible:bg-green-400/25 focus-visible:text-[#bbf7d0] focus-visible:shadow-[0_0_22px_rgba(74,222,128,0.72)] focus-visible:outline-none disabled:opacity-60">
+              <button type="button" onClick={() => { void saveNote(); }} disabled={noteSaving} className="inline-flex h-[42px] items-center gap-2 rounded-md border border-green-400/80 bg-green-500/10 px-4 text-sm font-bold uppercase tracking-wide text-green-400 shadow-[0_0_14px_rgba(74,222,128,0.4)] transition-[background-color,border-color,box-shadow,color] duration-200 hover:border-[#86efac] hover:bg-green-400/25 hover:text-[#bbf7d0] hover:shadow-[0_0_22px_rgba(74,222,128,0.72)] focus-visible:border-[#86efac] focus-visible:bg-green-400/25 focus-visible:text-[#bbf7d0] focus-visible:shadow-[0_0_22px_rgba(74,222,128,0.72)] focus-visible:outline-none disabled:opacity-60">
                 <Check className="h-4 w-4" />
                 Uložiť
               </button>
