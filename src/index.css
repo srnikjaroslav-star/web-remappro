@@ -3578,7 +3578,7 @@
     height: auto;
   }
 
-  html:not([data-platform="android"]) .admin-service-modal {
+  html:not([data-platform="android"]) .admin-service-modal:not(.service-note-overlay) {
     position: fixed;
     inset: 0;
     width: 100dvw;
@@ -3606,33 +3606,41 @@
     box-sizing: border-box;
   }
 
-  /* The note window is portaled onto body. A 100vw/100dvw width there widens the page on iPhone and the shift stays after the window closes. */
-  html:not([data-platform="android"]) .admin-service-modal.service-note-overlay {
-    inset: 0;
-    width: auto;
+  /* Note window only. Percent of the overlay, never 100vw/100dvw, so iPhone Safari does not widen the page. */
+  html:not([data-platform="android"]) .service-note-overlay {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
     max-width: 100%;
-    height: auto;
+    height: 100%;
     max-height: 100%;
     margin: 0;
-    overflow-x: clip;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
-    align-items: center;
-    justify-content: flex-start;
-    padding: max(0.75rem, env(safe-area-inset-top, 0px)) 0 max(0.75rem, env(safe-area-inset-bottom, 0px));
+    padding: max(12px, env(safe-area-inset-top, 0px)) 0 max(12px, env(safe-area-inset-bottom, 0px));
   }
 
-  html:not([data-platform="android"]) .admin-service-modal.service-note-overlay .service-note-dialog {
+  html:not([data-platform="android"]) .service-note-overlay .service-note-dialog {
     width: calc(100% - 24px);
-    max-width: calc(100dvw - 24px);
+    max-width: calc(100% - 24px);
     min-width: 0;
-    margin: auto;
+    margin: auto 12px;
     flex: 0 1 auto;
-    overflow-x: clip;
+    align-self: center;
+    overflow-x: hidden;
     box-sizing: border-box;
   }
 
-  html:not([data-platform="android"]) .service-note-dialog .service-note-field {
+  html:not([data-platform="android"]) .service-note-overlay .service-note-dialog .service-note-field {
     display: block;
     width: 100%;
     max-width: 100%;

@@ -249,18 +249,24 @@ const AdminServices = () => {
     const body = document.body;
     const previousRoot = root.style.overflowX;
     const previousBody = body.style.overflowX;
+    const previousWidth = body.style.width;
+    const previousMaxWidth = body.style.maxWidth;
     const pin = () => {
       root.scrollLeft = 0;
       body.scrollLeft = 0;
     };
-    root.style.overflowX = 'clip';
-    body.style.overflowX = 'clip';
+    root.style.overflowX = 'hidden';
+    body.style.overflowX = 'hidden';
+    body.style.width = '100%';
+    body.style.maxWidth = '100%';
     pin();
     window.addEventListener('scroll', pin);
     return () => {
       window.removeEventListener('scroll', pin);
       root.style.overflowX = previousRoot;
       body.style.overflowX = previousBody;
+      body.style.width = previousWidth;
+      body.style.maxWidth = previousMaxWidth;
       const top = window.scrollY;
       pin();
       window.scrollTo(0, top);
