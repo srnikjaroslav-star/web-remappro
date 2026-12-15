@@ -450,10 +450,10 @@ const AdminServices = () => {
   };
 
   return (
-    <div className="space-y-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-hidden">
+    <div className="admin-services space-y-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-hidden">
       {creating && createPortal(
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"
+          className="admin-service-modal fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"
           onClick={closeCreate}
           onKeyDown={(event) => { if (event.key === 'Escape') closeCreate(); }}
         >
@@ -499,7 +499,7 @@ const AdminServices = () => {
       )}
       {editingId && createPortal(
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"
+          className="admin-service-modal fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4"
         >
           <div
             role="dialog"
@@ -539,7 +539,7 @@ const AdminServices = () => {
         document.body,
       )}
       {pendingDelete && createPortal(
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4">
+        <div className="admin-service-modal fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4">
           <div
             role="dialog"
             aria-modal="true"
@@ -565,7 +565,7 @@ const AdminServices = () => {
         document.body,
       )}
       {noteService && createPortal(
-        <div className="service-note-overlay fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4">
+        <div className="admin-service-modal service-note-overlay fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4">
           <div
             role="dialog"
             aria-modal="true"
