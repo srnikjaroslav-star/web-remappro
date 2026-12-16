@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
-  <rect width="32" height="32" fill="#0a0a0a" rx="4"/>
-  <text x="2" y="24" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="#ffffff">R</text>
-  <text x="15" y="24" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="#00d4ff">P</text>
+  <rect width="32" height="32" fill="#071525"/>
+  <text x="16" y="24.6" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="22" font-weight="900" letter-spacing="-1.35">
+    <tspan fill="#ffffff">R</tspan><tspan fill="#2f9fff" dx="-0.35">P</tspan>
+  </text>
 </svg>
