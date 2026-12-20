@@ -1,20 +1,25 @@
 import { useEffect, useState, useRef } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/supabase";
 import { Loader2, CheckCircle2, Clock, Zap, Home, ShieldCheck, Sparkles } from "lucide-react";
+
+type TrackedOrder = {
+  order_number: string;
+  status: string;
+  vehicle_brand: string;
+  vehicle_model: string;
+};
 
 const TrackPage = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
-  const [order, setOrder] = useState<any>(null);
+  const [order, setOrder] = useState<TrackedOrder | null>(null);
   const [statusChanged, setStatusChanged] = useState(false);
   const previousStatusRef = useRef<string | null>(null);
 
   const id = searchParams.get("id");
   const email = searchParams.get("email");
-  const brand = searchParams.get("brand");
-  const model = searchParams.get("model");
 
   useEffect(() => {
     if (!id || !email) {
@@ -22,87 +27,47 @@ const TrackPage = () => {
       return;
     }
 
-    let channel: any = null;
-    let orderId: string | null = null;
+    let cancelled = false;
 
     const syncOrder = async () => {
-      const { data } = await supabase.from("orders").select("*").eq("order_number", id.toUpperCase()).maybeSingle();
-      if (data) {
-        setOrder(data);
-        orderId = data.id;
-        previousStatusRef.current = data.status;
-        
-        // Create Realtime subscription only after we have the order ID
-        if (orderId) {
-          channel = supabase
-            .channel(`order-changes-${orderId}`)
-            .on(
-              "postgres_changes",
-              {
-                event: "UPDATE",
-                schema: "public",
-                table: "orders",
-                filter: `id=eq.${orderId}`,
-              },
-              async (payload) => {
-                console.log("Realtime update received:", payload);
-                
-                // Robust update: if payload.new is incomplete, refresh from DB
-                if (payload.new && payload.new.id) {
-                  // Check if status changed for animation
-                  if (previousStatusRef.current && payload.new.status !== previousStatusRef.current) {
-                    setStatusChanged(true);
-                    setTimeout(() => setStatusChanged(false), 2000); // Reset after 2s
-                  }
-                  previousStatusRef.current = payload.new.status;
-                  
-                  // Verify payload has all necessary fields, otherwise refresh
-                  const hasRequiredFields = payload.new.order_number && 
-                                           payload.new.status !== undefined &&
-                                           (payload.new.car_brand || payload.new.brand);
-                  
-                  if (hasRequiredFields) {
-                    setOrder(payload.new);
-                  } else {
-                    // Refresh from DB if payload is incomplete
-                    console.log("Payload incomplete, refreshing from DB...");
-                    const { data: refreshedData } = await supabase
-                      .from("orders")
-                      .select("*")
-                      .eq("id", orderId)
-                      .maybeSingle();
-                    if (refreshedData) {
-                      setOrder(refreshedData);
-                    }
-                  }
-                }
-              }
-            )
-            .subscribe();
+      const { data, error } = await supabase.functions.invoke("track-order", {
+        body: {
+          orderNumber: id.toUpperCase(),
+          email,
+        },
+      });
+
+      if (cancelled) return;
+
+      const tracked = data && typeof data === "object" ? data as Partial<TrackedOrder> : null;
+      if (!error && tracked?.order_number) {
+        if (previousStatusRef.current && tracked.status && previousStatusRef.current !== tracked.status) {
+          setStatusChanged(true);
+          window.setTimeout(() => setStatusChanged(false), 2000);
         }
-      } else {
-        // Okamžitý vizuál bez čakania na Webhook
+        previousStatusRef.current = tracked.status ?? previousStatusRef.current;
         setOrder({
-          order_number: id.toUpperCase(),
-          status: "pending", // Defaultný stav po zaplatení (konzistentné s ManagementPortal)
-          car_brand: brand || "Vehicle",
-          car_model: model || "",
-          brand: brand || "Vehicle", // Fallback for compatibility
-          model: model || "", // Fallback for compatibility
+          order_number: tracked.order_number,
+          status: tracked.status || "pending",
+          vehicle_brand: tracked.vehicle_brand || "",
+          vehicle_model: tracked.vehicle_model || "",
         });
+      } else if (!previousStatusRef.current) {
+        setOrder(null);
       }
       setLoading(false);
     };
 
-    syncOrder();
+    void syncOrder();
+    const interval = window.setInterval(() => {
+      void syncOrder();
+    }, 5000);
 
-    // Cleanup function
     return () => {
-      if (channel) {
-        supabase.removeChannel(channel);
-      }
+      cancelled = true;
+      window.clearInterval(interval);
     };
-  }, [id, email, brand, model, navigate]);
+  }, [id, email, navigate]);
 
   if (loading)
     return (
@@ -110,6 +75,20 @@ const TrackPage = () => {
         <Loader2 className="animate-spin text-[#00eeee]" size={32} />
       </div>
     );
+
+  if (!order) {
+    return (
+      <div className="min-h-screen bg-black text-white p-6 flex flex-col items-center justify-center font-sans tracking-tight">
+        <p className="text-sm uppercase tracking-[0.2em] text-zinc-400 mb-8">Order not found</p>
+        <button
+          onClick={() => navigate("/")}
+          className="flex items-center justify-center gap-3 bg-zinc-900/80 border border-white/5 px-8 py-4 rounded-[24px] hover:bg-zinc-800 transition-all text-[10px] uppercase font-bold tracking-[0.3em] text-zinc-400"
+        >
+          <Home size={14} /> Back to Homepage
+        </button>
+      </div>
+    );
+  }
 
   // LOGIKA FARIEB: Amber (Paid/Pending) -> Blue (Tuning/Processing) -> Green (Ready/Completed)
   const status = order.status?.toLowerCase();
@@ -227,7 +206,7 @@ const TrackPage = () => {
         <div className="bg-zinc-900/30 border border-white/5 p-6 rounded-3xl text-center hover:bg-zinc-900/50 transition-colors">
           <p className="text-[9px] text-zinc-600 uppercase font-black tracking-widest mb-1">Performance Vehicle</p>
           <p className="text-lg font-black uppercase italic tracking-tight">
-            {order.car_brand || order.brand || 'N/A'} {order.car_model || order.model || ''}
+            {order.vehicle_brand || 'N/A'} {order.vehicle_model || ''}
           </p>
         </div>
         </div>

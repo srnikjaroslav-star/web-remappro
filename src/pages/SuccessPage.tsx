@@ -2,12 +2,28 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle, Home, Loader2, Search } from 'lucide-react';
 import Logo from '@/components/Logo';
-import { supabase, Order, SUPABASE_URL, SUPABASE_ANON_KEY } from '@/integrations/supabase/client';
+import { supabase, supabaseAnonKey, supabaseUrl } from '@/lib/supabase';
+
+type ConfirmedOrder = {
+  order_number?: string | null;
+  customer_email?: string | null;
+  note?: string | null;
+  id?: string;
+};
+
+const orderNumberFromNote = (note: unknown) => {
+  const first = String(note ?? '')
+    .split('\n')
+    .map((line) => line.trim())
+    .find(Boolean) ?? '';
+  return /^RP-[A-Z0-9]+$/i.test(first) ? first.toUpperCase() : '';
+};
 
 const SuccessPage = () => {
   const [searchParams] = useSearchParams();
   const [isLoading, setIsLoading] = useState(true);
-  const [order, setOrder] = useState<Order | null>(null);
+  const [order, setOrder] = useState<ConfirmedOrder | null>(null);
+  const [accountEmail, setAccountEmail] = useState('');
 
   useEffect(() => {
     const sessionId = searchParams.get('session_id');
@@ -19,75 +35,58 @@ const SuccessPage = () => {
 
     let cancelled = false;
 
-    const loadOrder = async () => {
-      try {
-      console.log('[SuccessPage] Ukladám objednávku pre session:', sessionId);
-      const response = await fetch(`${SUPABASE_URL}/functions/v1/confirm-checkout`, {
+    const confirmSession = async () => {
+      const response = await fetch(`${supabaseUrl}/functions/v1/confirm-checkout`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          apikey: supabaseAnonKey,
+          Authorization: `Bearer ${supabaseAnonKey}`,
         },
         body: JSON.stringify({ sessionId }),
       });
       const body = await response.json().catch(() => null);
-      console.log('[SuccessPage] confirm-checkout odpoveď:', response.status, body);
+      return { response, body };
+    };
 
-      if (!response.ok) {
-        console.error('[SuccessPage] Zápis objednávky zlyhal:', {
-          status: response.status,
-          error: body?.error || body?.message || response.statusText,
-          code: body?.code ?? null,
-          details: body?.details ?? null,
-          hint: body?.hint ?? null,
-          body,
-        });
-      }
+    const loadOrder = async () => {
+      try {
+        const { data: authData } = await supabase.auth.getUser();
+        if (!cancelled) setAccountEmail(String(authData.user?.email ?? '').trim());
 
-      let saved = false;
+        let attempts = 0;
+        const maxAttempts = 8;
+        let delay = 1000;
+        let saved: ConfirmedOrder | null = null;
 
-      if (!cancelled && response.ok && body?.order) {
-        console.log('[SuccessPage] Objednávka uložená:', body.order.order_number, 'created:', body.created);
-        setOrder(body.order as Order);
-        saved = true;
-        setIsLoading(false);
-        return;
-      }
+        while (attempts < maxAttempts && !cancelled) {
+          const { response, body } = await confirmSession();
 
-      let attempts = 0;
-      const maxAttempts = 8;
-      let delay = 1000;
+          if (!response.ok) {
+            console.error('[SuccessPage] Zápis objednávky zlyhal:', {
+              status: response.status,
+              error: body?.error || body?.message || response.statusText,
+              code: body?.code ?? null,
+            });
+          }
 
-      while (attempts < maxAttempts && !cancelled) {
-        const { data: existing, error: readError } = await supabase
-          .from('orders')
-          .select('*')
-          .eq('stripe_session_id', sessionId)
-          .maybeSingle();
+          if (response.ok && body?.order) {
+            saved = body.order as ConfirmedOrder;
+            break;
+          }
 
-        if (readError) {
-          console.error('[SuccessPage] Čítanie objednávky zlyhalo:', readError.message, readError);
-          break;
+          attempts++;
+          if (attempts < maxAttempts) {
+            await new Promise((resolve) => setTimeout(resolve, delay));
+            delay = Math.min(delay * 1.5, 5000);
+          }
         }
 
-        if (existing) {
-          if (!cancelled) setOrder(existing as Order);
-          saved = true;
-          break;
+        if (!cancelled && saved) setOrder(saved);
+        if (!cancelled && !saved) {
+          console.error('[SuccessPage] Objednávka sa do tabuľky orders neuložila. Príčina je v hláške confirm-checkout vyššie.');
         }
-
-        attempts++;
-        if (attempts < maxAttempts) {
-          await new Promise((resolve) => setTimeout(resolve, delay));
-          delay = Math.min(delay * 1.5, 5000);
-        }
-      }
-
-      if (!cancelled && !saved) {
-        console.error('[SuccessPage] Objednávka sa do tabuľky orders neuložila. Príčina je v hláške confirm-checkout vyššie.');
-      }
-      if (!cancelled) setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       } catch (error) {
         console.error('[SuccessPage] Zápis objednávky zlyhal:', error);
         if (!cancelled) setIsLoading(false);
@@ -112,8 +111,8 @@ const SuccessPage = () => {
     );
   }
 
-  const orderId = order?.order_number || order?.id?.slice(0, 8).toUpperCase();
-  const customerEmail = order?.customer_email;
+  const orderId = orderNumberFromNote(order?.note) || order?.order_number || '';
+  const customerEmail = order ? (order.customer_email || accountEmail) : '';
 
   return (
     <div className="relative flex w-full flex-grow flex-col bg-background">

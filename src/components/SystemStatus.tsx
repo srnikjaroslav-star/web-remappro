@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/supabase';
 import { useLanguage } from '@/i18n/LanguageContext';
 
 export type SystemStatusMode = 'auto' | 'online' | 'offline';
