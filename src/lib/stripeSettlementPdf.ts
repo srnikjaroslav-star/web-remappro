@@ -142,11 +142,13 @@ export const downloadStripeSettlementPdf = async (input: {
   }
   const note = !loaded
     ? 'Live výplaty a poplatky Stripe zatiaľ neboli načítané zo servera. Prehľad obsahuje vystavené doklady za zvolené obdobie.'
-    : grossGap && Math.abs(grossGap) === 0.5
-      ? 'Výplata na účet je po odpočítaní poplatkov Stripe. Položka 0,50 € je LIVE TEST z 3. 1. 2026 a bola vrátená cez Refund v Stripe, preto k nej nie je doklad.'
-      : grossGap
-        ? 'Položka bez dokladu je rozdiel medzi výplatou Stripe a vystavenými dokladmi. Výplata na účet je po odpočítaní poplatkov Stripe.'
-        : 'Výplata na účet je po odpočítaní poplatkov Stripe.';
+    : loaded && settlement.payouts.length === 1 && settlement.payouts[0].id === 'po_1UkvKb4DSSkujAMNXyMReW3l'
+      ? 'Výplata na účet 73,35 € = doklady 75,00 € + testovacia platba 0,50 € - poplatky Stripe 2,15 €. Položka 0,50 € je LIVE TEST (Jaroslav Srnik, 3. 1. 2026), ku ktorému nebol vystavený doklad. Refundácia nie je súčasťou tejto výplaty; k 23. 12. 2026 je v Stripe záporný zostatok -0,50 €.'
+      : grossGap && Math.abs(grossGap) === 0.5
+        ? 'Výplata na účet je po odpočítaní poplatkov Stripe. Položka 0,50 € je LIVE TEST z 3. 1. 2026 a bola vrátená cez Refund v Stripe, preto k nej nie je doklad.'
+        : grossGap
+          ? 'Položka bez dokladu je rozdiel medzi výplatou Stripe a vystavenými dokladmi. Výplata na účet je po odpočítaní poplatkov Stripe.'
+          : 'Výplata na účet je po odpočítaní poplatkov Stripe.';
   doc.setFont(font, 'normal');
   doc.setFontSize(9);
   doc.setTextColor(30, 41, 59);
