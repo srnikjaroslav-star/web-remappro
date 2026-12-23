@@ -57,14 +57,14 @@ Our Stage 1 tuning process involves comprehensive diagnostic analysis, custom ca
     icon: <Gauge className="w-8 h-8 text-cyan-400" />
   },
   'dpf-removal': {
-    title: 'DPF Removal Software Solution',
+    title: 'DPF Software Solution',
     slug: 'dpf-removal',
-    description: 'Professional software solution for Diesel Particulate Filter removal, designed for off-road and motorsport applications.',
-    seoContent: `Diesel Particulate Filter (DPF) removal through software recalibration is a specialized service designed for off-road use only and motorsport applications. Our DPF removal software solution eliminates diagnostic trouble codes related to the particulate filter system while maintaining optimal engine performance. This process involves carefully modifying the ECU software to disable DPF-related functions without triggering error codes or check engine lights.
+    description: 'Professional software solution for Diesel Particulate Filter software recalibration, designed for off-road and motorsport applications.',
+    seoContent: `Diesel Particulate Filter (DPF) software recalibration is a specialized service designed for off-road use only and motorsport applications. Our DPF software solution eliminates diagnostic trouble codes related to the particulate filter system while maintaining optimal engine performance. This process involves carefully modifying the ECU software to disable DPF-related functions without triggering error codes or check engine lights.
 
-The DPF system is designed to capture soot particles from diesel exhaust, but it can become problematic in certain applications, particularly in high-performance scenarios or when used in environments where regular regeneration cycles cannot occur. Our software solution addresses these issues by removing DPF-related restrictions and error codes, allowing the engine to operate without filter-related limitations. This approach contributes to improved engine longevity by preventing DPF clogging issues that can lead to expensive repairs.
+The DPF system is designed to capture soot particles from diesel exhaust, but it can become problematic in certain applications, particularly in high-performance scenarios or when used in environments where regular regeneration cycles cannot occur. Our software solution addresses these issues by handling DPF-related restrictions and error codes, allowing the engine to operate without filter-related limitations. This approach contributes to improved engine longevity by preventing DPF clogging issues that can lead to expensive repairs.
 
-It's important to note that DPF removal is intended exclusively for off-road use and motorsport applications. The software modification ensures that your vehicle can operate without DPF-related complications while maintaining all other engine management functions. Our diagnostic trouble codes removal process is comprehensive, addressing not only the DPF system but also related sensors and monitoring systems to ensure complete functionality.`,
+It's important to note that this DPF software solution is intended exclusively for off-road use and motorsport applications. The software modification ensures that your vehicle can operate without DPF-related complications while maintaining all other engine management functions. Our diagnostic trouble code deactivation process is comprehensive, addressing not only the DPF system but also related sensors and monitoring systems to ensure complete functionality.`,
     benefits: [
       {
         title: 'Performance',
@@ -81,7 +81,7 @@ It's important to note that DPF removal is intended exclusively for off-road use
           'No DPF clogging issues',
           'Prevents expensive filter replacements',
           'Improved engine longevity',
-          'Diagnostic trouble codes removal'
+          'Diagnostic trouble code deactivation'
         ]
       },
       {
@@ -97,14 +97,14 @@ It's important to note that DPF removal is intended exclusively for off-road use
     icon: <ShieldCheck className="w-8 h-8 text-cyan-400" />
   },
   'egr-delete': {
-    title: 'EGR Delete Software Solution',
+    title: 'EGR Software Solution',
     slug: 'egr-delete',
-    description: 'Professional EGR system removal through software recalibration for off-road use and improved engine performance.',
-    seoContent: `Exhaust Gas Recirculation (EGR) delete through software solution is a specialized service for off-road use only, designed to eliminate EGR-related complications and improve engine performance. The EGR system recirculates exhaust gases back into the intake manifold to reduce nitrogen oxide emissions, but it can cause carbon buildup, reduced power, and reliability issues in certain applications.
+    description: 'Professional EGR system software recalibration for off-road use and improved engine performance.',
+    seoContent: `Exhaust Gas Recirculation (EGR) software solution is a specialized service for off-road use only, designed to eliminate EGR-related complications and improve engine performance. The EGR system recirculates exhaust gases back into the intake manifold to reduce nitrogen oxide emissions, but it can cause carbon buildup, reduced power, and reliability issues in certain applications.
 
-Our EGR delete software solution removes all EGR-related functions from the engine control unit, including valve control, sensor monitoring, and diagnostic trouble codes. This comprehensive approach ensures that your engine operates without EGR restrictions while maintaining optimal performance and reliability. The software modification is particularly beneficial for motorsport applications and off-road vehicles where EGR functionality can interfere with performance goals.
+Our EGR software solution disables EGR-related functions in the engine control unit, including valve control, sensor monitoring, and diagnostic trouble codes. This comprehensive approach ensures that your engine operates without EGR restrictions while maintaining optimal performance and reliability. The software modification is particularly beneficial for motorsport applications and off-road vehicles where EGR functionality can interfere with performance goals.
 
-The EGR delete process contributes significantly to engine longevity by preventing carbon buildup in the intake system, which can lead to reduced airflow, increased turbo lag, and potential engine damage. Our diagnostic trouble codes removal ensures that your vehicle operates without EGR-related error messages, providing a clean and reliable engine management system. This software solution is designed exclusively for off-road use and motorsport applications, ensuring compliance with appropriate usage guidelines.`,
+The EGR software process contributes significantly to engine longevity by preventing carbon buildup in the intake system, which can lead to reduced airflow, increased turbo lag, and potential engine damage. Our diagnostic trouble code deactivation ensures that your vehicle operates without EGR-related error messages, providing a clean and reliable engine management system. This software solution is designed exclusively for off-road use and motorsport applications, ensuring compliance with appropriate usage guidelines.`,
     benefits: [
       {
         title: 'Performance',
@@ -120,7 +120,7 @@ The EGR delete process contributes significantly to engine longevity by preventi
         items: [
           'Prevents carbon-related issues',
           'Improved engine longevity',
-          'Diagnostic trouble codes removal',
+          'Diagnostic trouble code deactivation',
           'Reduced maintenance requirements'
         ]
       },
@@ -137,14 +137,14 @@ The EGR delete process contributes significantly to engine longevity by preventi
     icon: <Settings className="w-8 h-8 text-cyan-400" />
   },
   'adblue-off': {
-    title: 'AdBlue Delete Software Solution',
+    title: 'AdBlue Software Solution',
     slug: 'adblue-off',
-    description: 'Professional AdBlue (SCR) system removal through software recalibration for off-road and export applications.',
-    seoContent: `AdBlue delete software solution is a professional service designed for off-road use only and export applications, providing comprehensive removal of Selective Catalytic Reduction (SCR) system functions. AdBlue, also known as Diesel Exhaust Fluid (DEF), is used in modern diesel engines to reduce nitrogen oxide emissions through the SCR system. However, in certain applications—particularly motorsport and export markets—AdBlue system removal becomes necessary.
+    description: 'Professional AdBlue (SCR) system software recalibration for off-road and export applications.',
+    seoContent: `AdBlue software solution is a professional service designed for off-road use only and export applications, providing software deactivation of Selective Catalytic Reduction (SCR) system functions. AdBlue, also known as Diesel Exhaust Fluid (DEF), is used in modern diesel engines to reduce nitrogen oxide emissions through the SCR system. However, in certain applications—particularly motorsport and export markets—AdBlue software intervention becomes necessary.
 
-Our AdBlue delete software solution eliminates all SCR-related functions from the engine control unit, including AdBlue injection control, NOx sensor monitoring, and diagnostic trouble codes. This comprehensive approach ensures that your vehicle operates without AdBlue system restrictions while maintaining optimal engine performance. The software modification is particularly valuable for export applications where AdBlue availability may be limited or for motorsport use where SCR systems can interfere with performance objectives.
+Our AdBlue software solution eliminates all SCR-related functions from the engine control unit, including AdBlue injection control, NOx sensor monitoring, and diagnostic trouble codes. This comprehensive approach ensures that your vehicle operates without AdBlue system restrictions while maintaining optimal engine performance. The software modification is particularly valuable for export applications where AdBlue availability may be limited or for motorsport use where SCR systems can interfere with performance objectives.
 
-The AdBlue delete process contributes to improved engine longevity by removing SCR system dependencies and potential failure points. Our diagnostic trouble codes removal ensures complete system functionality without AdBlue-related error messages. This software solution is designed exclusively for off-road use and export applications, ensuring compliance with appropriate usage guidelines while providing reliable and efficient engine operation.`,
+The AdBlue software process contributes to improved engine longevity by addressing SCR system dependencies and potential failure points. Our diagnostic trouble code deactivation ensures complete system functionality without AdBlue-related error messages. This software solution is designed exclusively for off-road use and export applications, ensuring compliance with appropriate usage guidelines while providing reliable and efficient engine operation.`,
     benefits: [
       {
         title: 'Performance',
@@ -160,7 +160,7 @@ The AdBlue delete process contributes to improved engine longevity by removing S
         items: [
           'No AdBlue system failures',
           'Improved engine longevity',
-          'Diagnostic trouble codes removal',
+          'Diagnostic trouble code deactivation',
           'Reduced maintenance costs'
         ]
       },
