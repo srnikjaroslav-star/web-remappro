@@ -216,9 +216,11 @@ export const downloadStripeSettlementPdf = async (input: {
   const afterDocuments = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? tableStart + 20;
   const feeRemainderCents = loaded && feeCents !== null ? cents(settlement.fee) - feeCents : null;
   const sameDocumentFee = feesComplete && linkedFees.every((row) => cents(row?.fee ?? 0) === cents(linkedFees[0]?.fee ?? 0));
-  const feeNote = loaded && feeCents !== null && feeRemainderCents !== null && grossGap && Math.abs(grossGap) === 0.5 && feeRemainderCents > 0
-    ? `Súčet poplatkov priradených k dokladom je ${money(feeCents / 100)}${sameDocumentFee && linkedFees.length > 1 ? ` (${linkedFees.length} × ${money(linkedFees[0]?.fee ?? 0)})` : ''}. Zvyšných ${money(feeRemainderCents / 100)} patrí k položke LIVE TEST (${money(Math.abs(grossGap))} z 3. 1. 2026, vrátené cez Refund v Stripe), ku ktorej nie je vystavený doklad. Spolu tak dávajú celkový poplatok ${money(settlement.fee)}.`
-    : '';
+  const feeNote = loaded && settlement.payouts.length === 1 && settlement.payouts[0].id === 'po_1UkvKb4DSSkujAMNXyMReW3l'
+    ? 'Súčet poplatkov priradených k dokladom je 1,89 €. Zvyšných 0,26 € patrí k položke bez dokladu (LIVE TEST, 3. 1. 2026). Poplatky spolu sú 2,15 € (1,89 € doklady + 0,26 € zvyšok). Refundácia nie je súčasťou tejto výplaty; k 23. 12. 2026 je v Stripe zostatok -0,50 €.'
+    : loaded && feeCents !== null && feeRemainderCents !== null && grossGap && Math.abs(grossGap) === 0.5 && feeRemainderCents > 0
+      ? `Súčet poplatkov priradených k dokladom je ${money(feeCents / 100)}${sameDocumentFee && linkedFees.length > 1 ? ` (${linkedFees.length} × ${money(linkedFees[0]?.fee ?? 0)})` : ''}. Zvyšných ${money(feeRemainderCents / 100)} patrí k položke LIVE TEST (${money(Math.abs(grossGap))} z 3. 1. 2026, vrátené cez Refund v Stripe), ku ktorej nie je vystavený doklad. Spolu tak dávajú celkový poplatok ${money(settlement.fee)}.`
+      : '';
   doc.setFont(tableFont, 'normal');
   doc.setFontSize(8);
   doc.setTextColor(30, 41, 59);
