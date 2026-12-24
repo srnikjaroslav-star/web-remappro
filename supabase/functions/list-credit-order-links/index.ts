@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
     const orders = await pageAll<CreditLinkOrder>((from, to) => {
       let query = admin
         .from("orders")
-        .select("id, user_id, order_number, status, credit_note_number, created_at")
+        .select("id, user_id, external_ref, credit_document_ref, status, credit_note_number, created_at")
         .order("created_at", { ascending: true })
         .range(from, to);
       if (userFilter) query = query.eq("user_id", userFilter);
@@ -96,15 +96,15 @@ Deno.serve(async (req) => {
     const ordersById = new Map(orders.map((row) => [row.id, row]));
     for (const row of rows) {
       const current = ordersById.get(row.order_id);
-      const stored = String(current?.order_number ?? "").trim();
+      const stored = String(current?.credit_document_ref ?? current?.external_ref ?? "").trim();
       if (!current || stored === row.display_number) continue;
       if (stored && !/^RP-[A-Z0-9]+$/i.test(stored)) continue;
-      const patch: Record<string, string> = { order_number: row.display_number };
+      const patch: Record<string, string> = { external_ref: row.display_number, credit_document_ref: row.display_number };
       if (row.external_ref) patch.external_ref = row.external_ref;
       patch.credit_document_ref = row.manual ? row.display_number : row.invoice_number;
       const saved = await admin.from("orders").update(patch).eq("id", row.order_id);
       if (saved.error && /external_ref|credit_document_ref|order_number/i.test(saved.error.message)) {
-        await admin.from("orders").update({ order_number: row.display_number }).eq("id", row.order_id);
+        await admin.from("orders").update({ external_ref: row.display_number, credit_document_ref: row.display_number }).eq("id", row.order_id);
       }
     }
     return json({ ok: true, rows });
