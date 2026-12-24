@@ -17,6 +17,7 @@ import {
   type CreditPackageInvoice,
 } from '@/lib/creditPackageInvoices';
 import { loadStripeSettlement, type StripeSettlement } from '@/lib/stripeSettlement';
+import { creditLinksByInvoice, loadCreditOrderLinks, type CreditOrderLink } from '@/lib/creditOrderLinks';
 import { exportOwnInvoiceArchive, previewOwnInvoiceArchive, type InvoiceArchiveCounts } from '@/lib/orderInvoice';
 import { supabase } from '@/lib/supabase';
 
@@ -155,6 +156,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
   const [exportCalendar, setExportCalendar] = useState<'from' | 'to' | null>(null);
   const [exportCounts, setExportCounts] = useState<InvoiceArchiveCounts | null>(null);
   const [clientNames, setClientNames] = useState<Record<string, string>>({});
+  const [orderLinks, setOrderLinks] = useState<CreditOrderLink[]>([]);
   const [settlement, setSettlement] = useState<StripeSettlement | null>(null);
   const [settlementState, setSettlementState] = useState<'idle' | 'ready' | 'error'>('idle');
   const [invoiceYear, setInvoiceYear] = useState(calendarYear);
@@ -194,6 +196,14 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
     return list.filter((row) => row.userId === userId);
   };
 
+  const rememberOrderLinks = async () => {
+    try {
+      setOrderLinks(await loadCreditOrderLinks(scope === 'client' ? { ownOnly: true } : undefined));
+    } catch {
+      setOrderLinks([]);
+    }
+  };
+
   const reload = () => {
     const request = ++listRequest.current;
     loadPortalInvoices()
@@ -201,6 +211,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
         if (request !== listRequest.current) return;
         setRows(list);
         await rememberClientNames(list);
+        await rememberOrderLinks();
       })
       .catch(() => {
         if (request === listRequest.current) toast.error(t('packageInvoicesLoadFailed'));
@@ -243,6 +254,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
         if (!active || request !== listRequest.current) return;
         setRows(list);
         await rememberClientNames(list);
+        await rememberOrderLinks();
       })
       .catch(() => {
         if (active && request === listRequest.current) toast.error(t('packageInvoicesLoadFailed'));
@@ -392,9 +404,10 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
         String(row.credits),
         money(row.amount, language),
         row.topupRef,
+        ...(creditLinksByInvoice(orderLinks).get(row.invoiceNumber) ?? []).map((link) => `${link.displayNumber} ${link.cancelled ? t('creditOrderCancelled') : ''}`),
       ].join(' ').toLowerCase().includes(needle);
     });
-  }, [invoiceYear, language, query, rows, scope]);
+  }, [invoiceYear, language, orderLinks, query, rows, scope, t]);
 
   const documentGross = useMemo(() => {
     if (scope !== 'admin') return 0;
@@ -514,6 +527,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
       const list = await loadCreditPackageInvoices();
       if (request !== listRequest.current) return;
       setRows(list);
+      await rememberOrderLinks();
     } catch {
       toast.error(t('packageInvoiceDeleteFailed'));
     } finally {
@@ -694,7 +708,16 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                   className="group grid cursor-pointer text-slate-100"
                   style={gridStyle}
                 >
-                  <div className={`${bodyCell} whitespace-nowrap border-l border-[#155e75]/80 font-mono font-bold text-cyan-200 ${lead}`} role="cell" data-label={t('packageInvoiceNumber')}>{row.invoiceNumber}</div>
+                  <div className={`${bodyCell} border-l border-[#155e75]/80 ${lead}`} role="cell" data-label={t('packageInvoiceNumber')}>
+                    <div className="min-w-0">
+                      <div className="whitespace-nowrap font-mono font-bold text-cyan-200">{row.invoiceNumber}</div>
+                      {(creditLinksByInvoice(orderLinks).get(row.invoiceNumber) ?? []).map((link) => (
+                        <div key={link.orderId} className="whitespace-nowrap font-mono text-[11px] leading-tight text-slate-300">
+                          {link.displayNumber}{link.cancelled ? ` · ${t('creditOrderCancelled')}` : ''}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                   <div className={`${bodyCell} whitespace-nowrap text-slate-300 ${tone}${scope === 'admin' ? ' justify-center text-center' : ''}`} role="cell" data-label={t('packageInvoiceDate')}>{when(row.issuedAt)}</div>
                   {scope === 'admin' ? (
                     <div className={`${bodyCell} truncate ${tone}`} role="cell" data-label={t('packageInvoiceClient')} title={row.accountEmail}>

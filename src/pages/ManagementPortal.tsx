@@ -47,6 +47,7 @@ import { downloadStripeSettlementPdf } from '@/lib/stripeSettlementPdf';
 import { invoiceSupplierFooterLine } from '@/lib/invoiceSettings';
 import { useInvoiceSettings } from '@/lib/useInvoiceSettings';
 import CreditPackageInvoices from '@/components/CreditPackageInvoices';
+import { creditOrderLinkMap, loadCreditOrderLinks } from '@/lib/creditOrderLinks';
 
 type RevenueOrder = { status?: string; total_price?: number | string | null; created_at?: string | null };
 type AdminSnapshot = { orders: Order[]; stats: { grossRevenue: number; todayRevenue: number } | null };
@@ -763,6 +764,7 @@ const ManagementPortal = () => {
       const labels = await loadClientLabels();
       const selfName = billing ? orderDisplayName(billing) : '';
       const selfEmail = billing?.email?.trim() || user.email || '';
+      const links = creditOrderLinkMap(await loadCreditOrderLinks().catch(() => []));
       const next = ((listed.data || []) as StoredOrderRow[]).map((row) => {
         const clientId = String(row.user_id || '').trim();
         const label = labels.get(clientId);
@@ -777,6 +779,14 @@ const ManagementPortal = () => {
           file_url: 'stored',
           result_file_url: row.status === 'completed' ? 'stored' : null,
         }, owner);
+        const link = links.get(order.id);
+        if (link) {
+          order.credit_order_number = link.displayNumber;
+          order.credit_document_label = link.documentLabel;
+          order.credit_spend_cancelled = link.cancelled;
+          order.external_ref = link.externalRef || order.order_number;
+          order.order_number = link.displayNumber;
+        }
         const pending = pendingCreditNotes.current.get(order.id);
         if (order.credit_note_number) {
           pendingCreditNotes.current.delete(order.id);
@@ -2181,11 +2191,17 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                     >
                       <td className={`overflow-hidden border-r border-slate-800/60 px-2 py-1 align-middle ${picked}`}>
                         <div className="flex flex-col items-start gap-0.5 overflow-visible">
-                          {!order.invoice_number && (
+                          {(!order.invoice_number || order.credit_order_number) && (
                             <span className="block whitespace-nowrap font-mono text-lg font-bold leading-none text-cyan-300">
                               {order.order_number || order.id.slice(0, 6).toUpperCase()}
                             </span>
                           )}
+                          {order.credit_document_label ? (
+                            <span className="block whitespace-nowrap text-[11px] leading-tight text-slate-300">
+                              {order.credit_document_label === 'Bez dokladu (manuálny kredit)' ? order.credit_document_label : `Doklad ${order.credit_document_label}`}
+                              {order.credit_spend_cancelled ? ' · stornované' : ''}
+                            </span>
+                          ) : null}
                           {documents.map((doc) => (
                             <button
                               key={doc.number}
@@ -2568,6 +2584,15 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                         <div>
                           <p className="text-sm text-muted-foreground">ID objednávky</p>
                           <p className="break-all font-mono font-semibold text-primary">{detailOrder.order_number || detailOrder.id.slice(0, 8).toUpperCase()}</p>
+                          {detailOrder.credit_document_label ? (
+                            <p className="text-xs text-slate-300">
+                              {detailOrder.credit_document_label === 'Bez dokladu (manuálny kredit)' ? detailOrder.credit_document_label : `Doklad ${detailOrder.credit_document_label}`}
+                              {detailOrder.credit_spend_cancelled ? ' · stornované' : ''}
+                            </p>
+                          ) : null}
+                          {detailOrder.external_ref && detailOrder.external_ref !== detailOrder.order_number ? (
+                            <p className="font-mono text-xs text-slate-400">{detailOrder.external_ref}</p>
+                          ) : null}
                         </div>
                         <div>
                           <p className="text-sm text-muted-foreground">Dátum vytvorenia</p>
