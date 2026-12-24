@@ -6,6 +6,10 @@ export const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiO
 export interface Order {
   id: string;
   order_number: string | null;
+  credit_order_number?: string | null;
+  credit_document_label?: string | null;
+  credit_spend_cancelled?: boolean;
+  external_ref?: string | null;
   customer_name: string;
   customer_email: string;
   car_brand: string;

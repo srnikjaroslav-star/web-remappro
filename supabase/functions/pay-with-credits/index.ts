@@ -3,6 +3,7 @@ import { accountHold } from "../_shared/accountHold.ts";
 import { sendCreditOrderEmail } from "../_shared/creditFulfillment.ts";
 import { isFunctionAdmin, operatingOpen } from "../_shared/operatingStatus.ts";
 import { clientPortalLanguage } from "../_shared/statusEmail.ts";
+import { buildCreditOrderLinks } from "../_shared/creditOrderLinks.ts";
 
 const scheduleOrderNotice = (supabaseUrl: string, anonKey: string, authHeader: string, orderId: string) => {
   const work = fetch(`${supabaseUrl}/functions/v1/notify-order`, {
@@ -141,6 +142,32 @@ Deno.serve(async (req) => {
     const customerEmail = String(body.customerEmail ?? user.email ?? "").trim();
     const language = await clientPortalLanguage(admin, user.id, customerEmail, body.language);
     const orderId = String(data?.order_id ?? "");
+    let assignedOrderNumber = String(data?.order_number ?? "");
+    if (orderId) {
+      try {
+        const [topups, transactions, orders] = await Promise.all([
+          admin.from("credit_topups").select("user_id, invoice_number, credits, amount, created_at").eq("user_id", user.id),
+          admin.from("credit_transactions").select("id, user_id, amount, order_id, note, created_at").eq("user_id", user.id),
+          admin.from("orders").select("id, user_id, order_number, status, credit_note_number, created_at").eq("user_id", user.id),
+        ]);
+        const links = buildCreditOrderLinks(topups.data ?? [], transactions.data ?? [], orders.data ?? []);
+        const link = links.find((row) => row.order_id === orderId);
+        if (link) {
+          assignedOrderNumber = link.display_number;
+          const patch: Record<string, string> = {
+            order_number: link.display_number,
+            credit_document_ref: link.manual ? link.display_number : link.invoice_number,
+          };
+          if (link.external_ref) patch.external_ref = link.external_ref;
+          const saved = await admin.from("orders").update(patch).eq("id", orderId);
+          if (saved.error) {
+            await admin.from("orders").update({ order_number: link.display_number }).eq("id", orderId);
+          }
+        }
+      } catch (assignError) {
+        console.error("[pay-with-credits] order link", assignError);
+      }
+    }
     if (orderId) {
       const records: Record<string, unknown>[] = [];
       const pushRecord = (value: unknown) => {
@@ -218,7 +245,7 @@ Deno.serve(async (req) => {
         userId: user.id,
         email: customerEmail,
         name: String(body.customerName ?? "").trim(),
-        orderNumber: String(data?.order_number ?? ""),
+        orderNumber: assignedOrderNumber,
         vehicle,
         credits: amount,
         explicitLanguage: language,
@@ -240,7 +267,7 @@ Deno.serve(async (req) => {
     return json({
       ok: true,
       balance: Number(data?.balance),
-      orderNumber: data?.order_number,
+      orderNumber: assignedOrderNumber,
       orderId: data?.order_id ?? null,
       telegramScheduled,
     });

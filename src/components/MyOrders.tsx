@@ -10,12 +10,16 @@ import { loadServiceCatalog, lookupServiceName } from '@/lib/serviceCatalog';
 import { fetchBlobWithProgress, lightFileRef, loadOrderFile, orderFileLocation, resultDownloadName } from '@/lib/ecuFile';
 import { readCreditNoteMark, readInvoiceMark } from '@/lib/orderInvoice';
 import { supabase } from '@/lib/supabase';
+import { creditOrderLinkMap, loadCreditOrderLinks } from '@/lib/creditOrderLinks';
 import { TelegramSupportDialog } from '@/components/TelegramSupportDialog';
 import { TELEGRAM_SUPPORT_WEB, isTelegramSupportModalHidden, openTelegramSupport } from '@/lib/telegramSupport';
 
 type ClientOrder = {
   id: string;
   order_number: string | null;
+  credit_document_label?: string | null;
+  credit_spend_cancelled?: boolean;
+  external_ref?: string | null;
   created_at: string;
   car_brand: string | null;
   car_model: string | null;
@@ -96,7 +100,7 @@ const matchesQuery = (order: ClientOrder, query: string) => {
   if (!needle) return true;
   const brand = order.car_brand?.trim() ?? '';
   const model = order.car_model?.trim() ?? '';
-  const haystack = fold([orderLabel(order), order.id, brand, model, `${brand} ${model}`].join(' '));
+  const haystack = fold([orderLabel(order), order.external_ref || '', order.credit_document_label || '', order.id, brand, model, `${brand} ${model}`].join(' '));
   return haystack.includes(needle);
 };
 
@@ -332,12 +336,24 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
           setLoading(false);
           return;
         }
+        const links = creditOrderLinkMap(await loadCreditOrderLinks({ ownOnly: true }).catch(() => []));
         const own = ((listed.data ?? []) as StoredClientOrder[])
           .filter((order) => !order.user_id || order.user_id === user.id)
-          .map((row) => toClientOrder({
-            ...row,
-            result_file_url: row.status === 'completed' ? 'stored' : null,
-          }));
+          .map((row) => {
+            const order = toClientOrder({
+              ...row,
+              result_file_url: row.status === 'completed' ? 'stored' : null,
+            });
+            const link = links.get(order.id);
+            if (!link) return order;
+            return {
+              ...order,
+              external_ref: link.externalRef || order.order_number,
+              order_number: link.displayNumber,
+              credit_document_label: link.documentLabel,
+              credit_spend_cancelled: link.cancelled,
+            };
+          });
         ordersCache.set(email, own);
         setFailed(false);
         setOrders(own);
@@ -628,13 +644,21 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
                   }}
                   onClick={() => setSelectedId(order.id)}
                   aria-selected={selected}
-                  className={`h-[34px] cursor-pointer border-b border-slate-500 align-middle ${selected ? 'border-primary/50' : ''}`}
+                  className={`min-h-[34px] cursor-pointer border-b border-slate-500 align-middle ${selected ? 'border-primary/50' : ''}`}
                 >
                   <td className={`${cell} whitespace-nowrap text-sm text-white`}>
                     {formatOrderDateTime(order.created_at)}
                   </td>
                   <td className={`${cell} whitespace-nowrap font-mono text-lg font-bold leading-none text-cyan-300`}>
-                    {order.order_number || order.id.slice(0, 8).toUpperCase()}
+                    <div>
+                      <div>{order.order_number || order.id.slice(0, 8).toUpperCase()}</div>
+                      {order.credit_document_label ? (
+                        <div className="font-sans text-[11px] font-semibold leading-tight text-slate-300">
+                          {order.credit_document_label === 'Bez dokladu (manuálny kredit)' ? t('creditOrderManual') : order.credit_document_label}
+                          {order.credit_spend_cancelled ? ` · ${t('creditOrderCancelled')}` : ''}
+                        </div>
+                      ) : null}
+                    </div>
                   </td>
                   <td className={`${cell} overflow-hidden`}>
                     <p className="truncate whitespace-nowrap text-base font-bold leading-none text-cyan-400" title={vehicleTitle || '—'}>
