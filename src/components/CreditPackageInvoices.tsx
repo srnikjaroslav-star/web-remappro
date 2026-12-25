@@ -543,12 +543,12 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
     return map;
   }, [settlement]);
   const columns = scope === 'admin'
-    ? '8.75rem 8.375rem minmax(0,1fr) 5.75rem 6.625rem 9.75rem 7rem 12.125rem'
+    ? '13.25rem 8.375rem minmax(0,1fr) 5.75rem 6.625rem 9.75rem 7rem 12.125rem'
     : 'minmax(8.75rem,1.45fr) minmax(8.25rem,1.15fr) minmax(5.5rem,0.75fr) minmax(5.75rem,0.75fr) 15.5rem';
   const gridStyle = { gridTemplateColumns: columns };
   const headCell = 'flex min-w-0 items-center whitespace-nowrap border-y-2 border-[#22d3ee] border-r border-[#155e75] bg-[#0b1929] px-2 py-3 text-sm font-bold uppercase tracking-wide text-[#fef08a]';
   const bodyCell = scope === 'admin'
-    ? 'flex min-h-8 min-w-0 items-center border-b border-r border-[#155e75]/80 px-2 py-1 text-sm leading-none'
+    ? 'flex min-h-8 min-w-0 overflow-hidden items-center border-b border-r border-[#155e75]/80 px-2 py-1 text-sm leading-none'
     : 'flex min-w-0 items-center border-b border-r border-[#155e75]/80 px-2 py-[3px] text-sm';
 
   useLayoutEffect(() => {
@@ -672,9 +672,9 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
       ) : visible.length === 0 ? (
         <p className="mt-3 text-sm text-slate-400">{t('packageInvoicesEmpty')}</p>
       ) : (
-        <div className={`admin-invoice-frame mt-3 flex min-h-0 flex-col ${scope === 'client' ? 'min-w-0 flex-1 overflow-x-auto' : ''}`} role="table">
-          <div className={`shrink-0 ${scope === 'client' ? 'w-full min-w-[44.5rem]' : ''}`} style={{ paddingRight: scrollbarWidth }}>
-            <div className="grid" style={gridStyle} role="row">
+        <div className={`admin-invoice-frame mt-3 flex min-h-0 w-full flex-col ${scope === 'client' ? 'min-w-0 flex-1 overflow-x-auto' : 'min-w-0'}`} role="table">
+          <div className={`shrink-0 ${scope === 'client' ? 'w-full min-w-[44.5rem]' : 'w-full min-w-0'}`} style={{ paddingRight: scrollbarWidth }}>
+            <div className={`grid ${scope === 'admin' ? 'w-full min-w-0' : ''}`} style={gridStyle} role="row">
               <div className={`${headCell} border-l border-[#155e75]`} role="columnheader">{t('packageInvoiceNumber')}</div>
               <div className={`${headCell}${scope === 'admin' ? ' justify-center text-center' : ''}`} role="columnheader">{t('packageInvoiceDate')}</div>
               {scope === 'admin' ? <div className={headCell} role="columnheader">{t('packageInvoiceClient')}</div> : null}
@@ -687,7 +687,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
           </div>
           <div
             ref={listRef}
-            className={`invoice-doc-scroll min-h-0 ${scope === 'client' ? 'w-full min-w-[44.5rem] flex-1 overflow-x-hidden' : 'max-h-[min(calc(70vh-6.5rem),29.5rem)]'}`}
+            className={`invoice-doc-scroll min-h-0 ${scope === 'client' ? 'w-full min-w-[44.5rem] flex-1 overflow-x-hidden' : 'w-full min-w-0 max-h-[min(calc(70vh-6.5rem),29.5rem)]'}`}
           >
             {visible.map((row) => {
               const key = row.id || row.invoiceNumber;
@@ -705,15 +705,19 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                   role="row"
                   onClick={() => setSelectedKey(key)}
                   aria-selected={selected}
-                  className="group grid cursor-pointer text-slate-100"
+                  className={`group grid cursor-pointer text-slate-100 ${scope === 'admin' ? 'w-full min-w-0' : ''}`}
                   style={gridStyle}
                 >
                   <div className={`${bodyCell} border-l border-[#155e75]/80 ${lead}`} role="cell" data-label={t('packageInvoiceNumber')}>
-                    <div className="min-w-0">
+                    <div className={scope === 'admin' ? 'min-w-0 overflow-hidden' : 'min-w-0'}>
                       <div className="whitespace-nowrap font-mono font-bold text-cyan-200">{row.invoiceNumber}</div>
                       {(creditLinksByInvoice(orderLinks).get(row.invoiceNumber) ?? []).map((link) => (
-                        <div key={link.orderId} className="whitespace-nowrap font-mono text-[11px] leading-tight text-slate-300">
-                          {link.displayNumber}{link.cancelled ? ` · ${t('creditOrderCancelled')}` : ''}
+                        <div
+                          key={link.orderId}
+                          className="whitespace-nowrap font-mono text-[11px] leading-tight text-slate-300"
+                          title={link.cancelled ? `${link.displayNumber} · ${t('creditOrderCancelled')}` : undefined}
+                        >
+                          {link.displayNumber}{link.cancelled ? ' - Stornované' : ''}
                         </div>
                       ))}
                     </div>

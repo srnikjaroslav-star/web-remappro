@@ -653,9 +653,15 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
                     <div>
                       <div>{order.order_number || order.id.slice(0, 8).toUpperCase()}</div>
                       {order.credit_document_label ? (
-                        <div className="font-sans text-[11px] font-semibold leading-tight text-slate-300">
-                          {order.credit_document_label === 'Bez dokladu (manuálny kredit)' ? t('creditOrderManual') : order.credit_document_label}
-                          {order.credit_spend_cancelled ? ` · ${t('creditOrderCancelled')}` : ''}
+                        <div
+                          className="font-sans text-[11px] font-semibold leading-tight text-slate-300"
+                          title={`${order.credit_document_label === 'Bez dokladu (manuálny kredit)' ? t('creditOrderManual') : order.credit_document_label}${order.credit_spend_cancelled ? ` · ${t('creditOrderCancelled')}` : ''}`}
+                        >
+                          {order.credit_document_label === 'Bez dokladu (manuálny kredit)'
+                            ? t('creditOrderManualShort')
+                            : order.credit_spend_cancelled
+                              ? t('creditOrderCancelledShort')
+                              : order.credit_document_label}
                         </div>
                       ) : null}
                     </div>

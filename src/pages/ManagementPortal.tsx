@@ -2128,12 +2128,12 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
           <div className="admin-orders-scroll max-h-[calc(100vh-23.25rem)] overflow-auto">
             <table className="w-full min-w-[95.25rem] table-fixed border-separate border-spacing-0 text-base">
               <colgroup>
-                <col style={{ width: '8.4%' }} />
+                <col style={{ width: '11%' }} />
                 <col style={{ width: '26.4%' }} />
                 <col style={{ width: '4.8%' }} />
                 <col style={{ width: '9.8%' }} />
                 <col style={{ width: '24.5%' }} />
-                <col style={{ width: '7.2%' }} />
+                <col style={{ width: '4.6%' }} />
                 <col style={{ width: '7.9%' }} />
                 <col style={{ width: '11%' }} />
               </colgroup>
@@ -2197,9 +2197,15 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                             </span>
                           )}
                           {order.credit_document_label ? (
-                            <span className="block whitespace-nowrap text-[11px] leading-tight text-slate-300">
-                              {order.credit_document_label === 'Bez dokladu (manuálny kredit)' ? order.credit_document_label : `Doklad ${order.credit_document_label}`}
-                              {order.credit_spend_cancelled ? ' · stornované' : ''}
+                            <span
+                              className="block whitespace-nowrap text-[11px] leading-tight text-slate-300"
+                              title={`${order.credit_document_label === 'Bez dokladu (manuálny kredit)' ? order.credit_document_label : `Doklad ${order.credit_document_label}`}${order.credit_spend_cancelled ? ' · stornované' : ''}`}
+                            >
+                              {order.credit_document_label === 'Bez dokladu (manuálny kredit)'
+                                ? 'Manuálny Kredit'
+                                : order.credit_spend_cancelled
+                                  ? 'Doklad - Stornované'
+                                  : `Doklad ${order.credit_document_label}`}
                             </span>
                           ) : null}
                           {documents.map((doc) => (
@@ -2258,7 +2264,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                         <p className="truncate whitespace-nowrap text-lg font-bold leading-none text-cyan-400" title={order.customer_name}>{order.customer_name}</p>
                       </td>
                       <td className={`overflow-hidden whitespace-nowrap border-r border-slate-800/60 px-1 py-1 text-center align-middle ${pinBg}`}>
-                        <p className={`whitespace-nowrap text-xl font-bold leading-none tabular-nums ${
+                        <p className={`whitespace-nowrap text-base font-bold leading-none tabular-nums ${
                           order.status === 'cancelled' 
                             ? 'text-red-500' 
                             : 'text-primary'
