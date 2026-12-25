@@ -143,6 +143,8 @@ type StoredOrderRow = Partial<Order> & {
   fuel?: string | null;
   services?: string[] | string | null;
   note?: string | null;
+  external_ref?: string | null;
+  credit_document_ref?: string | null;
 };
 
 const serviceList = (value: StoredOrderRow['services'] | Order['service_type'] | undefined) => {
@@ -750,7 +752,7 @@ const ManagementPortal = () => {
       const { data: { session } } = await supabase.auth.getSession();
       const user = session?.user ?? null;
       if (!user) return;
-      const listBase = 'id, user_id, created_at, vehicle_brand, vehicle_model, vehicle_year, engine, ecu, fuel, services, total_price, status, note, client_instruction';
+      const listBase = 'id, user_id, created_at, vehicle_brand, vehicle_model, vehicle_year, engine, ecu, fuel, services, total_price, status, note, client_instruction, external_ref, credit_document_ref';
       const listWithConsent = `${listBase}, legal_consent, legal_consent_at, emission_offroad_consent, emission_offroad_consent_at, consent_summary`;
       const listWithLanguage = `${listWithConsent}, language`;
       const loadOrderList = (columns: string) => (
@@ -779,13 +781,15 @@ const ManagementPortal = () => {
           file_url: 'stored',
           result_file_url: row.status === 'completed' ? 'stored' : null,
         }, owner);
+        const storedNumber = String(row.external_ref || '').trim();
         const link = links.get(order.id);
-        if (link) {
-          order.credit_order_number = link.displayNumber;
-          order.credit_document_label = link.documentLabel;
-          order.credit_spend_cancelled = link.cancelled;
-          order.external_ref = link.externalRef || order.order_number;
-          order.order_number = link.displayNumber;
+        if (storedNumber || link) {
+          const displayNumber = storedNumber || link?.displayNumber || order.order_number;
+          order.credit_order_number = displayNumber;
+          order.credit_document_label = link?.documentLabel || String(row.credit_document_ref || '').trim() || null;
+          order.credit_spend_cancelled = link?.cancelled ?? order.status === 'cancelled';
+          order.external_ref = storedNumber || link?.externalRef || order.order_number;
+          order.order_number = displayNumber;
         }
         const pending = pendingCreditNotes.current.get(order.id);
         if (order.credit_note_number) {

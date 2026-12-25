@@ -129,6 +129,8 @@ type StoredClientOrder = ClientOrder & {
   fuel?: string | null;
   services?: string[] | string | null;
   note?: string | null;
+  external_ref?: string | null;
+  credit_document_ref?: string | null;
   client_file_name?: string | null;
   client_file_path?: string | null;
   result_file_name?: string | null;
@@ -323,7 +325,7 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
           setLoading(false);
           return;
         }
-        const listBase = 'id, user_id, created_at, vehicle_brand, vehicle_model, vehicle_year, engine, ecu, fuel, services, total_price, status, note, client_instruction';
+        const listBase = 'id, user_id, created_at, vehicle_brand, vehicle_model, vehicle_year, engine, ecu, fuel, services, total_price, status, note, client_instruction, external_ref, credit_document_ref';
         const [listed] = await Promise.all([
           supabase.from('orders').select(listBase).eq('user_id', user.id).order('created_at', { ascending: false }),
           loadServiceCatalog().catch(() => undefined),
@@ -344,14 +346,15 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
               ...row,
               result_file_url: row.status === 'completed' ? 'stored' : null,
             });
+            const storedNumber = String(row.external_ref || '').trim();
             const link = links.get(order.id);
-            if (!link) return order;
+            if (!link && !storedNumber) return order;
             return {
               ...order,
-              external_ref: link.externalRef || order.order_number,
-              order_number: link.displayNumber,
-              credit_document_label: link.documentLabel,
-              credit_spend_cancelled: link.cancelled,
+              external_ref: storedNumber || link?.externalRef || order.order_number,
+              order_number: storedNumber || link?.displayNumber || order.order_number,
+              credit_document_label: link?.documentLabel || String(row.credit_document_ref || '').trim() || null,
+              credit_spend_cancelled: link?.cancelled ?? order.status === 'cancelled',
             };
           });
         ordersCache.set(email, own);

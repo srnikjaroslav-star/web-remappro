@@ -1,0 +1,9 @@
+-- Operational rollback after real allocation writes.
+-- Apply only after an explicit later approval. This file is not executed now.
+-- Restore the previous RPC bodies from
+-- supabase/previews/credit_order_allocations_restore_rpcs.sql
+-- Keep credit_lots, credit_order_allocations, and
+-- credit_transactions.topup_session_id. Live allocations stay.
+--
+-- Dropping those tables is allowed only before any live allocation write,
+-- and only after another explicit approval.

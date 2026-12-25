@@ -17,7 +17,8 @@ import {
   type CreditPackageInvoice,
 } from '@/lib/creditPackageInvoices';
 import { loadStripeSettlement, type StripeSettlement } from '@/lib/stripeSettlement';
-import { creditLinksByInvoice, loadCreditOrderLinks, type CreditOrderLink } from '@/lib/creditOrderLinks';
+import { loadCreditInvoiceAllocations, type CreditInvoiceAllocation } from '@/lib/creditOrderLinks';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { exportOwnInvoiceArchive, previewOwnInvoiceArchive, type InvoiceArchiveCounts } from '@/lib/orderInvoice';
 import { supabase } from '@/lib/supabase';
 
@@ -156,7 +157,8 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
   const [exportCalendar, setExportCalendar] = useState<'from' | 'to' | null>(null);
   const [exportCounts, setExportCounts] = useState<InvoiceArchiveCounts | null>(null);
   const [clientNames, setClientNames] = useState<Record<string, string>>({});
-  const [orderLinks, setOrderLinks] = useState<CreditOrderLink[]>([]);
+  const [invoiceAllocations, setInvoiceAllocations] = useState<CreditInvoiceAllocation[]>([]);
+  const [usageInvoice, setUsageInvoice] = useState<string | null>(null);
   const [settlement, setSettlement] = useState<StripeSettlement | null>(null);
   const [settlementState, setSettlementState] = useState<'idle' | 'ready' | 'error'>('idle');
   const [invoiceYear, setInvoiceYear] = useState(calendarYear);
@@ -185,7 +187,9 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
   };
 
   const canDelete = (row: CreditPackageInvoice) =>
-    isDeletableTestCreditInvoice(clientNames[row.userId] || '');
+    isDeletableTestCreditInvoice(clientNames[row.userId] || '')
+    && (invoiceAllocations.find((item) => item.invoiceNumber === row.invoiceNumber)?.orderCount ?? 0) === 0
+    && (invoiceAllocations.find((item) => item.invoiceNumber === row.invoiceNumber)?.spent ?? 0) === 0;
 
   const loadPortalInvoices = async () => {
     if (scope !== 'client') return loadCreditPackageInvoices();
@@ -198,9 +202,9 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
 
   const rememberOrderLinks = async () => {
     try {
-      setOrderLinks(await loadCreditOrderLinks(scope === 'client' ? { ownOnly: true } : undefined));
+      setInvoiceAllocations(await loadCreditInvoiceAllocations(scope === 'client' ? { ownOnly: true } : undefined));
     } catch {
-      setOrderLinks([]);
+      setInvoiceAllocations([]);
     }
   };
 
@@ -404,10 +408,10 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
         String(row.credits),
         money(row.amount, language),
         row.topupRef,
-        ...(creditLinksByInvoice(orderLinks).get(row.invoiceNumber) ?? []).map((link) => `${link.displayNumber} ${link.cancelled ? t('creditOrderCancelled') : ''}`),
+        invoiceAllocations.find((item) => item.invoiceNumber === row.invoiceNumber)?.spent ?? '',
       ].join(' ').toLowerCase().includes(needle);
     });
-  }, [invoiceYear, language, orderLinks, query, rows, scope, t]);
+  }, [invoiceAllocations, invoiceYear, language, query, rows, scope, t]);
 
   const documentGross = useMemo(() => {
     if (scope !== 'admin') return 0;
@@ -711,15 +715,24 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                   <div className={`${bodyCell} border-l border-[#155e75]/80 ${lead}`} role="cell" data-label={t('packageInvoiceNumber')}>
                     <div className={scope === 'admin' ? 'min-w-0 overflow-hidden' : 'min-w-0'}>
                       <div className="whitespace-nowrap font-mono font-bold text-cyan-200">{row.invoiceNumber}</div>
-                      {(creditLinksByInvoice(orderLinks).get(row.invoiceNumber) ?? []).map((link) => (
-                        <div
-                          key={link.orderId}
-                          className="whitespace-nowrap font-mono text-[11px] leading-tight text-slate-300"
-                          title={link.cancelled ? `${link.displayNumber} · ${t('creditOrderCancelled')}` : undefined}
-                        >
-                          {link.displayNumber}{link.cancelled ? ' - Stornované' : ''}
-                        </div>
-                      ))}
+                      {(() => {
+                        const usage = invoiceAllocations.find((item) => item.invoiceNumber === row.invoiceNumber);
+                        const spent = usage?.spent ?? 0;
+                        const credits = usage?.credits || row.credits;
+                        const count = usage?.orderCount ?? 0;
+                        return (
+                          <button
+                            type="button"
+                            className="whitespace-nowrap text-left font-mono text-[11px] leading-tight text-slate-300"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setUsageInvoice(row.invoiceNumber);
+                            }}
+                          >
+                            {t('packageInvoiceUsage', { spent, credits, count })}
+                          </button>
+                        );
+                      })()}
                     </div>
                   </div>
                   <div className={`${bodyCell} whitespace-nowrap text-slate-300 ${tone}${scope === 'admin' ? ' justify-center text-center' : ''}`} role="cell" data-label={t('packageInvoiceDate')}>{when(row.issuedAt)}</div>
@@ -920,6 +933,30 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
         </div>
       ) : null}
       {preview ? <PdfCanvasPreview preview={preview} onClose={() => setPreview(null)} /> : null}
+      <Dialog open={Boolean(usageInvoice)} onOpenChange={(open) => { if (!open) setUsageInvoice(null); }}>
+        <DialogContent className="max-w-lg border-cyan-400/40 bg-[#0b1929] text-slate-100">
+          <DialogHeader>
+            <DialogTitle>{t('packageInvoiceUsageTitle', { number: usageInvoice || '' })}</DialogTitle>
+            <DialogDescription className="text-slate-300">
+              {t('packageInvoiceUsageRemaining', {
+                remaining: invoiceAllocations.find((item) => item.invoiceNumber === usageInvoice)?.remaining ?? 0,
+              })}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-72 space-y-2 overflow-auto text-sm">
+            {(invoiceAllocations.find((item) => item.invoiceNumber === usageInvoice)?.orders ?? []).length === 0 ? (
+              <p className="text-slate-400">{t('packageInvoiceUsageEmpty')}</p>
+            ) : (
+              (invoiceAllocations.find((item) => item.invoiceNumber === usageInvoice)?.orders ?? []).map((order) => (
+                <div key={order.orderId} className="flex items-center justify-between gap-3 font-mono text-[12px]">
+                  <span>{order.displayNumber}{order.cancelled ? ' - Stornované' : ''}</span>
+                  <span>{order.credits} KR</span>
+                </div>
+              ))
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
       {pendingDelete ? (
         <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/80 p-4">
           <div

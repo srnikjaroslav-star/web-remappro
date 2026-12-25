@@ -1,0 +1,49 @@
+-- Deployment checklist. Do not execute from this file.
+-- Production writes need a later explicit approval.
+--
+-- 0) Backup, before any production write
+--    a) In Supabase Dashboard open project REMAPPRO Moderna Tabulka
+--       and create a manual backup / download a logical dump.
+--    b) CLI alternative, from a machine with database access:
+--       npx supabase db dump --linked -f remappro-before-credit-allocations.sql
+--    c) Keep the current RPC snapshot:
+--       supabase/previews/credit_order_allocations_restore_rpcs.sql
+--    d) Re-run the read-only opening preview:
+--       supabase/previews/credit_opening_lots_preview.sql
+--       Continue only when it still reports the approved 25 KR / 20260003 lot.
+--
+-- 1) Apply the migration only
+--    supabase/migrations/20261225140000_credit_order_allocations.sql
+--    The same transaction inserts the approved opening lot and checks
+--    that every client balance equals the sum of lot remainings.
+--    If the check fails, the whole migration rolls back.
+--    Leave the current Edge functions and the current frontend in place.
+--    They keep calling the same RPC names. Ordering, top-up, invoice
+--    claim, refund, and manual adjustment continue on those old callers.
+--    After this step, verify:
+--      select user_id, invoice_number, credits, remaining
+--      from public.credit_lots;
+--      select a.user_id, a.balance, coalesce(sum(l.remaining), 0) as lot_remaining
+--      from public.credit_accounts a
+--      left join public.credit_lots l on l.user_id = a.user_id
+--      group by a.user_id, a.balance;
+--
+-- 2) Deploy Edge functions and the frontend in one window
+--    pay-with-credits, list-credit-order-links, delete-test-credit-invoice,
+--    then the frontend immediately after.
+--    Do not deploy list-credit-order-links before the migration:
+--    it reads credit_order_allocations and credit_lots.
+--    Do not leave the current frontend live after the new
+--    list-credit-order-links is deployed. The current Objednávky and
+--    Faktúry screens read only `rows`. The new function fills `rows`
+--    from allocations, so historical cancelled orders would disappear
+--    from those screens until the new frontend is live.
+--    If the new frontend goes live while the old list function is still
+--    deployed, Faktúry usage stays empty because the old payload has no
+--    `invoices` field. Order lists still work from stored external_ref.
+--
+-- Rollback after real operation
+--    Restore RPC bodies from credit_order_allocations_restore_rpcs.sql.
+--    Keep credit_lots, credit_order_allocations, and
+--    credit_transactions.topup_session_id.
+--    Restore the database backup only after a separate approval.

@@ -1,11 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isDatabaseAdmin } from "../_shared/operatingStatus.ts";
-import {
-  buildCreditOrderLinks,
-  type CreditLinkOrder,
-  type CreditLinkTopup,
-  type CreditLinkTx,
-} from "../_shared/creditOrderLinks.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -19,19 +13,10 @@ const json = (body: unknown, status = 200) =>
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
-const pageAll = async <T>(
-  load: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
-) => {
-  const rows: T[] = [];
-  const pageSize = 1000;
-  for (let from = 0; ; from += pageSize) {
-    const page = await load(from, from + pageSize - 1);
-    if (page.error) throw new Error(page.error.message);
-    const batch = page.data ?? [];
-    rows.push(...batch);
-    if (batch.length < pageSize) break;
-  }
-  return rows;
+const text = (value: unknown) => String(value ?? "").trim();
+const num = (value: unknown) => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
 };
 
 Deno.serve(async (req) => {
@@ -62,52 +47,140 @@ Deno.serve(async (req) => {
     const scoped = ownOnly || !isDatabaseAdmin(user);
     const userFilter = scoped ? user.id : "";
 
-    const topups = await pageAll<CreditLinkTopup>((from, to) => {
-      let query = admin
-        .from("credit_topups")
-        .select("user_id, invoice_number, credits, amount, created_at")
-        .order("created_at", { ascending: true })
-        .range(from, to);
-      if (userFilter) query = query.eq("user_id", userFilter);
-      return query;
-    });
+    let allocationQuery = admin
+      .from("credit_order_allocations")
+      .select("id, user_id, order_id, invoice_number, credits, status, created_at")
+      .order("created_at", { ascending: true });
+    if (userFilter) allocationQuery = allocationQuery.eq("user_id", userFilter);
+    const allocations = await allocationQuery;
+    if (allocations.error) throw new Error(allocations.error.message);
 
-    const transactions = await pageAll<CreditLinkTx>((from, to) => {
-      let query = admin
-        .from("credit_transactions")
-        .select("id, user_id, amount, order_id, note, created_at")
-        .order("created_at", { ascending: true })
-        .range(from, to);
-      if (userFilter) query = query.eq("user_id", userFilter);
-      return query;
-    });
+    let orderQuery = admin
+      .from("orders")
+      .select("id, user_id, external_ref, credit_document_ref, status, credit_note_number, created_at, total_price");
+    if (userFilter) orderQuery = orderQuery.eq("user_id", userFilter);
+    const orders = await orderQuery;
+    if (orders.error) throw new Error(orders.error.message);
 
-    const orders = await pageAll<CreditLinkOrder>((from, to) => {
-      let query = admin
-        .from("orders")
-        .select("id, user_id, external_ref, credit_document_ref, status, credit_note_number, created_at")
-        .order("created_at", { ascending: true })
-        .range(from, to);
-      if (userFilter) query = query.eq("user_id", userFilter);
-      return query;
-    });
+    let lotQuery = admin
+      .from("credit_lots")
+      .select("user_id, invoice_number, credits, remaining");
+    if (userFilter) lotQuery = lotQuery.eq("user_id", userFilter);
+    const lots = await lotQuery;
+    if (lots.error) throw new Error(lots.error.message);
 
-    const rows = buildCreditOrderLinks(topups, transactions, orders);
-    const ordersById = new Map(orders.map((row) => [row.id, row]));
-    for (const row of rows) {
-      const current = ordersById.get(row.order_id);
-      const stored = String(current?.credit_document_ref ?? current?.external_ref ?? "").trim();
-      if (!current || stored === row.display_number) continue;
-      if (stored && !/^RP-[A-Z0-9]+$/i.test(stored)) continue;
-      const patch: Record<string, string> = { external_ref: row.display_number, credit_document_ref: row.display_number };
-      if (row.external_ref) patch.external_ref = row.external_ref;
-      patch.credit_document_ref = row.manual ? row.display_number : row.invoice_number;
-      const saved = await admin.from("orders").update(patch).eq("id", row.order_id);
-      if (saved.error && /external_ref|credit_document_ref|order_number/i.test(saved.error.message)) {
-        await admin.from("orders").update({ external_ref: row.display_number, credit_document_ref: row.display_number }).eq("id", row.order_id);
-      }
+    let topupQuery = admin
+      .from("credit_topups")
+      .select("user_id, invoice_number, credits, amount");
+    if (userFilter) topupQuery = topupQuery.eq("user_id", userFilter);
+    const topups = await topupQuery;
+    if (topups.error) throw new Error(topups.error.message);
+
+    const ordersById = new Map((orders.data ?? []).map((row) => [String(row.id), row]));
+    const rows = [];
+    const seen = new Set<string>();
+    for (const allocation of allocations.data ?? []) {
+      const orderId = text(allocation.order_id);
+      if (!orderId || seen.has(`${orderId}:${text(allocation.invoice_number)}`)) continue;
+      seen.add(`${orderId}:${text(allocation.invoice_number)}`);
+      const order = ordersById.get(orderId);
+      const invoiceNumber = text(allocation.invoice_number);
+      const displayNumber = text(order?.external_ref);
+      if (!displayNumber) continue;
+      rows.push({
+        order_id: orderId,
+        user_id: text(allocation.user_id),
+        display_number: displayNumber,
+        external_ref: displayNumber,
+        invoice_number: invoiceNumber,
+        manual: !invoiceNumber,
+        cancelled: Boolean(order && (order.status === "cancelled" || text(order.credit_note_number))),
+        document_label: invoiceNumber || displayNumber,
+        credits: num(allocation.credits),
+        allocation_status: text(allocation.status),
+      });
     }
-    return json({ ok: true, rows });
+
+    const invoices = new Map<string, {
+      invoice_number: string;
+      user_id: string;
+      credits: number;
+      remaining: number;
+      spent: number;
+      has_lot: boolean;
+      order_ids: Set<string>;
+    }>();
+    const ensureInvoice = (invoiceNumber: string, userId: string, credits: number) => {
+      const current = invoices.get(invoiceNumber) ?? {
+        invoice_number: invoiceNumber,
+        user_id: userId,
+        credits: 0,
+        remaining: 0,
+        spent: 0,
+        has_lot: false,
+        order_ids: new Set<string>(),
+      };
+      if (!current.user_id) current.user_id = userId;
+      if (credits > 0 && current.credits === 0) current.credits = credits;
+      invoices.set(invoiceNumber, current);
+      return current;
+    };
+    for (const topup of topups.data ?? []) {
+      const invoiceNumber = text(topup.invoice_number);
+      if (!invoiceNumber) continue;
+      ensureInvoice(invoiceNumber, text(topup.user_id), num(topup.credits) || num(topup.amount));
+    }
+    for (const lot of lots.data ?? []) {
+      const invoiceNumber = text(lot.invoice_number);
+      if (!invoiceNumber) continue;
+      const current = ensureInvoice(invoiceNumber, text(lot.user_id), 0);
+      current.has_lot = true;
+      current.credits = Math.round((current.credits + (current.credits === 0 ? num(lot.credits) : 0)) * 100) / 100;
+      current.remaining = Math.round((current.remaining + num(lot.remaining)) * 100) / 100;
+    }
+    for (const allocation of allocations.data ?? []) {
+      const invoiceNumber = text(allocation.invoice_number);
+      const current = invoices.get(invoiceNumber);
+      if (!current || text(allocation.status) !== "spent") continue;
+      current.spent = Math.round((current.spent + num(allocation.credits)) * 100) / 100;
+      if (text(allocation.order_id)) current.order_ids.add(text(allocation.order_id));
+    }
+    for (const order of orders.data ?? []) {
+      const invoiceNumber = text(order.credit_document_ref);
+      if (!/^[0-9]{8}$/.test(invoiceNumber)) continue;
+      const current = invoices.get(invoiceNumber);
+      if (!current) continue;
+      current.order_ids.add(String(order.id));
+    }
+    for (const current of invoices.values()) {
+      if (!current.has_lot) current.remaining = 0;
+    }
+
+    return json({
+      ok: true,
+      rows,
+      invoices: [...invoices.values()].map((row) => ({
+        invoice_number: row.invoice_number,
+        user_id: row.user_id,
+        credits: row.credits,
+        remaining: row.remaining,
+        spent: row.spent,
+        order_count: row.order_ids.size,
+        orders: [...row.order_ids].map((orderId) => {
+          const order = ordersById.get(orderId);
+          const allocated = (allocations.data ?? [])
+            .filter((allocation) => text(allocation.order_id) === orderId && text(allocation.invoice_number) === row.invoice_number && text(allocation.status) === "spent")
+            .reduce((sum, allocation) => sum + num(allocation.credits), 0);
+          return {
+            order_id: orderId,
+            display_number: text(order?.external_ref),
+            status: text(order?.status),
+            cancelled: Boolean(order && (order.status === "cancelled" || text(order.credit_note_number))),
+            credits: allocated || num(order?.total_price),
+          };
+        }),
+      })),
+    });
   } catch (error) {
     console.error("[list-credit-order-links]", error);
     return json({ ok: false }, 500);

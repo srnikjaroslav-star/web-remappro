@@ -42,7 +42,11 @@ Deno.serve(async (req) => {
     });
     if (error) {
       const message = error.message || "DELETE_FAILED";
-      const code = message.includes("NOT_TEST_DOCUMENT") ? "NOT_TEST_DOCUMENT" : "DELETE_FAILED";
+      const code = message.includes("NOT_TEST_DOCUMENT")
+        ? "NOT_TEST_DOCUMENT"
+        : message.includes("INVOICE_ALREADY_USED")
+          ? "INVOICE_ALREADY_USED"
+          : "DELETE_FAILED";
       return json({ ok: false, code }, code === "NOT_TEST_DOCUMENT" ? 403 : 400);
     }
 
