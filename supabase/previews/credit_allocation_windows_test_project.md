@@ -1,155 +1,225 @@
-# Testovací projekt a záloha pred alokáciami kreditov
+# Očíslovaný postup pre REMAPPRO-TEST
 
-Tento postup je len príprava. Nespúšťaj ho na produkcii, kým nebude samostatné schválenie.
-Produkcia sa nemení cez `supabase db push` ani `supabase migration repair`.
-Migrácia `20261225140000` sa na produkcii neskôr spustí len ako celý súbor v SQL Editore
-medzi `BEGIN` a `COMMIT`.
+Cieľ zápisov je iba testovací projekt `dfeyurjwcwuvngmsfhym`.
+Produkcia je `huswisewblkfcozdgvrq`.
+Zapisujúce skripty v tomto priečinku skončia skôr, než čokoľvek zapíšu,
+ak cieľ nie je `dfeyurjwcwuvngmsfhym`.
 
-Zálohy ukladaj mimo repozitára, napríklad do
-`C:\Users\Dell\Desktop\REMAPPRO-BACKUPS`.
-Heslá nezapisuj do súborov v repozitári, do histórie príkazov ani do chatu.
+Heslo zadávaš sám cez `Read-Host`. Do chatu ho neposielaj.
+Zálohy ukladaj len do `C:\Users\Dell\Desktop\REMAPPRO-BACKUPS`.
+Nespúšťaj `supabase db push`, `migration repair`, SQL Editor na produkcii
+ani priame `psql --file` bez obálky.
 
-Na tomto počítači `pg_dump` ani `psql` teraz nie sú v PATH.
-Najprv nainštaluj klienta PostgreSQL 17 a over:
+Klient:
+`C:\Program Files\PostgreSQL\17\bin\psql.exe`
+`C:\Program Files\PostgreSQL\17\bin\pg_dump.exe`
+
+Pracovný priečinok pre všetky kroky:
 
 ```powershell
-& "C:\Program Files\PostgreSQL\17\bin\pg_dump.exe" --version
+cd "C:\Users\Dell\Desktop\REMAPPRO WEB\remapproeu\supabase\previews"
+```
+
+## 1. Over verziu klienta
+
+```powershell
 & "C:\Program Files\PostgreSQL\17\bin\psql.exe" --version
+& "C:\Program Files\PostgreSQL\17\bin\pg_dump.exe" --version
 ```
 
-Ak inštalátor použije inú cestu, dosaď ju. Verzia klienta má byť 17, rovnako ako produkcia.
+Má byť vidieť `psql (PostgreSQL) 17.12` a `pg_dump (PostgreSQL) 17.12`.
+Ak príkaz zlyhá alebo verzia nie je 17, zastav.
 
-## 1. Pripojenie
+## 2. Over, že poistka odmietne produkciu
 
-V Dashboarde otvor projekt a skopíruj Session pooler alebo priame pripojenie.
-Pre `pg_dump` a `psql` použi port `5432`. Transaction pooler na porte `6543` nepoužívaj.
-
-Heslo zadaj len do aktuálnej PowerShell relácie:
+Tento krok sa k databáze nepripája.
 
 ```powershell
-$secure = Read-Host "Heslo databazy" -AsSecureString
-$env:PGPASSWORD = [System.Net.NetworkCredential]::new("", $secure).Password
-$env:PGHOST = "HOST_Z_DASHBOARDU"
-$env:PGPORT = "5432"
-$env:PGUSER = "postgres.PROJECT_REF"
-$env:PGDATABASE = "postgres"
-$env:PGSSLMODE = "require"
+. .\credit_allocation_assert_test_target.ps1
+try {
+  Assert-RemapproTestTarget -TargetHost "db.huswisewblkfcozdgvrq.supabase.co" -TargetUser "postgres" -ProjectRef "huswisewblkfcozdgvrq"
+  "CHYBA: produkcia presla"
+} catch {
+  $_.Exception.Message
+}
 ```
 
-`PGUSER` pri Session pooleri býva `postgres.PROJECT_REF`.
-Pri priamom pripojení býva `postgres`. Použi hodnotu z Dashboardu.
-Po skončení relácie heslo zmaž:
+Má byť vidieť `REFUSED_PRODUCTION_PROJECT`.
+Ak uvidíš `CHYBA: produkcia presla`, zastav.
+
+## 3. Záloha produkcie, iba čítanie
+
+V Dashboarde produkcie skopíruj Session pooler, port `5432`.
+`PGUSER` býva `postgres.huswisewblkfcozdgvrq`.
 
 ```powershell
-Remove-Item Env:PGPASSWORD
+$env:PGHOST = "HOST_PRODUKCIE_Z_DASHBOARDU"
+$env:PGUSER = "postgres.huswisewblkfcozdgvrq"
+$env:PROD_PROJECT_REF = "huswisewblkfcozdgvrq"
+.\credit_allocation_backup_production.ps1
 ```
 
-## 2. Záloha produkcie: schéma aj dáta
+Zadaj produkčné heslo.
+Má byť vidieť tri súbory `remappro-prod-*-YYYYMMDD-HHMMSS*` s nenulovou veľkosťou.
+Ak dump zlyhá, súbor chýba alebo má veľkosť 0, zastav.
+Do gitu zálohy nepridávaj.
 
-Toto je čítanie. Nič na produkcii nemení.
+## 4. Prepnúť pripojenie na test
 
 ```powershell
-$backupDir = "C:\Users\Dell\Desktop\REMAPPRO-BACKUPS"
-New-Item -ItemType Directory -Force -Path $backupDir | Out-Null
-$stamp = Get-Date -Format "yyyyMMdd-HHmmss"
-$pgDump = "C:\Program Files\PostgreSQL\17\bin\pg_dump.exe"
-
-& $pgDump --format=custom --verbose --no-owner --file="$backupDir\remappro-prod-full-$stamp.dump"
-& $pgDump --format=custom --verbose --no-owner --schema=public --file="$backupDir\remappro-prod-public-$stamp.dump"
-& $pgDump --format=plain --verbose --no-owner --schema=public --schema-only --file="$backupDir\remappro-prod-public-schema-$stamp.sql"
+Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
+$env:PGHOST = "HOST_TESTU_Z_DASHBOARDU"
+$env:PGUSER = "postgres.dfeyurjwcwuvngmsfhym"
+$env:TEST_PROJECT_REF = "dfeyurjwcwuvngmsfhym"
+. .\credit_allocation_assert_test_target.ps1
+Assert-RemapproTestTarget
+"TEST_TARGET_OK"
 ```
 
-Over, že súbory existujú a nie sú prázdne. Do gitu ich nepridávaj.
+Má byť vidieť `TEST_TARGET_OK`.
+Ak ostal produkčný host alebo user, poistka hodí `REFUSED_...` a zastav.
 
-Voliteľná obnova skúšobnej kópie dát patrí len do testovacieho projektu, nikdy späť na produkciu.
+## 5. Obnov iba schému do testu
 
-## 3. Prenos iba schémy do testovacieho projektu
-
-Vytvor nový prázdny Supabase projekt. Nepouži produkčný projekt
-`huswisewblkfcozdgvrq`.
-
-Nastav premenné na testovací projekt a obnov iba schému `public`:
+Doplň presný názov schema dumpu z kroku 3.
 
 ```powershell
-$psql = "C:\Program Files\PostgreSQL\17\bin\psql.exe"
-& $psql --set ON_ERROR_STOP=1 --file="C:\Users\Dell\Desktop\REMAPPRO-BACKUPS\remappro-prod-public-schema-YYYYMMDD-HHMMSS.sql"
+.\credit_allocation_restore_test_schema.ps1 -DumpFile "C:\Users\Dell\Desktop\REMAPPRO-BACKUPS\remappro-prod-public-schema-YYYYMMDD-HHMMSS.sql"
 ```
 
-Dáta z produkcie do testu neprenášaj, pokiaľ neskôr výslovne neschváliš kópiu dát.
-Schéma `auth` a `storage` sa týmto dumpom neprenáša.
+Zadaj testovacie heslo.
+Ak `psql` skončí chybou, zastav. Dáta z produkcie neobnovuj.
 
-Po obnove over, že v teste existujú tabuľky `credit_accounts`, `credit_transactions`,
-`credit_topups`, `orders`, `accounting_number_counters` a funkcie
-`next_accounting_number`, `highest_accounting_serial`, `accounting_number_taken`.
+## 6. Doplň auth trigger v teste
 
-## 4. Čo treba doplniť ručne
-
-Dump schémy `public` neobsahuje trigger na `auth.users`.
-Na produkcii je teraz iba:
-
-```sql
-drop trigger if exists on_auth_user_created_credit on auth.users;
-create trigger on_auth_user_created_credit
-  after insert on auth.users
-  for each row execute function public.handle_new_credit_account();
+```powershell
+.\credit_allocation_run_test_sql.ps1 -File .\credit_allocation_test_create_auth_trigger.sql
 ```
 
-Funkcia `public.handle_new_credit_account()` príde so schémou `public`.
-Trigger treba v testovacom SQL Editore vytvoriť ručne.
+Má prejsť bez `REFUSED_NOT_TEST_PROJECT`.
+Ak trigger spadne, zastav.
 
-Starý trigger `on_auth_user_created_profile` na produkcii nie je.
-Pre tieto testy ho nedopĺňaj.
+## 7. Vytvor testovacích klientov
 
-Potom v testovacom projekte vytvor aspoň dvoch testovacích klientov
-v Authentication. Použi nové e-maily, nie produkčné účty.
-Po vytvorení over, že trigger založil riadok v `credit_accounts` so zostatkom 0.
+V Dashboarde REMAPPRO-TEST vytvor aspoň dvoch nových Auth používateľov.
+Nepouži produkčné e-maily.
+Skopíruj ich UUID.
 
-UUID týchto klientov vlož do
-`supabase/previews/credit_allocation_test_04_seed_clients.sql`.
-
-Pre kontrolu počiatočnej dávky treba v teste účet s UUID
+Voliteľne pre počiatočnú dávku vytvor účet
 `0e112f5a-d42a-44c8-b155-730060973b65`.
-Vytvor ho cez Auth Admin API s týmto `id`, alebo najprv spusti zámerne chybný
-a úspešný beh na prázdnej schéme, kde sa počiatočná dávka preskočí.
-Produkčných používateľov ani ich heslá do testu nekopíruj.
+Ak to nejde, kroky 9 a 11 so seedom dávky preskoč.
 
-Storage buckety, Edge funkcie a frontend na tieto SQL testy netreba.
+## 8. Preflight, iba čítanie
 
-## 5. Poradie testov v testovacom projekte
+```powershell
+.\credit_allocation_run_test_sql.ps1 -File .\credit_allocation_test_00_preflight.sql
+```
 
-Súbory sú v `supabase/previews/`. Na produkcii ich nespúšťaj.
+Majú existovať `credit_accounts`, `credit_transactions`, `credit_topups`,
+`orders`, `accounting_number_counters`.
+`credit_lots` má byť prázdne/`null`.
+Trigger `on_auth_user_created_credit` má byť v zozname.
+Ak tabuľky chýbajú, zastav.
 
-1. Obnov schému a doplň trigger aj testovacích klientov.
-2. Spusti `credit_allocation_test_00_preflight.sql`.
-3. Zámerne chybný beh:
-   - ak vieš založiť účet `0e112f5a-d42a-44c8-b155-730060973b65`,
-     spusti `credit_allocation_test_01_intentional_error_setup.sql`;
-   - potom spusti celý `20261225140000_credit_order_allocations_editor.sql`;
-   - očakávaná chyba je `OPENING_LOT_SOURCE_MISMATCH`;
-   - spusti `ROLLBACK;`, ak editor ostal v prerušenej transakcii;
-   - spusti `credit_allocation_test_02_verify_nothing_left.sql`.
-     Nesmie ostať `credit_lots`, `credit_order_allocations`,
-     `credit_order_numbers` ani stĺpec `topup_session_id`.
-4. Vyčisti testovacie riadky súborom
-   `credit_allocation_test_01b_cleanup_intentional_error.sql`,
-   alebo obnov schému znova.
-5. Voliteľne priprav zhodný zdroj dávky súborom
-   `credit_allocation_test_01c_success_opening_seed.sql`.
-   Bez tohto účtu úspešný beh počiatočnú dávku preskočí.
-6. Úspešný beh: spusti celý editor súbor. Potom
-   `credit_allocation_test_03_success_verify.sql`.
-7. Doplň UUID do seed súboru a spusti
-   `credit_allocation_test_04_seed_clients.sql`.
-8. Dobitie: `credit_allocation_test_05_topup.sql`.
-9. Dve súbežné objednávky: `credit_allocation_run_concurrent.ps1`,
-   potom `credit_allocation_test_07_verify_concurrent.sql`.
-   Pri zostatku 25 KR a dvoch objednávkach po 15 KR má prejsť práve jedna.
-10. Storno: `credit_allocation_test_06_refund.sql`.
-11. Po každom kroku musí platiť
-    `credit_allocation_test_08_assert_lots.sql`.
+## 9. Zámerne chybný beh
 
-RPC v teste volaj ako `service_role`. Skripty nastavia
-`request.jwt.claim.role`.
+Len ak existuje účet `0e112f5a-d42a-44c8-b155-730060973b65`.
 
-Súbežný test potrebuje dve samostatné `psql` spojenia.
-Jedno SQL okno na to nestačí.
+```powershell
+.\credit_allocation_run_test_sql.ps1 -File .\credit_allocation_test_01_intentional_error_setup.sql
+.\credit_allocation_run_test_sql.ps1 -File .\20261225140000_credit_order_allocations_editor.sql
+```
+
+Druhý príkaz má skončiť chybou `OPENING_LOT_SOURCE_MISMATCH`.
+Ak editor súbor prejde, zastav.
+
+```powershell
+.\credit_allocation_run_test_sql.ps1 -File .\credit_allocation_test_02_verify_nothing_left.sql
+```
+
+`credit_lots`, `credit_order_allocations`, `credit_order_numbers` majú byť `null`.
+`topup_session_id` má byť `false`.
+Ak niečo z migrácie ostalo, zastav.
+
+```powershell
+.\credit_allocation_run_test_sql.ps1 -File .\credit_allocation_test_01b_cleanup_intentional_error.sql
+```
+
+## 10. Voliteľný seed zhodnej počiatočnej dávky
+
+```powershell
+.\credit_allocation_run_test_sql.ps1 -File .\credit_allocation_test_01c_success_opening_seed.sql
+```
+
+Bez tohto účtu úspešný beh dávku preskočí.
+
+## 11. Úspešný beh migrácie v teste
+
+```powershell
+.\credit_allocation_run_test_sql.ps1 -File .\20261225140000_credit_order_allocations_editor.sql
+.\credit_allocation_run_test_sql.ps1 -File .\credit_allocation_test_03_success_verify.sql
+.\credit_allocation_run_test_sql.ps1 -File .\credit_allocation_test_08_assert_lots.sql
+```
+
+Tabuľky dávok majú existovať.
+Ak bol seed z kroku 10, má byť dávka 25 KR / `20260003`.
+Každý riadok v kontrole dávok má mať `ok`.
+Pri `mismatch` alebo chybe zastav.
+
+## 12. Seed testovacích klientov
+
+Do `credit_allocation_test_04_seed_clients.sql` doplň UUID z kroku 7
+namiesto `00000000-0000-4000-8000-00000000000a` a `...000b`.
+Rovnaké UUID doplň aj do súborov 05, 06 a 07_verify.
+
+```powershell
+.\credit_allocation_run_test_sql.ps1 -File .\credit_allocation_test_04_seed_clients.sql
+```
+
+Majú byť vidieť dva účty. Ak insert spadne na cudzí kľúč, UUID nesedí. Zastav.
+
+## 13. Dobitie
+
+```powershell
+.\credit_allocation_run_test_sql.ps1 -File .\credit_allocation_test_05_topup.sql
+.\credit_allocation_run_test_sql.ps1 -File .\credit_allocation_test_08_assert_lots.sql
+```
+
+Zostatok prvého klienta má byť 25.
+Má vzniknúť dávka a fakturačné číslo.
+Ak dobitie vráti `FORBIDDEN` alebo zostatok nie je 25, zastav.
+
+## 14. Dve súbežné objednávky
+
+```powershell
+$env:TEST_CLIENT_ID = "UUID_PRVEHO_KLIENTA"
+.\credit_allocation_run_concurrent.ps1
+.\credit_allocation_run_test_sql.ps1 -File .\credit_allocation_test_07_verify_concurrent.sql
+.\credit_allocation_run_test_sql.ps1 -File .\credit_allocation_test_08_assert_lots.sql
+```
+
+Pri zostatku 25 a dvoch objednávkach po 15 má prejsť práve jedna.
+Zostatok má byť 10.
+Ak prejdú obe alebo žiadna, zastav.
+
+## 15. Storno
+
+```powershell
+.\credit_allocation_run_test_sql.ps1 -File .\credit_allocation_test_06_refund.sql
+.\credit_allocation_run_test_sql.ps1 -File .\credit_allocation_test_08_assert_lots.sql
+```
+
+Zostatok sa má vrátiť na 25.
+Alokácia má byť `refunded`.
+Ak zostatok a dávky nesedia, zastav.
+
+## 16. Koniec relácie
+
+```powershell
+Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
+Remove-Item Env:PGHOST -ErrorAction SilentlyContinue
+Remove-Item Env:PGUSER -ErrorAction SilentlyContinue
+```
+
+Na produkcii nič zo zapisujúcich krokov nespúšťaj.
+Ďalší produkčný zápis až po samostatnom schválení.
