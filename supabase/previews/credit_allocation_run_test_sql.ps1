@@ -1,7 +1,7 @@
 # Run one preview SQL file against REMAPPRO-TEST only.
 # Usage:
 #   .\credit_allocation_run_test_sql.ps1 -File .\credit_allocation_test_00_preflight.sql
-# Password is requested only after the target check passes.
+# Password is requested in a Windows credential window after the target check.
 
 param(
   [Parameter(Mandatory = $true)]
@@ -26,8 +26,8 @@ if (-not (Test-Path $sqlPath)) {
   throw "SQL file was not found: $sqlPath"
 }
 
-$secure = Read-Host "Test database password" -AsSecureString
-$env:PGPASSWORD = [System.Net.NetworkCredential]::new("", $secure).Password
+$password = Get-RemapproDbPassword -UserName $env:PGUSER
+$env:PGPASSWORD = $password
 $env:PGPORT = "5432"
 $env:PGDATABASE = "postgres"
 $env:PGSSLMODE = "require"
@@ -41,5 +41,6 @@ try {
   }
 }
 finally {
+  $password = $null
   Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
 }

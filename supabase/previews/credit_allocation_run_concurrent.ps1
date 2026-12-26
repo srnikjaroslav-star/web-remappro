@@ -1,13 +1,12 @@
 # Test project only. Do not point this at production.
-# Requires psql and two free connections.
+# Session 1 holds the account lock with pg_sleep.
+# Session 2 must wait for that lock. The printed timestamps prove the wait.
 # Set PGHOST, PGUSER and TEST_CLIENT_ID before running.
-# Enter the password when asked. The password is not written to disk.
-# The first test client must already have balance 25.
 
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "credit_allocation_assert_test_target.ps1")
 
-Assert-RemapproTestTarget -TargetHost $env:PGHOST -TargetUser $env:PGUSER -ProjectRef $env:TEST_PROJECT_REF
+Assert-RemapproTestTarget
 
 if (-not $env:TEST_CLIENT_ID) {
   throw "Set TEST_CLIENT_ID first."
@@ -18,15 +17,20 @@ if (-not (Test-Path $psql)) {
   throw "psql.exe was not found. Install PostgreSQL 17 client tools."
 }
 
-$secure = Read-Host "Test database password" -AsSecureString
-$password = [System.Net.NetworkCredential]::new("", $secure).Password
+$password = Get-RemapproDbPassword -UserName $env:PGUSER
+$holdSql = Get-Content -Raw -Path (Join-Path $PSScriptRoot "credit_allocation_test_07_hold_lock.sql")
+$waitSql = Get-Content -Raw -Path (Join-Path $PSScriptRoot "credit_allocation_test_07_wait_lock.sql")
 
-$orderSql = Get-Content -Raw -Path (Join-Path $PSScriptRoot "credit_allocation_test_07_one_order.sql")
-$setup = @"
+$holdSetup = @"
 select set_config('remappro.project_ref', 'dfeyurjwcwuvngmsfhym', false);
 select set_config('test.client_id', '$($env:TEST_CLIENT_ID)', false);
-select set_config('test.amount', '15', false);
-$orderSql
+$holdSql
+"@
+
+$waitSetup = @"
+select set_config('remappro.project_ref', 'dfeyurjwcwuvngmsfhym', false);
+select set_config('test.client_id', '$($env:TEST_CLIENT_ID)', false);
+$waitSql
 "@
 
 $jobScript = {
@@ -37,14 +41,34 @@ $jobScript = {
   $env:PGUSER = $pgUser
   $env:PGDATABASE = "postgres"
   $env:PGSSLMODE = "require"
-  $setup | & $psql --set ON_ERROR_STOP=0
+  $setup | & $psql --set ON_ERROR_STOP=1
+  if ($LASTEXITCODE -ne 0) {
+    throw "psql failed with exit code $LASTEXITCODE"
+  }
 }
 
-$job1 = Start-Job -ScriptBlock $jobScript -ArgumentList $psql, $setup, $password, $env:PGHOST, $env:PGUSER
-$job2 = Start-Job -ScriptBlock $jobScript -ArgumentList $psql, $setup, $password, $env:PGHOST, $env:PGUSER
+$holder = Start-Job -ScriptBlock $jobScript -ArgumentList $psql, $holdSetup, $password, $env:PGHOST, $env:PGUSER
+Start-Sleep -Seconds 2
+$waiter = Start-Job -ScriptBlock $jobScript -ArgumentList $psql, $waitSetup, $password, $env:PGHOST, $env:PGUSER
 
-Wait-Job $job1, $job2 | Out-Null
-Receive-Job $job1
-Receive-Job $job2
-Remove-Job $job1, $job2
+Wait-Job $holder, $waiter | Out-Null
+
+Write-Output "===== SESSION 1 HOLD ====="
+$holdOut = Receive-Job $holder
+$holdOut
+
+Write-Output "===== SESSION 2 WAIT ====="
+$waitOut = Receive-Job $waiter
+$waitOut
+
+if ($holder.State -ne "Completed" -or $waiter.State -ne "Completed") {
+  throw "Concurrent lock test failed."
+}
+
+$waitText = ($waitOut | Out-String)
+if ($waitText -notmatch "LOCK_WAIT_OK") {
+  throw "Second session did not prove a lock wait."
+}
+
+Remove-Job $holder, $waiter
 $password = $null

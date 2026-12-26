@@ -16,8 +16,8 @@ $backupDir = "C:\Users\Dell\Desktop\REMAPPRO-BACKUPS"
 New-Item -ItemType Directory -Force -Path $backupDir | Out-Null
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 
-$secure = Read-Host "Production database password" -AsSecureString
-$env:PGPASSWORD = [System.Net.NetworkCredential]::new("", $secure).Password
+$password = Get-RemapproDbPassword -UserName $env:PGUSER
+$env:PGPASSWORD = $password
 $env:PGPORT = "5432"
 $env:PGDATABASE = "postgres"
 $env:PGSSLMODE = "require"
@@ -35,5 +35,6 @@ try {
   Get-ChildItem $backupDir -Filter "remappro-prod-*$stamp*" | Select-Object Name, Length
 }
 finally {
+  $password = $null
   Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
 }
