@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight, Download, FileText, Search, Trash2, X } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Download, FileText, Search, X } from 'lucide-react';
 import { DayPicker } from 'react-day-picker';
 import { enGB, sk } from 'date-fns/locale';
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
@@ -10,8 +10,6 @@ import { CLIENT_PROFILE_UPDATED_EVENT, CLIENT_PROFILE_UPDATED_KEY, loadBillingBy
 import {
   CREDIT_INVOICES_REFRESH_KEY,
   creditPackageInvoiceFile,
-  deleteTestCreditPackageInvoice,
-  isDeletableTestCreditInvoice,
   creditInvoiceIssuedDay,
   loadCreditPackageInvoices,
   type CreditPackageInvoice,
@@ -148,7 +146,6 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
   const [preview, setPreview] = useState<Preview | null>(null);
   const [selectedKey, setSelectedKey] = useState('');
   const [scrollbarWidth, setScrollbarWidth] = useState(0);
-  const [pendingDelete, setPendingDelete] = useState<CreditPackageInvoice | null>(null);
   const [exportBusy, setExportBusy] = useState(false);
   const [accountingOpen, setAccountingOpen] = useState(false);
   const [exportFrom, setExportFrom] = useState('');
@@ -186,12 +183,6 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
     if (request !== nameRequest.current) return;
     setClientNames(Object.fromEntries(pairs));
   };
-
-  const canDelete = (row: CreditPackageInvoice) =>
-    invoiceAllocationsReady
-    && isDeletableTestCreditInvoice(clientNames[row.userId] || '')
-    && (invoiceAllocations.find((item) => item.invoiceNumber === row.invoiceNumber)?.orderCount ?? 0) === 0
-    && (invoiceAllocations.find((item) => item.invoiceNumber === row.invoiceNumber)?.spent ?? 0) === 0;
 
   const loadPortalInvoices = async () => {
     if (scope !== 'client') return loadCreditPackageInvoices();
@@ -545,29 +536,8 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
     }
   };
 
-  const confirmDelete = async () => {
-    const row = pendingDelete;
-    if (!row || busyId || scope !== 'admin' || !canDelete(row)) return;
-    setBusyId(row.id);
-    try {
-      await deleteTestCreditPackageInvoice(row.id);
-      setPendingDelete(null);
-      toast.success(t('packageInvoiceDeleted', { number: row.invoiceNumber }));
-      if (selectedKey === (row.id || row.invoiceNumber)) setSelectedKey('');
-      const request = ++listRequest.current;
-      const list = await loadCreditPackageInvoices();
-      if (request !== listRequest.current) return;
-      setRows(list);
-      await rememberOrderLinks();
-    } catch {
-      toast.error(t('packageInvoiceDeleteFailed'));
-    } finally {
-      setBusyId('');
-    }
-  };
-
   const columns = scope === 'admin'
-    ? '13.25rem 8.375rem minmax(0,1fr) 5.75rem 6.625rem 9.75rem 7rem 12.125rem'
+    ? '13.25rem 8.375rem minmax(0,1fr) 5.75rem 6.625rem 9.75rem 7rem 9.5rem'
     : 'minmax(8.75rem,1.45fr) minmax(8.25rem,1.15fr) minmax(5.5rem,0.75fr) minmax(5.75rem,0.75fr) 15.5rem';
   const gridStyle = { gridTemplateColumns: columns };
   const headCell = 'flex min-w-0 items-center whitespace-nowrap border-y-2 border-[#22d3ee] border-r border-[#155e75] bg-[#0b1929] px-2 py-3 text-sm font-bold uppercase tracking-wide text-[#fef08a]';
@@ -792,7 +762,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                     </div>
                   ) : null}
                   <div className={scope === 'admin' ? `flex min-h-8 min-w-0 items-center self-stretch border-b border-r border-[#155e75]/80 p-0 text-sm leading-none ${tone}` : `${bodyCell} justify-center ${tone}`} role="cell" data-label={t('packageInvoiceActions')}>
-                    <div className={scope === 'admin' ? 'invoice-action-row flex h-8 min-h-8 w-full items-center justify-start gap-0' : 'flex justify-center gap-2'}>
+                    <div className={scope === 'admin' ? 'invoice-action-row flex h-8 min-h-8 w-max max-w-full shrink-0 items-center justify-start gap-0' : 'flex justify-center gap-2'}>
                       <button
                         type="button"
                         disabled={busyId === row.id}
@@ -809,25 +779,6 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                       >
                         {t('packageInvoiceDownload')}
                       </button>
-                      {scope === 'admin' ? (
-                        canDelete(row) ? (
-                          <button
-                            type="button"
-                            disabled={busyId === row.id}
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              setPendingDelete(row);
-                            }}
-                            className="ml-[6px] -mr-[6px] inline-flex h-8 w-8 shrink-0 items-center justify-center self-center rounded-md border border-rose-400/70 bg-rose-950/40 text-xs leading-none text-rose-200 shadow-[0_0_8px_rgba(251,113,133,0.4)] transition-[box-shadow,background-color,border-color] duration-200 hover:border-rose-300 hover:bg-rose-900/55 hover:shadow-[0_0_16px_rgba(251,113,133,0.8)] hover:[&_svg]:drop-shadow-[0_0_5px_rgba(251,113,133,0.95)] disabled:opacity-50"
-                            aria-label={t('packageInvoiceDelete')}
-                            title={t('packageInvoiceDelete')}
-                          >
-                            <Trash2 className="h-3.5 w-3.5 drop-shadow-[0_0_2px_rgba(251,113,133,0.65)] transition-[filter] duration-200" />
-                          </button>
-                        ) : (
-                          <span aria-hidden="true" className="invoice-action-reserve ml-[6px] -mr-[6px] inline-flex h-8 w-8 shrink-0 self-center" />
-                        )
-                      ) : null}
                     </div>
                   </div>
                 </div>
@@ -989,37 +940,6 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
           </div>
         </DialogContent>
       </Dialog>
-      {pendingDelete ? (
-        <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/80 p-4">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-test-invoice-title"
-            className="w-full max-w-md rounded-xl border border-rose-400/75 bg-[#140c10] p-4 shadow-[0_0_32px_rgba(244,63,94,0.46),inset_0_0_22px_rgba(244,63,94,0.1)]"
-          >
-            <h3 id="delete-test-invoice-title" className="text-sm font-bold text-rose-100">{t('packageInvoiceDeleteTitle')}</h3>
-            <p className="mt-2 text-sm text-slate-200">{t('packageInvoiceDeleteConfirm', { number: pendingDelete.invoiceNumber })}</p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                disabled={Boolean(busyId)}
-                onClick={() => setPendingDelete(null)}
-                className="invoice-delete-cancel-breathe inline-flex h-8 items-center rounded-md border border-green-400 bg-green-500/20 px-3 text-xs font-bold text-green-300 shadow-[0_0_14px_rgba(74,222,128,0.42)] transition-[background-color,border-color,color] duration-200 hover:border-green-200 hover:bg-green-500/30 hover:text-green-200 disabled:opacity-50"
-              >
-                {t('packageInvoiceDeleteCancel')}
-              </button>
-              <button
-                type="button"
-                disabled={Boolean(busyId)}
-                onClick={() => void confirmDelete()}
-                className="invoice-delete-confirm-breathe inline-flex h-8 items-center rounded-md border border-rose-400 bg-rose-500/20 px-3 text-xs font-bold text-rose-200 shadow-[0_0_14px_rgba(244,63,94,0.4)] transition-[background-color,border-color,color] duration-200 hover:border-rose-200 hover:bg-rose-500/30 hover:text-rose-100 disabled:opacity-50"
-              >
-                {t('packageInvoiceDelete')}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
     </section>
   );
 };
