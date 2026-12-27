@@ -43,6 +43,7 @@ const CURRENT_ORDER_COLUMNS = [
   "file_url",
   "note",
   "created_at",
+  "external_ref",
 ];
 
 const LEGACY_ORDER_COLUMNS = [
@@ -106,12 +107,12 @@ export const dispatchTelegram = (work: Promise<void>): void => {
   void safe;
 };
 
-const sendTelegram = async (text: string): Promise<void> => {
+const sendTelegram = async (text: string): Promise<boolean> => {
   const token = Deno.env.get("TELEGRAM_BOT_TOKEN")?.trim() ?? "";
   const chatId = Deno.env.get("TELEGRAM_CHAT_ID")?.trim() ?? "";
   if (!token || !chatId) {
     console.error("[telegram] TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is not set");
-    return;
+    return false;
   }
 
   try {
@@ -125,7 +126,7 @@ const sendTelegram = async (text: string): Promise<void> => {
       }),
       signal: AbortSignal.timeout(8000),
     });
-    if (response.ok) return;
+    if (response.ok) return true;
     const body = await response.text();
     let description = "";
     try {
@@ -134,8 +135,10 @@ const sendTelegram = async (text: string): Promise<void> => {
       description = "";
     }
     console.error("[telegram] sendMessage failed", response.status, description.slice(0, 200));
+    return false;
   } catch (error) {
     console.error("[telegram] sendMessage failed", redact(error));
+    return false;
   }
 };
 
@@ -241,6 +244,8 @@ export const splitStoredNote = (order: Row) => {
 };
 
 export const orderCode = (order: Row) => {
+  const external = clean(order.external_ref);
+  if (external) return external;
   const number = clean(order.order_number);
   if (number) return number;
   const tagged = String(order.note ?? "").split("\n").map((line) => line.trim()).find((line) => /^RP-[A-Z0-9]+$/i.test(line));
@@ -441,9 +446,22 @@ export const notifyCreatedOrder = async (
   const orderNumber = clean(ids.orderNumber);
   if (!orderNumber) return;
   try {
-    const found = await admin.from("orders").select("id").eq("order_number", orderNumber).maybeSingle();
-    const id = clean(found.data?.id);
-    if (id) await notifyOrderById(admin, id);
+    const byExternal = await admin.from("orders").select("id").eq("external_ref", orderNumber).maybeSingle();
+    const externalId = clean(byExternal.data?.id);
+    if (externalId) {
+      await notifyOrderById(admin, externalId);
+      return;
+    }
+    const byLegacy = await admin.from("orders").select("id").eq("order_number", orderNumber).maybeSingle();
+    const legacyId = clean(byLegacy.data?.id);
+    if (legacyId) {
+      await notifyOrderById(admin, legacyId);
+      return;
+    }
+    const byNote = await admin.from("orders").select("id, note").like("note", `${orderNumber}%`).limit(20);
+    const noteMatch = (byNote.data ?? []).find((row) => String(row.note ?? "").split("\n").map((line) => line.trim()).find(Boolean)?.toUpperCase() === orderNumber.toUpperCase());
+    const noteId = clean(noteMatch?.id);
+    if (noteId) await notifyOrderById(admin, noteId);
   } catch (error) {
     console.error("[telegram] order lookup failed", redact(error));
   }
@@ -453,7 +471,7 @@ export const notifyNewRegistration = async (input: {
   name: string;
   email: string;
   registeredAt: string;
-}): Promise<void> => {
+}): Promise<boolean> => {
   const when = new Date(input.registeredAt);
   const date = Number.isFinite(when.getTime())
     ? new Intl.DateTimeFormat("sk-SK", {
@@ -472,7 +490,7 @@ export const notifyNewRegistration = async (input: {
     `E-mail: ${input.email || "—"}`,
     `Dátum: ${date}`,
   ].join("\n");
-  await sendTelegram(text);
+  return await sendTelegram(text);
 };
 
 export const notifyAccountClosed = async (input: {

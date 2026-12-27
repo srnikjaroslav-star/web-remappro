@@ -41,7 +41,7 @@ import ClientCredits from '@/components/ClientCredits';
 import AdminServices from '@/components/AdminServices';
 import OpeningHours from '@/components/OpeningHours';
 import InvoiceSettingsPanel from '@/components/InvoiceSettings';
-import { creditPackageInvoicesInRange } from '@/lib/creditPackageInvoices';
+import { CREDIT_INVOICES_REFRESH_KEY, creditPackageInvoicesInRange } from '@/lib/creditPackageInvoices';
 import { readStripeSettlement } from '@/lib/stripeSettlement';
 import { downloadStripeSettlementPdf } from '@/lib/stripeSettlementPdf';
 import { invoiceSupplierFooterLine } from '@/lib/invoiceSettings';
@@ -143,6 +143,8 @@ type StoredOrderRow = Partial<Order> & {
   fuel?: string | null;
   services?: string[] | string | null;
   note?: string | null;
+  external_ref?: string | null;
+  credit_document_ref?: string | null;
 };
 
 const serviceList = (value: StoredOrderRow['services'] | Order['service_type'] | undefined) => {
@@ -750,7 +752,7 @@ const ManagementPortal = () => {
       const { data: { session } } = await supabase.auth.getSession();
       const user = session?.user ?? null;
       if (!user) return;
-      const listBase = 'id, user_id, created_at, vehicle_brand, vehicle_model, vehicle_year, engine, ecu, fuel, services, total_price, status, note, client_instruction';
+      const listBase = 'id, user_id, created_at, vehicle_brand, vehicle_model, vehicle_year, engine, ecu, fuel, services, total_price, status, note, client_instruction, external_ref, credit_document_ref';
       const listWithConsent = `${listBase}, legal_consent, legal_consent_at, emission_offroad_consent, emission_offroad_consent_at, consent_summary`;
       const listWithLanguage = `${listWithConsent}, language`;
       const loadOrderList = (columns: string) => (
@@ -779,13 +781,15 @@ const ManagementPortal = () => {
           file_url: 'stored',
           result_file_url: row.status === 'completed' ? 'stored' : null,
         }, owner);
+        const storedNumber = String(row.external_ref || '').trim();
         const link = links.get(order.id);
-        if (link) {
-          order.credit_order_number = link.displayNumber;
-          order.credit_document_label = link.documentLabel;
-          order.credit_spend_cancelled = link.cancelled;
-          order.external_ref = link.externalRef || order.order_number;
-          order.order_number = link.displayNumber;
+        if (storedNumber || link) {
+          const displayNumber = storedNumber || link?.displayNumber || order.order_number;
+          order.credit_order_number = displayNumber;
+          order.credit_document_label = link?.documentLabel || String(row.credit_document_ref || '').trim() || null;
+          order.credit_spend_cancelled = link?.cancelled ?? order.status === 'cancelled';
+          order.external_ref = storedNumber || link?.externalRef || order.order_number;
+          order.order_number = displayNumber;
         }
         const pending = pendingCreditNotes.current.get(order.id);
         if (order.credit_note_number) {
@@ -1171,13 +1175,26 @@ const ManagementPortal = () => {
       }
     }
 
-    if (alreadyCancelled) {
-      const creditRefund = await refundOrderCredits(order.id);
-      setCancelConfirmOrder(null);
-      if (!creditRefund.ok) {
-        toast.error('Objednávka je zrušená, ale kredity sa nepodarilo vrátiť.');
-        return;
+    const refreshInvoiceUsage = () => {
+      setInvoicesReload((value) => value + 1);
+      try {
+        localStorage.setItem(CREDIT_INVOICES_REFRESH_KEY, String(Date.now()));
+      } catch {
+        // Invoice usage reloads on the next invoices visit.
       }
+    };
+
+    const creditRefund = await refundOrderCredits(order.id);
+    if (!creditRefund.ok) {
+      setCancelConfirmOrder(null);
+      toast.error(alreadyCancelled
+        ? 'Objednávka je zrušená, ale kredity sa nepodarilo vrátiť.'
+        : 'Kredity sa nepodarilo vrátiť. Stav objednávky ostal bez zmeny.');
+      return;
+    }
+
+    if (alreadyCancelled) {
+      setCancelConfirmOrder(null);
       if (creditSaved) {
         toast.success(creditRefund.refunded > 0
           ? 'Dobropis bol vystavený a kredity boli vrátené klientovi.'
@@ -1189,6 +1206,7 @@ const ManagementPortal = () => {
         toast.info('Objednávka je už zrušená.');
       }
       void fetchOrders(true);
+      refreshInvoiceUsage();
       return;
     }
 
@@ -1199,7 +1217,12 @@ const ManagementPortal = () => {
       .select('id, note');
     if (updateError || !updated?.length) {
       console.error('[cancelOrderDirectly] Status update failed:', updateError);
-      toast.error(updateError?.message || 'Stav objednávky sa nepodarilo zmeniť.');
+      setCancelConfirmOrder(null);
+      void fetchOrders(true);
+      refreshInvoiceUsage();
+      toast.error(creditRefund.refunded > 0
+        ? 'Kredity boli vrátené, ale stav objednávky sa nepodarilo zmeniť.'
+        : (updateError?.message || 'Stav objednávky sa nepodarilo zmeniť.'));
       return;
     }
     if (creditSaved) {
@@ -1219,18 +1242,13 @@ const ManagementPortal = () => {
       }
     }
 
-    const creditRefund = await refundOrderCredits(order.id);
-
     markOrderCancelled(order.id);
     setCancelConfirmOrder(null);
     if (creditSaved) rememberIssuedCredit(order.id, creditSaved);
 
     void fetchOrders(true);
+    refreshInvoiceUsage();
     notifyStatusChange(order, 'cancelled', creditSaved?.credit_note_number);
-    if (!creditRefund.ok) {
-      toast.error('Objednávka je zrušená, ale kredity sa nepodarilo vrátiť.');
-      return;
-    }
     const returned = creditRefund.refunded > 0;
     toast.success(
       creditSaved

@@ -23,6 +23,7 @@ import {
 } from '@/lib/serviceCatalog';
 import { accountClosedStamp, authErrorIsClosed, readOwnAccountHold, rejectClosedSession } from '@/lib/accountAccess';
 import { emptyBilling, loadClientBilling, orderDisplayName, readCreditBalance, releasePortalVisit, saveClientBilling, trackPortalAuth, type ClientBilling } from '@/lib/clientProfile';
+import { queueRegistrationNotice } from '@/lib/registrationNotice';
 import { uploadOrderFile } from '@/lib/ecuFile';
 import { joinEnginePower, powerAmount, splitEnginePower } from '@/lib/vehiclePower';
 import {
@@ -363,7 +364,6 @@ const OrderPage = () => {
   const dragDepth = useRef(0);
   const profileRequest = useRef(0);
   const signUpLock = useRef(false);
-  const registrationNotified = useRef(new Set<string>());
 
   useEffect(() => {
     const file = selectedFile ? { name: selectedFile.name, size: selectedFile.size } : pendingFile;
@@ -1106,25 +1106,12 @@ const OrderPage = () => {
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const queueRegistrationNotice = (userId?: string | null) => {
-    const id = String(userId ?? '').trim();
-    if (!/^[0-9a-f-]{36}$/i.test(id) || registrationNotified.current.has(id)) return;
-    registrationNotified.current.add(id);
-    void (async () => {
-      try {
-        await supabase.functions.invoke('notify-registration', { body: { userId: id } });
-      } catch {
-        // The account is already created.
-      }
-    })();
-  };
-
   const queueTelegramNotice = (orderId?: string | null, orderNumber?: string | null) => {
     void (async () => {
       try {
         let id = String(orderId ?? '').trim();
         if (!/^[0-9a-f-]{36}$/i.test(id) && orderNumber) {
-          const found = await supabase.from('orders').select('id').eq('order_number', orderNumber).maybeSingle();
+          const found = await supabase.from('orders').select('id').eq('external_ref', orderNumber).maybeSingle();
           id = String(found.data?.id ?? '').trim();
         }
         if (!/^[0-9a-f-]{36}$/i.test(id)) return;

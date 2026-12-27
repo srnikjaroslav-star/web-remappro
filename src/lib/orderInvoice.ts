@@ -467,7 +467,13 @@ export const deleteOrderFilesAndRow = async (orderId: string) => {
   }
 
   const deleted = await supabase.from('orders').delete().eq('id', orderId).select('id');
-  if (deleted.error) throw new Error(deleted.error.message || 'Objednávku sa nepodarilo zmazať.');
+  if (deleted.error) {
+    const message = deleted.error.message || '';
+    if (/ORDER_HAS_CREDIT_ALLOCATION|credit_order_allocations_order_id_fkey/i.test(message)) {
+      throw new Error('Objednávku s použitými kreditmi nie je možné zmazať.');
+    }
+    throw new Error(message || 'Objednávku sa nepodarilo zmazať.');
+  }
   if (!deleted.data?.length) throw new Error('Objednávku sa nepodarilo zmazať.');
 };
 

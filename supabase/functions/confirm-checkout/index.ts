@@ -36,15 +36,19 @@ const orderNumberFromNote = (note: unknown) => {
   return ORDER_NUMBER.test(first) ? first.toUpperCase() : "";
 };
 
-const presentOrder = (row: Record<string, unknown>, customerEmail: string) => ({
-  id: row.id ?? null,
-  order_number: orderNumberFromNote(row.note) || null,
-  customer_email: customerEmail || null,
-  status: row.status ?? "pending",
-  vehicle_brand: row.vehicle_brand ?? "",
-  vehicle_model: row.vehicle_model ?? "",
-  note: row.note ?? "",
-});
+const presentOrder = (row: Record<string, unknown>, customerEmail: string) => {
+  const externalRef = String(row.external_ref ?? "").trim();
+  return {
+    id: row.id ?? null,
+    external_ref: externalRef || null,
+    order_number: externalRef || orderNumberFromNote(row.note) || null,
+    customer_email: customerEmail || null,
+    status: row.status ?? "pending",
+    vehicle_brand: row.vehicle_brand ?? "",
+    vehicle_model: row.vehicle_model ?? "",
+    note: row.note ?? "",
+  };
+};
 
 const storedNote = (orderNumber: string, customerNote: string) => {
   let engine: string | null = null;
@@ -116,7 +120,7 @@ Deno.serve(async (req) => {
 
     const { data: existing, error: existingError } = await supabase
       .from("orders")
-      .select("id, user_id, vehicle_brand, vehicle_model, status, note, stripe_session_id")
+      .select("id, user_id, vehicle_brand, vehicle_model, status, note, stripe_session_id, external_ref")
       .eq("stripe_session_id", sessionId)
       .maybeSingle();
 
@@ -191,13 +195,13 @@ Deno.serve(async (req) => {
     const { data: created, error: insertError } = await supabase
       .from("orders")
       .insert([orderData])
-      .select("id, user_id, vehicle_brand, vehicle_model, status, note, stripe_session_id")
+      .select("id, user_id, vehicle_brand, vehicle_model, status, note, stripe_session_id, external_ref")
       .single();
 
     if (insertError || !created) {
       const { data: raced } = await supabase
         .from("orders")
-        .select("id, user_id, vehicle_brand, vehicle_model, status, note, stripe_session_id")
+        .select("id, user_id, vehicle_brand, vehicle_model, status, note, stripe_session_id, external_ref")
         .eq("stripe_session_id", sessionId)
         .maybeSingle();
 

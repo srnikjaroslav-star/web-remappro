@@ -12,7 +12,7 @@ const json = (body: unknown, status = 200) =>
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
-const ORDER_NUMBER = /^RP-[A-Z0-9]+$/;
+const ORDER_NUMBER = /^(RP[0-9]{8}-[0-9]+|RP-MAN-[0-9]{4}-[0-9]+|RP-[A-Z0-9]+)$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const firstNoteLine = (note: unknown) =>
@@ -20,6 +20,13 @@ const firstNoteLine = (note: unknown) =>
     .split("\n")
     .map((line) => line.trim())
     .find(Boolean) ?? "";
+
+const publicOrderNumber = (row: { external_ref?: unknown; note?: unknown }, fallback: string) => {
+  const external = String(row.external_ref ?? "").trim().toUpperCase();
+  if (external) return external;
+  const tagged = firstNoteLine(row.note).toUpperCase();
+  return /^RP-[A-Z0-9]+$/.test(tagged) ? tagged : fallback;
+};
 
 const notFound = () => json({ error: "Order not found" }, 404);
 
@@ -48,18 +55,30 @@ Deno.serve(async (req) => {
     }
 
     const admin = createClient(supabaseUrl, serviceKey);
-    const { data: rows, error } = await admin
+    const byExternal = await admin
       .from("orders")
-      .select("user_id, status, vehicle_brand, vehicle_model, note")
-      .like("note", `${orderNumber}%`)
-      .limit(20);
+      .select("user_id, status, vehicle_brand, vehicle_model, note, external_ref")
+      .eq("external_ref", orderNumber)
+      .limit(2);
 
-    if (error) {
+    if (byExternal.error) {
       console.error("[track-order] lookup failed");
       return json({ error: "Tracking failed" }, 500);
     }
 
-    const match = (rows ?? []).find((row) => firstNoteLine(row.note).toUpperCase() === orderNumber);
+    let match = (byExternal.data ?? [])[0] ?? null;
+    if (!match) {
+      const byNote = await admin
+        .from("orders")
+        .select("user_id, status, vehicle_brand, vehicle_model, note, external_ref")
+        .like("note", `${orderNumber}%`)
+        .limit(20);
+      if (byNote.error) {
+        console.error("[track-order] lookup failed");
+        return json({ error: "Tracking failed" }, 500);
+      }
+      match = (byNote.data ?? []).find((row) => firstNoteLine(row.note).toUpperCase() === orderNumber) ?? null;
+    }
     const userId = String(match?.user_id ?? "").trim();
     if (!match || !userId) {
       return notFound();
@@ -72,7 +91,7 @@ Deno.serve(async (req) => {
     }
 
     return json({
-      order_number: orderNumber,
+      order_number: publicOrderNumber(match, orderNumber),
       status: match.status ?? "pending",
       vehicle_brand: match.vehicle_brand ?? "",
       vehicle_model: match.vehicle_model ?? "",
