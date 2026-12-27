@@ -95,6 +95,9 @@ const fold = (value: string) =>
 
 const orderLabel = (order: ClientOrder) => order.order_number || order.id.slice(0, 8).toUpperCase();
 
+const isManualCreditDocumentLabel = (label: string) =>
+  label === 'Bez dokladu (manuálny kredit)' || label.startsWith('RP-MAN-');
+
 const matchesQuery = (order: ClientOrder, query: string) => {
   const needle = fold(query.trim().replace(/^#/, ''));
   if (!needle) return true;
@@ -658,9 +661,9 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
                       {order.credit_document_label ? (
                         <div
                           className="font-sans text-[11px] font-semibold leading-tight text-slate-300"
-                          title={`${order.credit_document_label === 'Bez dokladu (manuálny kredit)' ? t('creditOrderManual') : order.credit_document_label}${order.credit_spend_cancelled ? ` · ${t('creditOrderCancelled')}` : ''}`}
+                          title={`${isManualCreditDocumentLabel(order.credit_document_label) ? t('creditOrderManual') : order.credit_document_label}${order.credit_spend_cancelled ? ` · ${t('creditOrderCancelled')}` : ''}`}
                         >
-                          {order.credit_document_label === 'Bez dokladu (manuálny kredit)'
+                          {isManualCreditDocumentLabel(order.credit_document_label)
                             ? t('creditOrderManualShort')
                             : order.credit_spend_cancelled
                               ? t('creditOrderCancelledShort')

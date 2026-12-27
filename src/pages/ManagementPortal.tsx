@@ -103,6 +103,9 @@ const repeatWorkCompletion = (order: BillableOrder, storedFileUrl?: string) => {
 const returnedCredit = (order: { status?: string | null; credit_note_number?: string | null }) =>
   order.status === 'cancelled' || Boolean(order.credit_note_number?.trim());
 
+const isManualCreditDocumentLabel = (label: string) =>
+  label === 'Bez dokladu (manuálny kredit)' || label.startsWith('RP-MAN-');
+
 const CLOSED_ORDER_MESSAGE = 'Zrušená objednávka je uzavretá. Novú úpravu vytvorte ako novú objednávku.';
 
 const STATUS_LABEL: Record<string, string> = {
@@ -2187,9 +2190,9 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                           {order.credit_document_label ? (
                             <span
                               className="block whitespace-nowrap text-[11px] leading-tight text-slate-300"
-                              title={`${order.credit_document_label === 'Bez dokladu (manuálny kredit)' ? order.credit_document_label : `Doklad ${order.credit_document_label}`}${order.credit_spend_cancelled ? ' · stornované' : ''}`}
+                              title={`${isManualCreditDocumentLabel(order.credit_document_label) ? order.credit_document_label : `Doklad ${order.credit_document_label}`}${order.credit_spend_cancelled ? ' · stornované' : ''}`}
                             >
-                              {order.credit_document_label === 'Bez dokladu (manuálny kredit)'
+                              {isManualCreditDocumentLabel(order.credit_document_label)
                                 ? 'Manuálny Kredit'
                                 : order.credit_spend_cancelled
                                   ? 'Doklad - Stornované'
@@ -2564,7 +2567,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                           <p className="break-all font-mono font-semibold text-primary">{detailOrder.order_number || detailOrder.id.slice(0, 8).toUpperCase()}</p>
                           {detailOrder.credit_document_label ? (
                             <p className="text-xs text-slate-300">
-                              {detailOrder.credit_document_label === 'Bez dokladu (manuálny kredit)' ? detailOrder.credit_document_label : `Doklad ${detailOrder.credit_document_label}`}
+                              {isManualCreditDocumentLabel(detailOrder.credit_document_label) ? 'Manuálny Kredit' : `Doklad ${detailOrder.credit_document_label}`}
                               {detailOrder.credit_spend_cancelled ? ' · stornované' : ''}
                             </p>
                           ) : null}
