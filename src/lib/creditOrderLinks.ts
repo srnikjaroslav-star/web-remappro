@@ -15,6 +15,7 @@ export type CreditInvoiceAllocationOrder = {
   displayNumber: string;
   status: string;
   cancelled: boolean;
+  manual: boolean;
   credits: number;
 };
 
@@ -73,12 +74,15 @@ export const loadCreditInvoiceAllocations = async (options?: { ownOnly?: boolean
       orderCount: Number(row.order_count) || 0,
       orders: Array.isArray(row.orders) ? row.orders.map((order) => {
         const item = order as Record<string, unknown>;
+        const cancelled = item.cancelled === true;
+        const manual = item.manual === true || text(item.status) === 'manual';
         return {
           orderId: text(item.order_id),
           displayNumber: text(item.display_number),
           status: text(item.status),
-          cancelled: item.cancelled === true,
-          credits: Number(item.credits) || 0,
+          cancelled,
+          manual,
+          credits: cancelled ? 0 : Number(item.credits) || 0,
         };
       }).filter((order) => order.orderId) : [],
     };

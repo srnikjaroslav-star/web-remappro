@@ -714,7 +714,9 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                         const usage = invoiceAllocations.find((item) => item.invoiceNumber === row.invoiceNumber);
                         const spent = usage?.spent ?? 0;
                         const credits = usage?.credits || row.credits;
-                        const count = usage?.orderCount ?? 0;
+                        const count = usage
+                          ? usage.orders.filter((order) => !order.cancelled && !order.manual).length
+                          : 0;
                         return (
                           <button
                             type="button"
@@ -932,8 +934,12 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
             ) : (
               (invoiceAllocations.find((item) => item.invoiceNumber === usageInvoice)?.orders ?? []).map((order) => (
                 <div key={order.orderId} className="flex items-center justify-between gap-3 font-mono text-[12px]">
-                  <span>{order.displayNumber}{order.cancelled ? ' - Stornované' : ''}</span>
-                  <span>{order.credits} KR</span>
+                  <span>
+                    {order.manual
+                      ? t('packageInvoiceUsageManual')
+                      : `${order.displayNumber}${order.cancelled ? ` - ${t('packageInvoiceUsageCancelled')}` : ''}`}
+                  </span>
+                  <span>{order.cancelled ? 0 : order.credits} {language === 'en' ? 'CR' : 'KR'}</span>
                 </div>
               ))
             )}

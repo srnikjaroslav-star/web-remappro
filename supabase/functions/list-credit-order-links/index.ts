@@ -77,6 +77,8 @@ Deno.serve(async (req) => {
     if (topups.error) throw new Error(topups.error.message);
 
     const ordersById = new Map((orders.data ?? []).map((row) => [String(row.id), row]));
+    const orderCancelled = (order: { status?: unknown; credit_note_number?: unknown } | undefined) =>
+      Boolean(order && (order.status === "cancelled" || text(order.credit_note_number)));
     const rows = [];
     const seen = new Set<string>();
     for (const allocation of allocations.data ?? []) {
@@ -165,20 +167,34 @@ Deno.serve(async (req) => {
         credits: row.credits,
         remaining: row.remaining,
         spent: row.spent,
-        order_count: row.order_ids.size,
-        orders: [...row.order_ids].map((orderId) => {
-          const order = ordersById.get(orderId);
-          const allocated = (allocations.data ?? [])
-            .filter((allocation) => text(allocation.order_id) === orderId && text(allocation.invoice_number) === row.invoice_number && text(allocation.status) === "spent")
-            .reduce((sum, allocation) => sum + num(allocation.credits), 0);
-          return {
-            order_id: orderId,
-            display_number: text(order?.external_ref),
-            status: text(order?.status),
-            cancelled: Boolean(order && (order.status === "cancelled" || text(order.credit_note_number))),
-            credits: allocated || num(order?.total_price),
-          };
-        }),
+        order_count: [...row.order_ids].filter((orderId) => !orderCancelled(ordersById.get(orderId))).length,
+        orders: [
+          ...[...row.order_ids].map((orderId) => {
+            const order = ordersById.get(orderId);
+            const cancelled = orderCancelled(order);
+            const allocated = (allocations.data ?? [])
+              .filter((allocation) => text(allocation.order_id) === orderId && text(allocation.invoice_number) === row.invoice_number && text(allocation.status) === "spent")
+              .reduce((sum, allocation) => sum + num(allocation.credits), 0);
+            return {
+              order_id: orderId,
+              display_number: text(order?.external_ref),
+              status: text(order?.status),
+              cancelled,
+              manual: false,
+              credits: cancelled ? 0 : allocated,
+            };
+          }),
+          ...(allocations.data ?? [])
+            .filter((allocation) => text(allocation.invoice_number) === row.invoice_number && text(allocation.status) === "spent" && !text(allocation.order_id))
+            .map((allocation) => ({
+              order_id: `manual:${text(allocation.id)}`,
+              display_number: "",
+              status: "manual",
+              cancelled: false,
+              manual: true,
+              credits: num(allocation.credits),
+            })),
+        ],
       })),
     });
   } catch (error) {
