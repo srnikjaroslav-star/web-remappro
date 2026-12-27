@@ -1,5 +1,6 @@
 import type { User } from '@supabase/supabase-js';
 import { clientRecordName, companyFromMetadata, joinProfileName, metadataProfileName, realProfileLabel, splitProfileName } from '@/lib/profileName';
+import { queueRegistrationNotice } from '@/lib/registrationNotice';
 import { supabase } from '@/lib/supabase';
 
 export type ClientBilling = {
@@ -150,7 +151,10 @@ export const saveClientBilling = async (
 
   if (options?.preserveExisting && !contactFilled(billing)) {
     const existing = await readStoredBilling(id, '');
-    if (existing && contactFilled(existing)) return { ok: true as const };
+    if (existing && contactFilled(existing)) {
+      queueRegistrationNotice(id);
+      return { ok: true as const };
+    }
   }
 
   const storedProfile = await supabase.from('client_profiles').select(COMPACT_COLUMNS).eq('id', id).maybeSingle();
@@ -167,6 +171,7 @@ export const saveClientBilling = async (
   }, { onConflict: 'id' });
   if (!compact.error) {
     notifyClientProfileUpdated();
+    queueRegistrationNotice(id);
     return { ok: true as const };
   }
   return { ok: false as const };
@@ -471,13 +476,14 @@ const writePortalVisit = async (userId: string, email: string, countVisit: boole
     portalVisits: visits,
     lastPortalVisit: now,
   };
-  await supabase.from('client_profiles').upsert({
+  const saved = await supabase.from('client_profiles').upsert({
     id,
     company_name: text(row?.company_name),
     ico: text(row?.ico),
     dic: text(row?.dic),
     address: PACKED_ADDRESS + JSON.stringify(nextPacked),
   }, { onConflict: 'id' });
+  if (!saved.error) queueRegistrationNotice(id);
 };
 
 export const recordPortalVisit = (userId: string, email: string, countVisit: boolean) => {

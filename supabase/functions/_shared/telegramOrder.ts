@@ -107,12 +107,12 @@ export const dispatchTelegram = (work: Promise<void>): void => {
   void safe;
 };
 
-const sendTelegram = async (text: string): Promise<void> => {
+const sendTelegram = async (text: string): Promise<boolean> => {
   const token = Deno.env.get("TELEGRAM_BOT_TOKEN")?.trim() ?? "";
   const chatId = Deno.env.get("TELEGRAM_CHAT_ID")?.trim() ?? "";
   if (!token || !chatId) {
     console.error("[telegram] TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID is not set");
-    return;
+    return false;
   }
 
   try {
@@ -126,7 +126,7 @@ const sendTelegram = async (text: string): Promise<void> => {
       }),
       signal: AbortSignal.timeout(8000),
     });
-    if (response.ok) return;
+    if (response.ok) return true;
     const body = await response.text();
     let description = "";
     try {
@@ -135,8 +135,10 @@ const sendTelegram = async (text: string): Promise<void> => {
       description = "";
     }
     console.error("[telegram] sendMessage failed", response.status, description.slice(0, 200));
+    return false;
   } catch (error) {
     console.error("[telegram] sendMessage failed", redact(error));
+    return false;
   }
 };
 
@@ -469,7 +471,7 @@ export const notifyNewRegistration = async (input: {
   name: string;
   email: string;
   registeredAt: string;
-}): Promise<void> => {
+}): Promise<boolean> => {
   const when = new Date(input.registeredAt);
   const date = Number.isFinite(when.getTime())
     ? new Intl.DateTimeFormat("sk-SK", {
@@ -488,7 +490,7 @@ export const notifyNewRegistration = async (input: {
     `E-mail: ${input.email || "—"}`,
     `Dátum: ${date}`,
   ].join("\n");
-  await sendTelegram(text);
+  return await sendTelegram(text);
 };
 
 export const notifyAccountClosed = async (input: {

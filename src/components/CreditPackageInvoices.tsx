@@ -748,7 +748,8 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                         return (
                           <button
                             type="button"
-                            className="whitespace-nowrap text-left font-mono text-[11px] leading-tight text-slate-300"
+                            title={t('packageInvoiceUsageHint')}
+                            className="cursor-pointer whitespace-nowrap text-left font-mono text-[11px] leading-tight text-slate-300 underline-offset-2 transition-colors hover:text-cyan-200 hover:underline"
                             onClick={(event) => {
                               event.stopPropagation();
                               if (invoiceAllocationsReady) setUsageInvoice(row.invoiceNumber);
