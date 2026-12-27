@@ -56,23 +56,33 @@ export const loadCreditOrderLinks = async (options?: { ownOnly?: boolean }): Pro
 
 export const loadCreditInvoiceAllocations = async (options?: { ownOnly?: boolean }): Promise<CreditInvoiceAllocation[]> => {
   const payload = await readLinksPayload(options);
-  return (payload.invoices ?? []).map((row) => ({
-    invoiceNumber: text(row.invoice_number),
-    credits: Number(row.credits) || 0,
-    remaining: Number(row.remaining) || 0,
-    spent: Number(row.spent) || 0,
-    orderCount: Number(row.order_count) || 0,
-    orders: Array.isArray(row.orders) ? row.orders.map((order) => {
-      const item = order as Record<string, unknown>;
-      return {
-        orderId: text(item.order_id),
-        displayNumber: text(item.display_number),
-        status: text(item.status),
-        cancelled: item.cancelled === true,
-        credits: Number(item.credits) || 0,
-      };
-    }).filter((order) => order.orderId) : [],
-  })).filter((row) => row.invoiceNumber);
+  if (!Array.isArray(payload.invoices)) {
+    throw new Error('Čerpanie dokladov sa nepodarilo načítať.');
+  }
+  return payload.invoices.map((row) => {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) {
+      throw new Error('Čerpanie dokladov sa nepodarilo načítať.');
+    }
+    const invoiceNumber = text(row.invoice_number);
+    if (!invoiceNumber) throw new Error('Čerpanie dokladov sa nepodarilo načítať.');
+    return {
+      invoiceNumber,
+      credits: Number(row.credits) || 0,
+      remaining: Number(row.remaining) || 0,
+      spent: Number(row.spent) || 0,
+      orderCount: Number(row.order_count) || 0,
+      orders: Array.isArray(row.orders) ? row.orders.map((order) => {
+        const item = order as Record<string, unknown>;
+        return {
+          orderId: text(item.order_id),
+          displayNumber: text(item.display_number),
+          status: text(item.status),
+          cancelled: item.cancelled === true,
+          credits: Number(item.credits) || 0,
+        };
+      }).filter((order) => order.orderId) : [],
+    };
+  });
 };
 
 export const creditOrderLinkMap = (rows: CreditOrderLink[]) => {

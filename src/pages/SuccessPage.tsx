@@ -6,6 +6,7 @@ import { supabase, supabaseAnonKey, supabaseUrl } from '@/lib/supabase';
 
 type ConfirmedOrder = {
   order_number?: string | null;
+  external_ref?: string | null;
   customer_email?: string | null;
   note?: string | null;
   id?: string;
@@ -18,6 +19,11 @@ const orderNumberFromNote = (note: unknown) => {
     .find(Boolean) ?? '';
   return /^RP-[A-Z0-9]+$/i.test(first) ? first.toUpperCase() : '';
 };
+
+const publicOrderNumber = (order: ConfirmedOrder | null) =>
+  String(order?.external_ref ?? '').trim()
+  || String(order?.order_number ?? '').trim()
+  || orderNumberFromNote(order?.note);
 
 const SuccessPage = () => {
   const [searchParams] = useSearchParams();
@@ -111,7 +117,7 @@ const SuccessPage = () => {
     );
   }
 
-  const orderId = orderNumberFromNote(order?.note) || order?.order_number || '';
+  const orderId = publicOrderNumber(order);
   const customerEmail = order ? (order.customer_email || accountEmail) : '';
 
   return (

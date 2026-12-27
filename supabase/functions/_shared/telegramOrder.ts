@@ -43,6 +43,7 @@ const CURRENT_ORDER_COLUMNS = [
   "file_url",
   "note",
   "created_at",
+  "external_ref",
 ];
 
 const LEGACY_ORDER_COLUMNS = [
@@ -241,6 +242,8 @@ export const splitStoredNote = (order: Row) => {
 };
 
 export const orderCode = (order: Row) => {
+  const external = clean(order.external_ref);
+  if (external) return external;
   const number = clean(order.order_number);
   if (number) return number;
   const tagged = String(order.note ?? "").split("\n").map((line) => line.trim()).find((line) => /^RP-[A-Z0-9]+$/i.test(line));
@@ -441,9 +444,22 @@ export const notifyCreatedOrder = async (
   const orderNumber = clean(ids.orderNumber);
   if (!orderNumber) return;
   try {
-    const found = await admin.from("orders").select("id").eq("order_number", orderNumber).maybeSingle();
-    const id = clean(found.data?.id);
-    if (id) await notifyOrderById(admin, id);
+    const byExternal = await admin.from("orders").select("id").eq("external_ref", orderNumber).maybeSingle();
+    const externalId = clean(byExternal.data?.id);
+    if (externalId) {
+      await notifyOrderById(admin, externalId);
+      return;
+    }
+    const byLegacy = await admin.from("orders").select("id").eq("order_number", orderNumber).maybeSingle();
+    const legacyId = clean(byLegacy.data?.id);
+    if (legacyId) {
+      await notifyOrderById(admin, legacyId);
+      return;
+    }
+    const byNote = await admin.from("orders").select("id, note").like("note", `${orderNumber}%`).limit(20);
+    const noteMatch = (byNote.data ?? []).find((row) => String(row.note ?? "").split("\n").map((line) => line.trim()).find(Boolean)?.toUpperCase() === orderNumber.toUpperCase());
+    const noteId = clean(noteMatch?.id);
+    if (noteId) await notifyOrderById(admin, noteId);
   } catch (error) {
     console.error("[telegram] order lookup failed", redact(error));
   }

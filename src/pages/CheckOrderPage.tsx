@@ -6,6 +6,12 @@ import { supabase, Order } from '@/integrations/supabase/client';
 import { SERVICES } from '@/data/services';
 import { lookupServiceName } from '@/lib/serviceCatalog';
 
+const firstNote = (note: unknown) =>
+  String(note ?? '')
+    .split('\n')
+    .map((line) => line.trim())
+    .find(Boolean) ?? '';
+
 const CheckOrderPage = () => {
   const [orderNumber, setOrderNumber] = useState('');
   const [email, setEmail] = useState('');
@@ -30,10 +36,11 @@ const CheckOrderPage = () => {
         .select('*')
         .eq('customer_email', email.toLowerCase().trim());
 
-      if (orderNumber.toUpperCase().startsWith('RP-')) {
-        query = query.eq('order_number', orderNumber.toUpperCase());
+      const wanted = orderNumber.trim().toUpperCase();
+      if (wanted.startsWith('RP')) {
+        query = query.eq('external_ref', wanted);
       } else {
-        query = query.or(`id.eq.${orderNumber},order_number.eq.${orderNumber.toUpperCase()}`);
+        query = query.or(`id.eq.${orderNumber},external_ref.eq.${wanted}`);
       }
 
       const { data, error: fetchError } = await query.maybeSingle();
@@ -41,10 +48,32 @@ const CheckOrderPage = () => {
       if (fetchError) throw fetchError;
       
       if (!data) {
-        setError('Order not found. Please verify your Order ID and Email.');
-        setOrder(null);
+        const wanted = orderNumber.trim().toUpperCase();
+        const fallback = await supabase
+          .from('orders')
+          .select('*')
+          .eq('customer_email', email.toLowerCase().trim())
+          .like('note', `${wanted}%`)
+          .limit(20);
+        const noteMatch = ((fallback.data ?? []) as Array<Order & { note?: string | null; external_ref?: string | null }>).find((row) => {
+          const first = String(row.note ?? '').split('\n').map((line) => line.trim()).find(Boolean) ?? '';
+          return first.toUpperCase() === wanted;
+        });
+        if (!noteMatch) {
+          setError('Order not found. Please verify your Order ID and Email.');
+          setOrder(null);
+        } else {
+          setOrder({
+            ...noteMatch,
+            order_number: String(noteMatch.external_ref || noteMatch.order_number || firstNote(noteMatch.note) || '').trim() || null,
+          });
+        }
       } else {
-        setOrder(data as Order);
+        const found = data as Order & { external_ref?: string | null; note?: string | null };
+        setOrder({
+          ...found,
+          order_number: String(found.external_ref || found.order_number || '').trim() || found.order_number,
+        });
       }
     } catch (err) {
       console.error('Fetch error:', err);
@@ -158,7 +187,7 @@ const CheckOrderPage = () => {
               <div>
                 <p className="text-xs text-muted-foreground uppercase tracking-wider">Order ID</p>
                 <p className="text-xl font-mono font-bold text-white">
-                  {order.order_number || order.id.slice(0, 8).toUpperCase()}
+                  {order.external_ref || order.order_number || order.id.slice(0, 8).toUpperCase()}
                 </p>
               </div>
               <div className="text-right">

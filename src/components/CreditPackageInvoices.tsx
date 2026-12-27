@@ -158,6 +158,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
   const [exportCounts, setExportCounts] = useState<InvoiceArchiveCounts | null>(null);
   const [clientNames, setClientNames] = useState<Record<string, string>>({});
   const [invoiceAllocations, setInvoiceAllocations] = useState<CreditInvoiceAllocation[]>([]);
+  const [invoiceAllocationsReady, setInvoiceAllocationsReady] = useState(false);
   const [usageInvoice, setUsageInvoice] = useState<string | null>(null);
   const [settlement, setSettlement] = useState<StripeSettlement | null>(null);
   const [settlementState, setSettlementState] = useState<'idle' | 'ready' | 'error'>('idle');
@@ -187,7 +188,8 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
   };
 
   const canDelete = (row: CreditPackageInvoice) =>
-    isDeletableTestCreditInvoice(clientNames[row.userId] || '')
+    invoiceAllocationsReady
+    && isDeletableTestCreditInvoice(clientNames[row.userId] || '')
     && (invoiceAllocations.find((item) => item.invoiceNumber === row.invoiceNumber)?.orderCount ?? 0) === 0
     && (invoiceAllocations.find((item) => item.invoiceNumber === row.invoiceNumber)?.spent ?? 0) === 0;
 
@@ -203,8 +205,11 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
   const rememberOrderLinks = async () => {
     try {
       setInvoiceAllocations(await loadCreditInvoiceAllocations(scope === 'client' ? { ownOnly: true } : undefined));
+      setInvoiceAllocationsReady(true);
     } catch {
       setInvoiceAllocations([]);
+      setInvoiceAllocationsReady(false);
+      toast.error(t('packageInvoiceUsageLoadFailed'));
     }
   };
 
@@ -421,6 +426,28 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
     }, 0);
   }, [rows, scope, settlementYear]);
 
+  const documentFees = useMemo(() => {
+    const map = new Map<string, { fee: number; net: number }>();
+    for (const entry of settlement?.documentFees ?? []) {
+      if (entry.invoiceNumber) map.set(entry.invoiceNumber, entry);
+    }
+    return map;
+  }, [settlement]);
+
+  const documentSettlement = useMemo(() => {
+    if (scope !== 'admin') return { fee: 0, net: 0 };
+    return rows.reduce((sum, row) => {
+      const day = creditInvoiceIssuedDay(row.issuedAt);
+      if (!day.startsWith(`${settlementYear}-`)) return sum;
+      const linked = documentFees.get(row.invoiceNumber);
+      if (!linked) return sum;
+      return {
+        fee: Math.round((sum.fee + linked.fee) * 100) / 100,
+        net: Math.round((sum.net + linked.net) * 100) / 100,
+      };
+    }, { fee: 0, net: 0 });
+  }, [documentFees, rows, scope, settlementYear]);
+
   const openFile = async (row: CreditPackageInvoice, mode: 'view' | 'download') => {
     if (busyId) return;
     if (scope === 'client') {
@@ -539,13 +566,6 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
     }
   };
 
-  const documentFees = useMemo(() => {
-    const map = new Map<string, { fee: number; net: number }>();
-    for (const entry of settlement?.documentFees ?? []) {
-      if (entry.invoiceNumber) map.set(entry.invoiceNumber, entry);
-    }
-    return map;
-  }, [settlement]);
   const columns = scope === 'admin'
     ? '13.25rem 8.375rem minmax(0,1fr) 5.75rem 6.625rem 9.75rem 7rem 12.125rem'
     : 'minmax(8.75rem,1.45fr) minmax(8.25rem,1.15fr) minmax(5.5rem,0.75fr) minmax(5.75rem,0.75fr) 15.5rem';
@@ -662,13 +682,18 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
             </div>
             <div className="min-w-0 rounded-md border border-[#eab308]/45 bg-[#141106] px-2 py-1.5">
               <p className="truncate text-sm font-bold uppercase tracking-wide text-[#fde047]">Poplatky Stripe</p>
-              <p className="truncate text-sm font-bold tabular-nums text-[#fde047]" title={settlementState === 'ready' ? money(settlement?.fee ?? 0, language) : ''}>{settlementState === 'ready' ? money(settlement?.fee ?? 0, language) : '—'}</p>
+              <p className="truncate text-sm font-bold tabular-nums text-[#fde047]" title={settlementState === 'ready' ? money(documentSettlement.fee, language) : ''}>{settlementState === 'ready' ? money(documentSettlement.fee, language) : '—'}</p>
             </div>
             <div className="min-w-0 rounded-md border border-[#22c55e]/40 bg-[#07140f] px-2 py-1.5">
               <p className="truncate text-sm font-bold uppercase tracking-wide text-[#86efac]">Výplata na účet</p>
-              <p className="truncate text-sm font-bold tabular-nums text-[#86efac]" title={settlementState === 'ready' ? money(settlement?.net ?? 0, language) : ''}>{settlementState === 'ready' ? money(settlement?.net ?? 0, language) : '—'}</p>
+              <p className="truncate text-sm font-bold tabular-nums text-[#86efac]" title={settlementState === 'ready' ? money(documentSettlement.net, language) : ''}>{settlementState === 'ready' ? money(documentSettlement.net, language) : '—'}</p>
             </div>
           </div>
+          {settlementState === 'ready' ? (
+            <p className="mt-1 truncate text-[11px] text-slate-400" title={`Výplaty Stripe za rok: poplatky ${money(settlement?.fee ?? 0, language)}, na účet ${money(settlement?.net ?? 0, language)}`}>
+              Výplaty Stripe za rok: poplatky {money(settlement?.fee ?? 0, language)}, na účet {money(settlement?.net ?? 0, language)}
+            </p>
+          ) : null}
         </div>
       ) : null}
       {loading ? (
@@ -726,10 +751,12 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                             className="whitespace-nowrap text-left font-mono text-[11px] leading-tight text-slate-300"
                             onClick={(event) => {
                               event.stopPropagation();
-                              setUsageInvoice(row.invoiceNumber);
+                              if (invoiceAllocationsReady) setUsageInvoice(row.invoiceNumber);
                             }}
                           >
-                            {t('packageInvoiceUsage', { spent, credits, count })}
+                            {invoiceAllocationsReady
+                              ? t('packageInvoiceUsage', { spent, credits, count })
+                              : t('packageInvoiceUsageLoadFailed')}
                           </button>
                         );
                       })()}
@@ -938,13 +965,17 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
           <DialogHeader>
             <DialogTitle>{t('packageInvoiceUsageTitle', { number: usageInvoice || '' })}</DialogTitle>
             <DialogDescription className="text-slate-300">
-              {t('packageInvoiceUsageRemaining', {
-                remaining: invoiceAllocations.find((item) => item.invoiceNumber === usageInvoice)?.remaining ?? 0,
-              })}
+              {invoiceAllocationsReady
+                ? t('packageInvoiceUsageRemaining', {
+                  remaining: invoiceAllocations.find((item) => item.invoiceNumber === usageInvoice)?.remaining ?? 0,
+                })
+                : t('packageInvoiceUsageLoadFailed')}
             </DialogDescription>
           </DialogHeader>
           <div className="max-h-72 space-y-2 overflow-auto text-sm">
-            {(invoiceAllocations.find((item) => item.invoiceNumber === usageInvoice)?.orders ?? []).length === 0 ? (
+            {!invoiceAllocationsReady ? (
+              <p className="text-slate-400">{t('packageInvoiceUsageLoadFailed')}</p>
+            ) : (invoiceAllocations.find((item) => item.invoiceNumber === usageInvoice)?.orders ?? []).length === 0 ? (
               <p className="text-slate-400">{t('packageInvoiceUsageEmpty')}</p>
             ) : (
               (invoiceAllocations.find((item) => item.invoiceNumber === usageInvoice)?.orders ?? []).map((order) => (

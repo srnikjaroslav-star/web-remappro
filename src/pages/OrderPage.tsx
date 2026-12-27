@@ -1124,7 +1124,7 @@ const OrderPage = () => {
       try {
         let id = String(orderId ?? '').trim();
         if (!/^[0-9a-f-]{36}$/i.test(id) && orderNumber) {
-          const found = await supabase.from('orders').select('id').eq('order_number', orderNumber).maybeSingle();
+          const found = await supabase.from('orders').select('id').eq('external_ref', orderNumber).maybeSingle();
           id = String(found.data?.id ?? '').trim();
         }
         if (!/^[0-9a-f-]{36}$/i.test(id)) return;
