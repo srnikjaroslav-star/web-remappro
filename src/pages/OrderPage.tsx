@@ -15,7 +15,6 @@ import { saveProfileLanguage, syncAccountLanguage } from '@/lib/clientLanguage';
 import type { TranslationKey } from '@/i18n/translations';
 import { formatCreditUnits } from '@/lib/creditUnits';
 import {
-  groupCatalog,
   loadServiceCatalog,
   peekServiceCatalog,
   subscribeServiceCatalog,
@@ -27,6 +26,9 @@ import { queueRegistrationNotice } from '@/lib/registrationNotice';
 import { uploadOrderFile } from '@/lib/ecuFile';
 import { joinEnginePower, powerAmount, splitEnginePower } from '@/lib/vehiclePower';
 import {
+  CATEGORY_STAGE_DIESEL,
+  CATEGORY_STAGE_PETROL,
+  CATEGORY_TCU,
   isLegacyStage1,
   isStageDropdownService,
   stageGroupSelection,
@@ -127,6 +129,9 @@ const categoryLabelKey = (category: string): TranslationKey | null => {
   if (category === 'Engine Functions') return 'catEngine';
   if (category === 'Performance') return 'catPerformance';
   if (category === 'Security') return 'catSecurity';
+  if (category === CATEGORY_TCU) return 'catTcu';
+  if (category === CATEGORY_STAGE_DIESEL) return 'catStageDiesel';
+  if (category === CATEGORY_STAGE_PETROL) return 'catStagePetrol';
   return null;
 };
 
@@ -135,11 +140,20 @@ const categoryTone = (category: string) => {
   if (category === 'Engine Functions') return 'cat-engine';
   if (category === 'Performance') return 'cat-performance';
   if (category === 'Security') return 'cat-security';
+  if (category === CATEGORY_TCU) return 'cat-tcu';
+  if (category === CATEGORY_STAGE_DIESEL) return 'cat-stage-diesel';
+  if (category === CATEGORY_STAGE_PETROL) return 'cat-stage-petrol';
   return 'cat-other';
 };
 
 const isTcuService = (service: { name: string; category: string }) =>
-  service.category === 'Performance' && /\bTCU\b/i.test(service.name) && !isStageDropdownService(service) && !isLegacyStage1(service);
+  service.category === CATEGORY_TCU
+  || (
+    service.category === 'Performance'
+    && /\bTCU\b/i.test(service.name)
+    && !isStageDropdownService(service)
+    && !isLegacyStage1(service)
+  );
 
 const headerControl =
   'inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-primary/50 bg-secondary px-3 text-sm font-medium text-primary shadow-[0_0_16px_rgba(0,242,255,0.35)] transition-colors hover:border-primary hover:bg-primary/20 hover:shadow-[0_0_16px_rgba(0,242,255,0.5)]';
@@ -893,7 +907,6 @@ const OrderPage = () => {
     setPortalView('new');
   };
 
-  const catalogGroups = useMemo(() => groupCatalog(catalog), [catalog]);
   const stageGroups = useMemo(() => stageGroupsFromCatalog(catalog), [catalog]);
   const checkoutRolls = useMemo(() => {
     const rolls: Array<{
@@ -903,43 +916,62 @@ const OrderPage = () => {
       stageId?: string;
       items?: CatalogService[];
     }> = [];
-    for (const group of catalogGroups) {
-      if (group.category !== 'Performance') {
-        rolls.push({
-          id: group.category,
-          tone: categoryTone(group.category),
-          labelKey: categoryLabelKey(group.category),
-          items: group.items,
-        });
-        continue;
-      }
-      for (const stage of stageGroups) {
-        const petrol = stage.id === 'stage1-petrol';
-        rolls.push({
-          id: stage.id,
-          tone: petrol ? 'cat-stage-petrol' : 'cat-stage-diesel',
-          labelKey: petrol ? 'catStagePetrol' : 'catStageDiesel',
-          stageId: stage.id,
-        });
-      }
-      const tcuItems = group.items.filter(isTcuService);
-      if (tcuItems.length > 0) {
-        rolls.push({ id: 'tcu', tone: 'cat-tcu', labelKey: 'catTcu', items: tcuItems });
-      }
-      const rest = group.items.filter(
-        (service) => !isLegacyStage1(service) && !isStageDropdownService(service) && !isTcuService(service),
-      );
-      if (rest.length > 0) {
-        rolls.push({
-          id: group.category,
-          tone: 'cat-performance',
-          labelKey: 'catPerformance',
-          items: rest,
-        });
-      }
+    const byName = (items: CatalogService[]) => items.slice().sort((a, b) => a.name.localeCompare(b.name, 'sk'));
+    const pushCategory = (category: string) => {
+      const items = byName(catalog.filter((service) => service.category === category));
+      if (items.length === 0) return;
+      rolls.push({
+        id: category,
+        tone: categoryTone(category),
+        labelKey: categoryLabelKey(category),
+        items,
+      });
+    };
+
+    pushCategory('Emission Control');
+    pushCategory('Engine Functions');
+    for (const stage of stageGroups) {
+      const petrol = stage.id === 'stage1-petrol';
+      rolls.push({
+        id: stage.id,
+        tone: petrol ? 'cat-stage-petrol' : 'cat-stage-diesel',
+        labelKey: petrol ? 'catStagePetrol' : 'catStageDiesel',
+        stageId: stage.id,
+      });
     }
+    const tcuItems = byName(catalog.filter(isTcuService));
+    if (tcuItems.length > 0) {
+      rolls.push({ id: 'tcu', tone: 'cat-tcu', labelKey: 'catTcu', items: tcuItems });
+    }
+    const rest = byName(catalog.filter(
+      (service) => service.category === 'Performance'
+        && !isLegacyStage1(service)
+        && !isStageDropdownService(service)
+        && !isTcuService(service),
+    ));
+    if (rest.length > 0) {
+      rolls.push({
+        id: 'Performance',
+        tone: 'cat-performance',
+        labelKey: 'catPerformance',
+        items: rest,
+      });
+    }
+    pushCategory('Security');
+
+    const known = new Set([
+      'Emission Control',
+      'Engine Functions',
+      'Performance',
+      'Security',
+      CATEGORY_TCU,
+      CATEGORY_STAGE_DIESEL,
+      CATEGORY_STAGE_PETROL,
+    ]);
+    const extras = [...new Set(catalog.map((service) => service.category).filter((category) => !known.has(category)))].sort();
+    for (const category of extras) pushCategory(category);
     return rolls;
-  }, [catalogGroups, stageGroups]);
+  }, [catalog, stageGroups]);
 
   useEffect(() => {
     const dieselIds = new Set(

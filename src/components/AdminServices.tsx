@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Copy, Plus, Search, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { loadServiceCatalog, notifyServiceCatalogChanged, peekServiceCatalog, subscribeServiceCatalog, type CatalogService } from '@/lib/serviceCatalog';
+import { CATEGORY_STAGE_DIESEL, CATEGORY_STAGE_PETROL, CATEGORY_TCU } from '@/lib/stageOptions';
 import { loadSharedServiceNotes, readCachedServiceNotes, saveServiceNote, subscribeServiceNotes, type ServiceNotes } from '@/lib/serviceNotes';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { supabase } from '@/lib/supabase';
@@ -21,9 +22,9 @@ const STAGE_PETROL = /^stage\s*1\s*(?:gasoline\s*\/\s*petrol|gasoline|petrol)\s*
 const SERVICE_GROUPS = [
   { id: 'emission', stored: 'Emission Control', labelKey: 'catEmission', tone: 'tone-emission', color: '#38bdf8' },
   { id: 'engine', stored: 'Engine Functions', labelKey: 'catEngine', tone: 'tone-engine', color: '#a3e635' },
-  { id: 'stage1-diesel', stored: 'Performance', labelKey: 'catStageDiesel', tone: 'tone-stage-diesel', color: '#fbbf24' },
-  { id: 'stage1-petrol', stored: 'Performance', labelKey: 'catStagePetrol', tone: 'tone-stage-petrol', color: '#ea580c' },
-  { id: 'tcu', stored: 'Performance', labelKey: 'catTcu', tone: 'tone-tcu', color: '#2dd4bf' },
+  { id: 'stage1-diesel', stored: CATEGORY_STAGE_DIESEL, labelKey: 'catStageDiesel', tone: 'tone-stage-diesel', color: '#fbbf24' },
+  { id: 'stage1-petrol', stored: CATEGORY_STAGE_PETROL, labelKey: 'catStagePetrol', tone: 'tone-stage-petrol', color: '#ea580c' },
+  { id: 'tcu', stored: CATEGORY_TCU, labelKey: 'catTcu', tone: 'tone-tcu', color: '#2dd4bf' },
   { id: 'security', stored: 'Security', labelKey: 'catSecurity', tone: 'tone-security', color: '#c084fc' },
 ] as const;
 
@@ -41,6 +42,9 @@ const visualGroup = (service: { name: string; category: string }) => {
   if (service.category === 'Emission Control') return 'emission';
   if (service.category === 'Engine Functions') return 'engine';
   if (service.category === 'Security') return 'security';
+  if (service.category === CATEGORY_TCU) return 'tcu';
+  if (service.category === CATEGORY_STAGE_DIESEL) return 'stage1-diesel';
+  if (service.category === CATEGORY_STAGE_PETROL) return 'stage1-petrol';
   if (service.category === 'Performance') {
     const name = service.name.trim();
     if (STAGE_DIESEL.test(name)) return 'stage1-diesel';
@@ -77,6 +81,9 @@ const choiceLabel = (id: string, translate: (key: 'catEmission' | 'catEngine' | 
   if (id === 'Emission Control') return translate('catEmission');
   if (id === 'Engine Functions') return translate('catEngine');
   if (id === 'Security') return translate('catSecurity');
+  if (id === CATEGORY_TCU) return translate('catTcu');
+  if (id === CATEGORY_STAGE_DIESEL) return translate('catStageDiesel');
+  if (id === CATEGORY_STAGE_PETROL) return translate('catStagePetrol');
   return id;
 };
 
