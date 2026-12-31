@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Download, FileText, Search, Send } from 'lucide-react';
+import { Download, FileText, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLanguage } from '@/i18n/LanguageContext';
 import { vehiclePowerLine } from '@/lib/vehiclePower';
@@ -222,6 +222,19 @@ const matchesFocus = (order: ClientOrder, focus: string) => {
   const id = order.id.toLowerCase();
   return label === key || id === key || id.startsWith(key);
 };
+
+const LetterIcon = () => (
+  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <path d="M3 7l9 6 9-6" />
+  </svg>
+);
+
+const TelegramIcon = () => (
+  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true">
+    <path d="M21.5 4.4 2.9 11.6c-1.3.5-1.3 1.2-.2 1.6l4.8 1.5 1.8 5.5c.2.7.4.9.9.9.5 0 .8-.3 1.1-.6l2.6-2.5 5.1 3.8c.9.5 1.6.2 1.8-.9L22.9 5.8c.3-1.2-.5-1.8-1.4-1.4zM9.7 14.6l8.9-5.6c.4-.3.8 0 .5.3l-7.3 6.6-.3 3.2-1.8-4.5z" />
+  </svg>
+);
 
 const ordersCache = new Map<string, ClientOrder[]>();
 
@@ -598,9 +611,9 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
             <col className="w-[10.1%]" />
             <col className="w-[9.7%]" />
             <col className="w-[27.2%]" />
-            <col className="w-[9.6%]" />
+            <col className="w-[21.3%]" />
             <col className="w-[6.2%]" />
-            <col className="w-[26.2%]" />
+            <col className="w-[14.5%]" />
             <col className="w-[11%]" />
           </colgroup>
           <thead>
@@ -691,17 +704,21 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
                       {instruction ? (
                         <button
                           type="button"
+                          aria-label={language === 'en' ? 'Important' : 'Dôležité'}
+                          title={language === 'en' ? 'Important' : 'Dôležité'}
                           onClick={(event) => {
                             event.stopPropagation();
                             setInstructionText(instruction);
                           }}
-                          className="inline-flex h-[26px] w-[7.25rem] shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-amber-300/70 bg-amber-400/15 px-2 text-sm font-bold uppercase tracking-wide text-amber-200"
+                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-amber-300/70 bg-amber-400/15 text-amber-200 hover:border-amber-200 hover:bg-amber-400/25"
                         >
-                          {language === 'en' ? 'Important' : 'Dôležité'}
+                          <LetterIcon />
                         </button>
                       ) : null}
                       <button
                         type="button"
+                        aria-label={t('orderSupport')}
+                        title={t('orderSupport')}
                         onClick={(event) => {
                           event.stopPropagation();
                           const url = telegramSupportUrl(order, language);
@@ -711,10 +728,9 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
                           }
                           setSupportUrl(url);
                         }}
-                        className={`${action} ml-auto border border-primary/40 bg-primary/10 text-primary hover:border-primary/70 hover:bg-primary/20 hover:shadow-[0_0_12px_rgba(0,242,255,0.28)]`}
+                        className="ml-auto inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-sky-400/70 bg-sky-500/15 text-sky-300 transition-colors hover:border-sky-300 hover:bg-sky-500/25 hover:shadow-[0_0_12px_rgba(56,189,248,0.35)]"
                       >
-                        <Send className="h-4 w-4" />
-                        {t('orderSupport')}
+                        <TelegramIcon />
                       </button>
                     </div>
                   </td>
