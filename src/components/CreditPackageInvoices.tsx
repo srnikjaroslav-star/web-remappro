@@ -659,11 +659,6 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
               <p className="truncate text-sm font-bold tabular-nums text-[#86efac]" title={settlementState === 'ready' ? money(documentSettlement.net, language) : ''}>{settlementState === 'ready' ? money(documentSettlement.net, language) : '—'}</p>
             </div>
           </div>
-          {settlementState === 'ready' ? (
-            <p className="mt-1 truncate text-[11px] text-slate-400" title={`Výplaty Stripe za rok: poplatky ${money(settlement?.fee ?? 0, language)}, na účet ${money(settlement?.net ?? 0, language)}`}>
-              Výplaty Stripe za rok: poplatky {money(settlement?.fee ?? 0, language)}, na účet {money(settlement?.net ?? 0, language)}
-            </p>
-          ) : null}
         </div>
       ) : null}
       {loading ? (
