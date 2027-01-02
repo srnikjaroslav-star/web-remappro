@@ -2552,6 +2552,7 @@
   }
 
   .admin-portal .admin-orders-search,
+  .admin-portal .admin-orders-year,
   .admin-portal .admin-orders-status,
   .admin-portal .admin-clients-toolbar > .relative,
   .admin-portal .admin-services-toolbar > button,
@@ -3399,6 +3400,12 @@
 
   .client-invoices-panel .client-invoice-search > input {
     box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .client-invoices-panel .client-invoice-year {
     width: 100%;
     max-width: 100%;
     min-width: 0;

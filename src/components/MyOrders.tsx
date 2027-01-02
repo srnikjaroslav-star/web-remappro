@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, FileText, Search } from 'lucide-react';
 import { toast } from 'sonner';
@@ -13,6 +13,7 @@ import { supabase } from '@/lib/supabase';
 import { creditOrderLinkMap, loadCreditOrderLinks } from '@/lib/creditOrderLinks';
 import { TelegramSupportDialog } from '@/components/TelegramSupportDialog';
 import { TELEGRAM_SUPPORT_WEB, isTelegramSupportModalHidden, openTelegramSupport } from '@/lib/telegramSupport';
+import { matchesYearFilter, portalCalendarYear, portalYearChoices, yearFilterForTimestamp, type YearFilter } from '@/lib/portalYear';
 
 type ClientOrder = {
   id: string;
@@ -245,6 +246,13 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
   const [loading, setLoading] = useState(cachedOrders === undefined);
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState('');
+  const currentYear = portalCalendarYear();
+  const yearChoices = useMemo(() => portalYearChoices(currentYear), [currentYear]);
+  const [yearFilter, setYearFilter] = useState<YearFilter>(currentYear);
+  const [yearMenuOpen, setYearMenuOpen] = useState(false);
+  const yearMenuRef = useRef<HTMLDivElement>(null);
+  const yearMenuPanelRef = useRef<HTMLDivElement>(null);
+  const yearFilterButtonRef = useRef<HTMLButtonElement>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [statusMenuOpen, setStatusMenuOpen] = useState(false);
   const [statusHighlight, setStatusHighlight] = useState<StatusFilter>('all');
@@ -323,7 +331,9 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
   };
 
   const visibleOrders = orders.filter((order) =>
-    (statusFilter === 'all' || order.status === statusFilter) && matchesQuery(order, query),
+    matchesYearFilter(order.created_at, yearFilter)
+    && (statusFilter === 'all' || order.status === statusFilter)
+    && matchesQuery(order, query),
   );
 
   useEffect(() => {
@@ -406,6 +416,10 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
     if (!key || loading || focusedKey.current === key) return;
     const match = orders.find((order) => matchesFocus(order, key));
     if (!match) return;
+    if (!matchesYearFilter(match.created_at, yearFilter)) {
+      setYearFilter(yearFilterForTimestamp(match.created_at, yearChoices));
+      return;
+    }
     focusedKey.current = key;
     setStatusFilter('all');
     setQuery(orderLabel(match));
@@ -413,10 +427,53 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
     window.requestAnimationFrame(() => {
       rowRefs.current[match.id]?.scrollIntoView({ block: 'center' });
     });
-  }, [focusOrder, orders, loading]);
+  }, [focusOrder, orders, loading, yearChoices, yearFilter]);
 
   const statusMenuContains = (node: Node | null) =>
     Boolean(node && (statusMenuRef.current?.contains(node) || statusMenuPanelRef.current?.contains(node)));
+  const yearMenuContains = (node: Node | null) =>
+    Boolean(node && (yearMenuRef.current?.contains(node) || yearMenuPanelRef.current?.contains(node)));
+
+  useLayoutEffect(() => {
+    if (!yearMenuOpen) return;
+    const place = () => {
+      const button = yearFilterButtonRef.current;
+      const menu = yearMenuPanelRef.current;
+      if (!button || !menu) return;
+      const rect = button.getBoundingClientRect();
+      const width = Math.max(rect.width, 144);
+      const height = menu.offsetHeight || 160;
+      const gap = 4;
+      let top = rect.bottom + gap;
+      if (top + height > window.innerHeight - 8) {
+        const above = rect.top - gap - height;
+        top = above >= 8 ? above : Math.max(8, window.innerHeight - height - 8);
+      }
+      let left = rect.left;
+      if (left + width > window.innerWidth - 8) left = Math.max(8, window.innerWidth - width - 8);
+      menu.style.top = `${top}px`;
+      menu.style.left = `${left}px`;
+      menu.style.width = `${width}px`;
+    };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [yearMenuOpen]);
+
+  useEffect(() => {
+    if (!yearMenuOpen) return;
+    const close = (event: MouseEvent) => {
+      const target = event.target;
+      if (target instanceof Node && yearMenuContains(target)) return;
+      setYearMenuOpen(false);
+    };
+    document.addEventListener('mousedown', close, true);
+    return () => document.removeEventListener('mousedown', close, true);
+  }, [yearMenuOpen]);
 
   useLayoutEffect(() => {
     if (!statusMenuOpen) return;
@@ -477,6 +534,73 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
           />
         </label>
         <div
+          ref={yearMenuRef}
+          className={`relative w-36 shrink-0 ${yearMenuOpen ? 'z-40' : ''}`}
+        >
+          <button
+            ref={yearFilterButtonRef}
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded={yearMenuOpen}
+            aria-label={yearFilter === 'all' ? t('myOrdersYearAll') : t('myOrdersYearOption', { year: yearFilter })}
+            onClick={() => {
+              setStatusMenuOpen(false);
+              setYearMenuOpen((open) => !open);
+            }}
+            className="inline-flex h-[42px] w-full items-center justify-between rounded-lg border border-[#f5b731]/70 bg-transparent px-4 py-2 text-left text-base font-semibold text-[#ffe082] shadow-[0_0_16px_rgba(245,183,49,0.22)] transition-shadow hover:border-[#f5b731] hover:shadow-[0_0_18px_rgba(245,183,49,0.35)] focus:outline-none"
+          >
+            <span className="tabular-nums">{yearFilter === 'all' ? t('myOrdersYearAll') : t('myOrdersYearOption', { year: yearFilter })}</span>
+            <svg
+              viewBox="0 0 12 12"
+              aria-hidden="true"
+              className={`h-3 w-3 shrink-0 text-[#ffe082] transition-transform duration-200 ${yearMenuOpen ? 'rotate-180' : ''}`}
+            >
+              <path d="M2.2 4.2 L6 8.2 L9.8 4.2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          {yearMenuOpen
+            ? createPortal(
+                <div
+                  ref={yearMenuPanelRef}
+                  role="listbox"
+                  aria-label={t('myOrdersYear')}
+                  className="fixed z-[60] rounded-xl border border-[#f5b731]/45 bg-[#071018] py-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.55)]"
+                >
+                  {yearChoices.map((year) => (
+                    <button
+                      key={year}
+                      type="button"
+                      role="option"
+                      aria-selected={yearFilter === year}
+                      onClick={() => {
+                        setYearFilter(year);
+                        setYearMenuOpen(false);
+                        yearFilterButtonRef.current?.focus();
+                      }}
+                      className={`block w-full px-4 py-2 text-left text-base font-semibold ${yearFilter === year ? 'bg-[#f5b731]/20 text-[#ffe082]' : 'text-[#ffe082]/80 hover:bg-[#ffe082]/12 hover:text-[#ffe082]'}`}
+                    >
+                      {t('myOrdersYearOption', { year })}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={yearFilter === 'all'}
+                    onClick={() => {
+                      setYearFilter('all');
+                      setYearMenuOpen(false);
+                      yearFilterButtonRef.current?.focus();
+                    }}
+                    className={`block w-full px-4 py-2 text-left text-base font-semibold ${yearFilter === 'all' ? 'bg-[#f5b731]/20 text-[#ffe082]' : 'text-[#ffe082]/80 hover:bg-[#ffe082]/12 hover:text-[#ffe082]'}`}
+                  >
+                    {t('myOrdersYearAll')}
+                  </button>
+                </div>,
+                document.body,
+              )
+            : null}
+        </div>
+        <div
           ref={statusMenuRef}
           className={`relative w-44 shrink-0 ${statusMenuOpen ? 'z-40' : ''}`}
           onFocusOut={(event) => {
@@ -512,6 +636,7 @@ const MyOrders = ({ email, focusOrder = '' }: { email: string; focusOrder?: stri
             aria-expanded={statusMenuOpen}
             aria-label={t('myOrdersStatus')}
             onClick={() => {
+              setYearMenuOpen(false);
               if (statusMenuOpenRef.current) {
                 setStatusMenuOpen(false);
                 return;

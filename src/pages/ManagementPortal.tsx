@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { 
   Download, Upload, Eye, CheckCircle, CalendarDays, ChevronLeft, ChevronRight,
@@ -37,6 +37,7 @@ import { generateCreditNotePdf } from '@/utils/invoiceGenerator';
 import { loadServiceCatalog, lookupServiceName } from '@/lib/serviceCatalog';
 import { formatCreditUnits } from '@/lib/creditUnits';
 import { vehiclePowerLine } from '@/lib/vehiclePower';
+import { matchesYearFilter, portalCalendarYear, portalYearChoices, type YearFilter } from '@/lib/portalYear';
 import ClientCredits from '@/components/ClientCredits';
 import AdminServices from '@/components/AdminServices';
 import OpeningHours from '@/components/OpeningHours';
@@ -505,6 +506,11 @@ const ManagementPortal = () => {
   const [orders, setOrders] = useState<Order[]>(() => adminSnapshot?.orders ?? []);
   const [loading, setLoading] = useState(() => !adminSnapshot);
   const [searchTerm, setSearchTerm] = useState('');
+  const currentOrderYear = portalCalendarYear();
+  const orderYearChoices = useMemo(() => portalYearChoices(currentOrderYear), [currentOrderYear]);
+  const [orderYear, setOrderYear] = useState<YearFilter>(currentOrderYear);
+  const [yearMenuOpen, setYearMenuOpen] = useState(false);
+  const yearMenuRef = useRef<HTMLDivElement>(null);
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [statusMenuOpen, setStatusMenuOpen] = useState(false);
   const [statusHighlight, setStatusHighlight] = useState('all');
@@ -535,6 +541,23 @@ const ManagementPortal = () => {
     document.addEventListener('mousedown', close, true);
     return () => document.removeEventListener('mousedown', close, true);
   }, [statusMenuOpen, statusHighlight]);
+  useEffect(() => {
+    if (!yearMenuOpen) return;
+    const close = (event: MouseEvent) => {
+      const target = event.target;
+      if (target instanceof Node && yearMenuRef.current?.contains(target)) return;
+      setYearMenuOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setYearMenuOpen(false);
+    };
+    document.addEventListener('mousedown', close, true);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', close, true);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [yearMenuOpen]);
   const [uploadingId, setUploadingId] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [clientDownloadProgress, setClientDownloadProgress] = useState<Record<string, number>>({});
@@ -1741,7 +1764,11 @@ const ManagementPortal = () => {
     }
   };
 
-  const filteredOrders = orders.filter((order) => {
+  const yearOrders = orders.filter((order) => matchesYearFilter(order.created_at, orderYear));
+  const yearGrossRevenue = orderRevenue(yearOrders);
+  const todayRevenue = todayOrderRevenue(orders);
+
+  const filteredOrders = yearOrders.filter((order) => {
     const searchLower = searchTerm.toLowerCase();
     const matchesSearch = 
       (order.order_number || '').toLowerCase().includes(searchLower) ||
@@ -1988,37 +2015,37 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
           <div className="min-w-0 rounded-none border-t-4 border-t-white bg-[#0f172a] px-2.5 py-2 shadow-[inset_0_0_28px_rgba(255,255,255,0.2)]">
             <p className="truncate text-xs font-extrabold uppercase tracking-wide text-white">Celkové tržby</p>
             <p className="mt-1 whitespace-nowrap text-lg font-black leading-none tabular-nums text-cyan-400">
-              {formatCreditUnits(financialStats?.grossRevenue ?? 0, language)}
+              {formatCreditUnits(yearGrossRevenue, language)}
             </p>
           </div>
           <div className="min-w-0 rounded-none border-t-4 border-t-[#8B5CF6] bg-[#0f172a] px-2.5 py-2 shadow-[inset_0_0_28px_rgba(139,92,246,0.2)]">
             <p className="truncate text-xs font-extrabold uppercase tracking-wide text-white">Dnešné tržby</p>
             <p className="mt-1 whitespace-nowrap text-lg font-black leading-none tabular-nums text-sky-400">
-              {formatCreditUnits(financialStats?.todayRevenue ?? 0, language)}
+              {formatCreditUnits(todayRevenue, language)}
             </p>
           </div>
           <div className="min-w-0 rounded-none border-t-4 border-t-[#eab308] bg-[#0f172a] px-2.5 py-2 shadow-[inset_0_0_28px_rgba(234,179,8,0.16)]">
             <p className="truncate text-xs font-extrabold uppercase tracking-wide text-white">Čakajúce</p>
             <p className="mt-1 truncate text-2xl font-black leading-none text-[#facc15]">
-              {orders.filter((order) => order.status === 'pending').length}
+              {yearOrders.filter((order) => order.status === 'pending').length}
             </p>
           </div>
           <div className="min-w-0 rounded-none border-t-4 border-t-[#06b6d4] bg-[#0f172a] px-2.5 py-2 shadow-[inset_0_0_28px_rgba(6,182,212,0.16)]">
             <p className="truncate text-xs font-extrabold uppercase tracking-wide text-white">V procese</p>
             <p className="mt-1 truncate text-2xl font-black leading-none text-[#06b6d4]">
-              {orders.filter((order) => order.status === 'processing').length}
+              {yearOrders.filter((order) => order.status === 'processing').length}
             </p>
           </div>
           <div className="min-w-0 rounded-none border-t-4 border-t-[#22c55e] bg-[#0f172a] px-2.5 py-2 shadow-[inset_0_0_28px_rgba(34,197,94,0.16)]">
             <p className="truncate text-xs font-extrabold uppercase tracking-wide text-white">Dokončené</p>
             <p className="mt-1 truncate text-2xl font-black leading-none text-green-400">
-              {orders.filter((order) => order.status === 'completed').length}
+              {yearOrders.filter((order) => order.status === 'completed').length}
             </p>
           </div>
           <div className="min-w-0 rounded-none border-t-4 border-t-[#ef4444] bg-[#0f172a] px-2.5 py-2 shadow-[inset_0_0_28px_rgba(239,68,68,0.14)]">
             <p className="truncate text-xs font-extrabold uppercase tracking-wide text-white">Zrušené</p>
             <p className="mt-1 truncate text-2xl font-black leading-none text-[#ef4444]">
-              {orders.filter((order) => order.status === 'cancelled').length}
+              {yearOrders.filter((order) => order.status === 'cancelled').length}
             </p>
           </div>
         </div>
@@ -2035,6 +2062,66 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                 placeholder="Hľadať objednávky..."
                 className="h-[42px] w-full rounded-lg border border-primary/60 bg-transparent py-2 pl-9 pr-4 text-base leading-6 text-foreground shadow-[0_0_14px_rgba(0,242,255,0.28)] placeholder:text-muted-foreground transition-shadow hover:border-primary hover:shadow-[0_0_16px_rgba(0,242,255,0.42)] focus:border-primary focus:outline-none focus:shadow-[0_0_18px_rgba(0,242,255,0.5)]"
               />
+            </div>
+            <div
+              ref={yearMenuRef}
+              className={`admin-orders-year relative w-36 shrink-0 ${yearMenuOpen ? 'z-30' : ''}`}
+            >
+              <button
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded={yearMenuOpen}
+                aria-label={orderYear === 'all' ? 'Rok Všetky' : `Rok ${orderYear}`}
+                onClick={() => {
+                  setStatusMenuOpen(false);
+                  setYearMenuOpen((open) => !open);
+                }}
+                className="admin-filter-select inline-flex h-[42px] w-full shrink-0 items-center justify-between !rounded-lg !border !border-[#f5b731]/70 !bg-[#000000] px-4 py-2 text-left !text-base font-semibold text-[#ffe082] shadow-[0_0_18px_rgba(245,183,49,0.28)] transition-shadow hover:!border-[#f5b731] hover:shadow-[0_0_22px_rgba(245,183,49,0.38)] focus:outline-none"
+              >
+                <span className="tabular-nums">{orderYear === 'all' ? 'Všetky' : `Rok ${orderYear}`}</span>
+                <svg
+                  viewBox="0 0 12 12"
+                  aria-hidden="true"
+                  className={`h-3 w-3 shrink-0 text-[#ffe082] transition-transform duration-200 ${yearMenuOpen ? 'rotate-180' : ''}`}
+                >
+                  <path d="M2.2 4.2 L6 8.2 L9.8 4.2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+              {yearMenuOpen ? (
+                <div
+                  role="listbox"
+                  aria-label="Rok objednávok"
+                  className="absolute right-0 top-[calc(100%+4px)] z-30 w-full overflow-hidden rounded-lg border border-[#f5b731]/45 bg-[#071018] py-1 shadow-[0_12px_32px_rgba(0,0,0,0.55)]"
+                >
+                  {orderYearChoices.map((year) => (
+                    <button
+                      key={year}
+                      type="button"
+                      role="option"
+                      aria-selected={orderYear === year}
+                      onClick={() => {
+                        setOrderYear(year);
+                        setYearMenuOpen(false);
+                      }}
+                      className={`block w-full px-4 py-2 text-left text-base font-semibold ${orderYear === year ? 'bg-[#f5b731]/20 text-[#ffe082]' : 'text-[#ffe082]/80 hover:bg-[#ffe082]/12 hover:text-[#ffe082]'}`}
+                    >
+                      Rok {year}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={orderYear === 'all'}
+                    onClick={() => {
+                      setOrderYear('all');
+                      setYearMenuOpen(false);
+                    }}
+                    className={`block w-full px-4 py-2 text-left text-base font-semibold ${orderYear === 'all' ? 'bg-[#f5b731]/20 text-[#ffe082]' : 'text-[#ffe082]/80 hover:bg-[#ffe082]/12 hover:text-[#ffe082]'}`}
+                  >
+                    Všetky
+                  </button>
+                </div>
+              ) : null}
             </div>
             <div
               ref={statusMenuRef}
@@ -2071,6 +2158,7 @@ const getServiceNames = (serviceIds: string[] | string | null) => {
                 aria-haspopup="listbox"
                 aria-expanded={statusMenuOpen}
                 onClick={() => {
+                  setYearMenuOpen(false);
                   if (statusMenuOpenRef.current) {
                     setStatusMenuOpen(false);
                     return;

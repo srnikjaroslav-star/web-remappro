@@ -19,6 +19,7 @@ import { loadCreditInvoiceAllocations, type CreditInvoiceAllocation } from '@/li
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { exportOwnInvoiceArchive, previewOwnInvoiceArchive, type InvoiceArchiveCounts } from '@/lib/orderInvoice';
 import { supabase } from '@/lib/supabase';
+import { matchesYearFilter, portalYearChoices, type YearFilter } from '@/lib/portalYear';
 
 GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -167,9 +168,12 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
   const [settlement, setSettlement] = useState<StripeSettlement | null>(null);
   const [settlementState, setSettlementState] = useState<'idle' | 'ready' | 'error'>('idle');
   const [invoiceYear, setInvoiceYear] = useState<InvoiceYearFilter>(calendarYear);
+  const [clientInvoiceYear, setClientInvoiceYear] = useState<YearFilter>(calendarYear);
   const [yearOpen, setYearOpen] = useState(false);
+  const [clientYearOpen, setClientYearOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const yearMenuRef = useRef<HTMLDivElement>(null);
+  const clientYearMenuRef = useRef<HTMLDivElement>(null);
   const rowsRef = useRef<CreditPackageInvoice[]>([]);
   const nameRequest = useRef(0);
   const listRequest = useRef(0);
@@ -240,6 +244,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
     }
     return [...values].sort((left, right) => right - left);
   }, [currentYear, rows, scope]);
+  const clientYearChoices = useMemo(() => portalYearChoices(currentYear), [currentYear]);
   const settlementFrom = scope === 'admin' && invoiceYear === 'all'
     ? `${invoiceYears[invoiceYears.length - 1]}-01-01`
     : `${scope === 'admin' && invoiceYear !== 'all' ? invoiceYear : currentYear}-01-01`;
@@ -401,10 +406,29 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
     };
   }, [yearOpen]);
 
+  useEffect(() => {
+    if (!clientYearOpen) return;
+    const onPointer = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && clientYearMenuRef.current?.contains(target)) return;
+      setClientYearOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setClientYearOpen(false);
+    };
+    window.addEventListener('pointerdown', onPointer);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('pointerdown', onPointer);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [clientYearOpen]);
+
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return rows.filter((row) => {
       if (scope === 'admin' && !matchesInvoiceYear(row.issuedAt, invoiceYear)) return false;
+      if (scope === 'client' && !matchesYearFilter(row.issuedAt, clientInvoiceYear)) return false;
       if (!needle) return true;
       return [
         row.invoiceNumber,
@@ -418,7 +442,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
         invoiceAllocations.find((item) => item.invoiceNumber === row.invoiceNumber)?.spent ?? '',
       ].join(' ').toLowerCase().includes(needle);
     });
-  }, [invoiceAllocations, invoiceYear, language, query, rows, scope, t]);
+  }, [clientInvoiceYear, invoiceAllocations, invoiceYear, language, query, rows, scope, t]);
 
   const documentGross = useMemo(() => {
     if (scope !== 'admin') return 0;
@@ -652,6 +676,65 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                 className="h-8 w-full min-w-0 rounded-md border border-primary/40 bg-black/70 pl-8 pr-2.5 text-sm text-white shadow-[0_0_12px_rgba(0,242,255,0.12)] placeholder:text-slate-500 focus:border-cyan-300/70 focus:outline-none"
               />
             </label>
+            {scope === 'client' ? (
+              <div ref={clientYearMenuRef} className="client-invoice-year relative w-full shrink-0 sm:w-auto">
+                <button
+                  type="button"
+                  aria-haspopup="listbox"
+                  aria-expanded={clientYearOpen}
+                  aria-label={clientInvoiceYear === 'all' ? t('clientInvoiceYearAll') : t('clientInvoiceYearOption', { year: clientInvoiceYear })}
+                  onClick={() => setClientYearOpen((open) => !open)}
+                  className="inline-flex h-8 w-full items-center justify-between gap-1.5 whitespace-nowrap rounded-md border border-[#f5b731]/55 bg-black/70 px-2.5 text-sm font-bold uppercase tracking-wide text-[#ffe082] shadow-[0_0_12px_rgba(245,183,49,0.16)] transition-colors hover:bg-[#f5b731]/15 focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#ffe082] sm:w-auto"
+                >
+                  <span className="tabular-nums">{clientInvoiceYear === 'all' ? t('clientInvoiceYearAll') : t('clientInvoiceYearOption', { year: clientInvoiceYear })}</span>
+                  <svg
+                    viewBox="0 0 12 12"
+                    aria-hidden="true"
+                    className={`h-3 w-3 shrink-0 text-[#ffe082] transition-transform duration-200 ${clientYearOpen ? 'rotate-180' : ''}`}
+                  >
+                    <path d="M2.2 4.2 L6 8.2 L9.8 4.2" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+                {clientYearOpen ? (
+                  <div
+                    role="listbox"
+                    aria-label={t('clientInvoiceYear')}
+                    className="absolute left-0 top-[calc(100%+4px)] z-50 max-h-60 min-w-full overflow-y-auto rounded-md border border-[#f5b731]/45 bg-[#071018] py-1 shadow-[0_12px_32px_rgba(0,0,0,0.55)]"
+                  >
+                    {clientYearChoices.map((year) => {
+                      const active = clientInvoiceYear === year;
+                      return (
+                        <button
+                          key={year}
+                          type="button"
+                          role="option"
+                          aria-selected={active}
+                          onClick={() => {
+                            setClientInvoiceYear(year);
+                            setClientYearOpen(false);
+                          }}
+                          className={`block w-full whitespace-nowrap px-3 py-1.5 text-left text-sm font-semibold uppercase tracking-wide transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#ffe082] ${active ? 'bg-[#f5b731]/20 text-[#ffe082]' : 'text-[#ffe082]/80 hover:bg-[#ffe082]/12 hover:text-[#ffe082]'}`}
+                        >
+                          {t('clientInvoiceYearOption', { year })}
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={clientInvoiceYear === 'all'}
+                      onClick={() => {
+                        setClientInvoiceYear('all');
+                        setClientYearOpen(false);
+                      }}
+                      className={`block w-full whitespace-nowrap px-3 py-1.5 text-left text-sm font-semibold uppercase tracking-wide transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#ffe082] ${clientInvoiceYear === 'all' ? 'bg-[#f5b731]/20 text-[#ffe082]' : 'text-[#ffe082]/80 hover:bg-[#ffe082]/12 hover:text-[#ffe082]'}`}
+                    >
+                      {t('clientInvoiceYearAll')}
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
             {scope === 'client' ? (
               <button
                 type="button"
