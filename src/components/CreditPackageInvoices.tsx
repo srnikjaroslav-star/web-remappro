@@ -43,6 +43,13 @@ const calendarYear = (date = new Date()) => {
   return Number.isInteger(year) && year > 0 ? year : date.getFullYear();
 };
 
+type InvoiceYearFilter = number | 'all';
+
+const matchesInvoiceYear = (issuedAt: string, filter: InvoiceYearFilter) => {
+  if (filter === 'all') return true;
+  return creditInvoiceIssuedDay(issuedAt).startsWith(`${filter}-`);
+};
+
 const money = (value: number, language: string) =>
   `${value.toLocaleString(language === 'en' ? 'en-GB' : 'sk-SK', {
     minimumFractionDigits: 2,
@@ -159,7 +166,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
   const [usageInvoice, setUsageInvoice] = useState<string | null>(null);
   const [settlement, setSettlement] = useState<StripeSettlement | null>(null);
   const [settlementState, setSettlementState] = useState<'idle' | 'ready' | 'error'>('idle');
-  const [invoiceYear, setInvoiceYear] = useState(calendarYear);
+  const [invoiceYear, setInvoiceYear] = useState<InvoiceYearFilter>(calendarYear);
   const [yearOpen, setYearOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const yearMenuRef = useRef<HTMLDivElement>(null);
@@ -224,13 +231,27 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
   reloadRef.current = reload;
 
   const currentYear = calendarYear();
-  const settlementYear = scope === 'admin' ? invoiceYear : currentYear;
+  const invoiceYears = useMemo(() => {
+    const values = new Set<number>([currentYear]);
+    if (scope !== 'admin') return [currentYear];
+    for (const row of rows) {
+      const year = Number(creditInvoiceIssuedDay(row.issuedAt).slice(0, 4));
+      if (Number.isInteger(year) && year > 0) values.add(year);
+    }
+    return [...values].sort((left, right) => right - left);
+  }, [currentYear, rows, scope]);
+  const settlementFrom = scope === 'admin' && invoiceYear === 'all'
+    ? `${invoiceYears[invoiceYears.length - 1]}-01-01`
+    : `${scope === 'admin' && invoiceYear !== 'all' ? invoiceYear : currentYear}-01-01`;
+  const settlementTo = scope === 'admin' && invoiceYear === 'all'
+    ? `${invoiceYears[0]}-12-31`
+    : `${scope === 'admin' && invoiceYear !== 'all' ? invoiceYear : currentYear}-12-31`;
 
   useEffect(() => {
     if (scope !== 'admin') return;
     let active = true;
     setSettlementState('idle');
-    void loadStripeSettlement(`${settlementYear}-01-01`, `${settlementYear}-12-31`)
+    void loadStripeSettlement(settlementFrom, settlementTo)
       .then((result) => {
         if (!active) return;
         setSettlement(result);
@@ -244,7 +265,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
     return () => {
       active = false;
     };
-  }, [scope, reloadKey, settlementYear]);
+  }, [scope, reloadKey, settlementFrom, settlementTo]);
 
   useEffect(() => {
     let active = true;
@@ -358,18 +379,8 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
     };
   }, [accountingOpen, exportFrom, exportTo, scope]);
 
-  const invoiceYears = useMemo(() => {
-    const values = new Set<number>([currentYear]);
-    if (scope !== 'admin') return [currentYear];
-    for (const row of rows) {
-      const year = Number(creditInvoiceIssuedDay(row.issuedAt).slice(0, 4));
-      if (Number.isInteger(year) && year > 0) values.add(year);
-    }
-    return [...values].sort((left, right) => right - left);
-  }, [currentYear, rows, scope]);
-
   useEffect(() => {
-    if (!invoiceYears.includes(invoiceYear)) setInvoiceYear(currentYear);
+    if (invoiceYear !== 'all' && !invoiceYears.includes(invoiceYear)) setInvoiceYear(currentYear);
   }, [currentYear, invoiceYear, invoiceYears]);
 
   useEffect(() => {
@@ -393,7 +404,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return rows.filter((row) => {
-      if (scope === 'admin' && !creditInvoiceIssuedDay(row.issuedAt).startsWith(`${invoiceYear}-`)) return false;
+      if (scope === 'admin' && !matchesInvoiceYear(row.issuedAt, invoiceYear)) return false;
       if (!needle) return true;
       return [
         row.invoiceNumber,
@@ -411,11 +422,10 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
 
   const documentGross = useMemo(() => {
     if (scope !== 'admin') return 0;
-    return rows.reduce((sum, row) => {
-      const day = creditInvoiceIssuedDay(row.issuedAt);
-      return day.startsWith(`${settlementYear}-`) ? sum + row.amount : sum;
-    }, 0);
-  }, [rows, scope, settlementYear]);
+    return rows.reduce((sum, row) => (
+      matchesInvoiceYear(row.issuedAt, invoiceYear) ? sum + row.amount : sum
+    ), 0);
+  }, [invoiceYear, rows, scope]);
 
   const documentFees = useMemo(() => {
     const map = new Map<string, { fee: number; net: number }>();
@@ -428,8 +438,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
   const documentSettlement = useMemo(() => {
     if (scope !== 'admin') return { fee: 0, net: 0 };
     return rows.reduce((sum, row) => {
-      const day = creditInvoiceIssuedDay(row.issuedAt);
-      if (!day.startsWith(`${settlementYear}-`)) return sum;
+      if (!matchesInvoiceYear(row.issuedAt, invoiceYear)) return sum;
       const linked = documentFees.get(row.invoiceNumber);
       if (!linked) return sum;
       return {
@@ -437,7 +446,7 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
         net: Math.round((sum.net + linked.net) * 100) / 100,
       };
     }, { fee: 0, net: 0 });
-  }, [documentFees, rows, scope, settlementYear]);
+  }, [documentFees, invoiceYear, rows, scope]);
 
   const openFile = async (row: CreditPackageInvoice, mode: 'view' | 'download') => {
     if (busyId) return;
@@ -578,11 +587,11 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                 type="button"
                 aria-haspopup="listbox"
                 aria-expanded={yearOpen}
-                aria-label={`Rok ${invoiceYear}`}
+                aria-label={invoiceYear === 'all' ? 'Všetky' : `Rok ${invoiceYear}`}
                 onClick={() => setYearOpen((open) => !open)}
                 className="inline-flex h-8 w-full items-center justify-between gap-1.5 whitespace-nowrap rounded-md border border-[#f5b731]/55 bg-black/70 px-2.5 text-sm font-bold uppercase tracking-wide text-[#ffe082] shadow-[0_0_12px_rgba(245,183,49,0.16)] transition-colors hover:bg-[#f5b731]/15 focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#ffe082] sm:w-auto"
               >
-                <span className="tabular-nums">Rok {invoiceYear}</span>
+                <span className="tabular-nums">{invoiceYear === 'all' ? 'Všetky' : `Rok ${invoiceYear}`}</span>
                 <svg
                   viewBox="0 0 12 12"
                   aria-hidden="true"
@@ -615,6 +624,18 @@ const CreditPackageInvoices = ({ scope, headerAction, reloadKey = 0 }: CreditPac
                       </button>
                     );
                   })}
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={invoiceYear === 'all'}
+                    onClick={() => {
+                      setInvoiceYear('all');
+                      setYearOpen(false);
+                    }}
+                    className={`block w-full whitespace-nowrap px-3 py-1.5 text-left text-sm font-semibold uppercase tracking-wide transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#ffe082] ${invoiceYear === 'all' ? 'bg-[#f5b731]/20 text-[#ffe082]' : 'text-[#ffe082]/80 hover:bg-[#ffe082]/12 hover:text-[#ffe082]'}`}
+                  >
+                    Všetky
+                  </button>
                 </div>
               ) : null}
             </div>
